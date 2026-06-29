@@ -1,14 +1,50 @@
 "use client";
 
 import { AppShell } from "@/components/app-shell";
+import { EmptyState } from "@/components/core/EmptyState";
+import { ErrorState } from "@/components/core/ErrorState";
 
-import { discoverMock } from "./data/discover.mock";
+import { useDiscover } from "@/queries/discover";
 
+import { DiscoverSkeleton } from "./components/DiscoverSkeleton";
 import { HeroRecommendation } from "./components/HeroRecommendation";
 import { RecommendationGrid } from "./components/RecommendationGrid";
 
 export default function DiscoverPage() {
-  const discover = discoverMock;
+  const { data: discover, isLoading, isError, error, refetch } = useDiscover();
+
+  if (isLoading) {
+    return (
+      <AppShell>
+        <DiscoverSkeleton />
+      </AppShell>
+    );
+  }
+
+  if (isError) {
+    return (
+      <AppShell>
+        <ErrorState
+          title="Unable to load recommendations"
+          description={
+            error instanceof Error ? error.message : "Something went wrong."
+          }
+          onRetry={refetch}
+        />
+      </AppShell>
+    );
+  }
+
+  if (!discover) {
+    return (
+      <AppShell>
+        <EmptyState
+          title="No recommendations available"
+          description="Voyager is preparing personalized destinations for you."
+        />
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell>
