@@ -1,10 +1,23 @@
 import { QueryClient } from "@tanstack/react-query";
 
-export function invalidate(
+export async function invalidate(
   queryClient: QueryClient,
   queryKey: readonly unknown[],
 ) {
-  return queryClient.invalidateQueries({
+  await queryClient.invalidateQueries({
     queryKey,
   });
+}
+
+export async function invalidateMany(
+  queryClient: QueryClient,
+  queryKeys: readonly (readonly unknown[])[],
+) {
+  await Promise.all(
+    queryKeys.map((queryKey) =>
+      queryClient.invalidateQueries({
+        queryKey,
+      }),
+    ),
+  );
 }
