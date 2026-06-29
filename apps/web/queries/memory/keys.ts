@@ -8,4 +8,10 @@ export const memoryKeys = {
   detail: (id: UUID) => [...memoryKeys.all, id] as const,
 
   timeline: () => [...memoryKeys.all, "timeline"] as const,
+
+  overview: () => [...memoryKeys.all, "overview"] as const,
+
+  search: (query: string) => [...memoryKeys.all, "search", query] as const,
+
+  infinite: () => [...memoryKeys.all, "infinite"] as const,
 };

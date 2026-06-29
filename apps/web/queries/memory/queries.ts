@@ -1,33 +1,13 @@
+import { memoryService } from "@/services/memory";
 import { useQuery } from "@tanstack/react-query";
 
-import { UUID } from "@/types";
-
-import { memoryService } from "@/services/memory";
-
+import { MemoryResponse } from "@/features/memories/types";
 import { memoryKeys } from "./keys";
 
-export function useMemories() {
-  return useQuery({
-    queryKey: memoryKeys.lists(),
+export function useMemoryOverview() {
+  return useQuery<MemoryResponse>({
+    queryKey: memoryKeys.overview(),
 
-    queryFn: memoryService.getAll,
-  });
-}
-
-export function useMemory(id: UUID) {
-  return useQuery({
-    queryKey: memoryKeys.detail(id),
-
-    queryFn: () => memoryService.getById(id),
-
-    enabled: !!id,
-  });
-}
-
-export function useTimeline() {
-  return useQuery({
-    queryKey: memoryKeys.timeline(),
-
-    queryFn: memoryService.timeline,
+    queryFn: () => memoryService.overview(),
   });
 }

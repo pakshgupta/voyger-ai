@@ -1,5 +1,5 @@
+import MemoryPage from "@/features/memories";
 import type { Metadata } from "next";
-import MemoriesPage from "./memory-page";
 
 export const metadata: Metadata = {
   title: "Memories — Voyager AI",
@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <MemoriesPage />;
+  return <MemoryPage />;
 }
