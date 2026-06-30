@@ -66,6 +66,30 @@ export interface BudgetStoryData {
   highlights: string[];
 }
 
+export interface JourneyMoment {
+  id: string;
+
+  title: string;
+
+  description: string;
+
+  period: "Morning" | "Late Morning" | "Afternoon" | "Golden Hour" | "Evening";
+
+  image: StaticImageData;
+
+  duration: string;
+}
+
+export interface Experience {
+  id: string;
+
+  title: string;
+
+  subtitle: string;
+
+  image: StaticImageData;
+}
+
 export interface PlannerResponse {
   hero: PlannerHero;
 
@@ -78,4 +102,8 @@ export interface PlannerResponse {
   travelDNA: TravelDNAInsight[];
 
   budget: BudgetStoryData;
+
+  journey: JourneyMoment[];
+
+  experiences: Experience[];
 }

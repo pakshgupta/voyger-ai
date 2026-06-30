@@ -5,7 +5,9 @@ import { AppShell } from "@/components/app-shell";
 import { AIIntroduction } from "./components/AIIntroduction";
 import { BudgetStory } from "./components/BudgetStory";
 import { DreamDestination } from "./components/DreamDestination";
+import { Experiences } from "./components/Experiences";
 import { InspirationBoard } from "./components/InspirationBoard";
+import { JourneyBuilder } from "./components/JourneyBuilder";
 import { PlannerHero } from "./components/PlannerHero";
 import { TravelDNASection } from "./components/TravelDNASection";
 import { plannerMock } from "./data/planner.mock";
@@ -27,6 +29,10 @@ export default function PlannerPage() {
         <TravelDNASection insights={planner.travelDNA} />
 
         <BudgetStory budget={planner.budget} />
+
+        <JourneyBuilder journey={planner.journey} />
+
+        <Experiences experiences={planner.experiences} />
       </main>
     </AppShell>
   );

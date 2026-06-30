@@ -110,4 +110,94 @@ export const plannerMock: PlannerResponse = {
       "Vespa Rental",
     ],
   },
+
+  journey: [
+    {
+      id: "1",
+
+      period: "Morning",
+
+      title: "Espresso beside the harbour",
+
+      description: "Start your day slowly with fresh pastries and ocean air.",
+
+      image: cafe,
+
+      duration: "1 Hour",
+    },
+
+    {
+      id: "2",
+
+      period: "Late Morning",
+
+      title: "Explore Positano",
+
+      description: "Lose yourself in colourful streets and hidden staircases.",
+
+      image: town,
+
+      duration: "3 Hours",
+    },
+
+    {
+      id: "3",
+
+      period: "Afternoon",
+
+      title: "Seafood Lunch",
+
+      description: "A long lunch overlooking the Mediterranean.",
+
+      image: beach,
+
+      duration: "2 Hours",
+    },
+
+    {
+      id: "4",
+
+      period: "Golden Hour",
+
+      title: "Private Boat Ride",
+
+      description: "Watch the coastline glow before sunset.",
+
+      image: coast,
+
+      duration: "2 Hours",
+    },
+  ],
+
+  experiences: [
+    {
+      id: "1",
+
+      title: "Private Boat Tour",
+
+      subtitle: "Most loved experience",
+
+      image: coast,
+    },
+
+    {
+      id: "2",
+
+      title: "Cooking Class",
+
+      subtitle: "Learn authentic pasta",
+
+      image: cafe,
+    },
+
+    {
+      id: "3",
+
+      title: "Wine Tasting",
+
+      subtitle: "Small local vineyard",
+
+      image: town,
+    },
+  ],
 };
