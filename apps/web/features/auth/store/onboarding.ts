@@ -2,9 +2,21 @@
 
 import { create } from "zustand";
 
-import { OnboardingState, TravelRhythm } from "../types";
+import { OnboardingState, OnboardingStep, TravelRhythm } from "../types";
+
+const steps: OnboardingStep[] = [
+  "name",
+  "personality",
+  "rhythm",
+  "destinations",
+  "goals",
+  "welcome",
+  "loading",
+];
 
 interface Store extends OnboardingState {
+  step: OnboardingStep;
+
   setName: (name: string) => void;
 
   togglePersonality: (id: string) => void;
@@ -13,12 +25,16 @@ interface Store extends OnboardingState {
 
   toggleGoal: (id: string) => void;
 
-  setRhythm: (value: TravelRhythm) => void;
+  setRhythm: (rhythm: TravelRhythm) => void;
+
+  nextStep: () => void;
+
+  previousStep: () => void;
 
   reset: () => void;
 }
 
-export const useOnboardingStore = create<Store>((set) => ({
+const initialState: OnboardingState = {
   name: "",
 
   personality: [],
@@ -28,6 +44,12 @@ export const useOnboardingStore = create<Store>((set) => ({
   goals: [],
 
   rhythm: undefined,
+};
+
+export const useOnboardingStore = create<Store>((set, get) => ({
+  ...initialState,
+
+  step: "name",
 
   setName: (name) =>
     set({
@@ -60,16 +82,30 @@ export const useOnboardingStore = create<Store>((set) => ({
       rhythm,
     }),
 
+  nextStep: () => {
+    const current = steps.indexOf(get().step);
+
+    if (current < steps.length - 1) {
+      set({
+        step: steps[current + 1],
+      });
+    }
+  },
+
+  previousStep: () => {
+    const current = steps.indexOf(get().step);
+
+    if (current > 0) {
+      set({
+        step: steps[current - 1],
+      });
+    }
+  },
+
   reset: () =>
     set({
-      name: "",
+      ...initialState,
 
-      personality: [],
-
-      destinations: [],
-
-      goals: [],
-
-      rhythm: undefined,
+      step: "name",
     }),
 }));

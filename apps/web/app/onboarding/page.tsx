@@ -1,4 +1,4 @@
-import OnBoarding from "@/components/OnBoarding";
+import OnboardingPage from "@/features/auth/onboarding-page";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <OnBoarding />;
+  return <OnboardingPage />;
 }

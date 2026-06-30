@@ -34,6 +34,15 @@ export interface GoalOption {
 
 export type TravelRhythm = "slow" | "balanced" | "fast";
 
+export type OnboardingStep =
+  | "name"
+  | "personality"
+  | "rhythm"
+  | "destinations"
+  | "goals"
+  | "welcome"
+  | "loading";
+
 export interface OnboardingState {
   name: string;
 
