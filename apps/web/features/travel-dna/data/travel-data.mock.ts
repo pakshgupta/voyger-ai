@@ -178,4 +178,93 @@ export const travelDNAMock: TravelDNAResponse = {
         "Nature, photography and slower travel perfectly match your style.",
     },
   ],
+
+  taste: [
+    {
+      cuisine: "Italian",
+
+      percentage: 92,
+
+      color: "#D97A54",
+    },
+
+    {
+      cuisine: "Japanese",
+
+      percentage: 84,
+
+      color: "#6C8FA8",
+    },
+
+    {
+      cuisine: "Mediterranean",
+
+      percentage: 89,
+
+      color: "#4D6A57",
+    },
+  ],
+
+  rhythm: {
+    averageBudget: "₹1.9L",
+
+    luxury: 30,
+
+    comfort: 60,
+
+    backpacking: 10,
+  },
+
+  observations: [
+    {
+      id: "1",
+
+      title: "You slow down near the sea.",
+
+      description:
+        "Your longest stays and highest-rated memories consistently happen in coastal destinations.",
+    },
+
+    {
+      id: "2",
+
+      title: "You value moments over checklists.",
+
+      description:
+        "You revisit cafés, walk local neighborhoods and spend less time rushing between landmarks.",
+    },
+
+    {
+      id: "3",
+
+      title: "Golden hour defines your memories.",
+
+      description:
+        "Most of your favorite photos are captured around sunrise or sunset.",
+    },
+  ],
+
+  nextChapters: [
+    {
+      id: "1",
+
+      destination: "Portugal",
+
+      image: beach,
+
+      reason:
+        "Ocean, cafés and relaxed cities perfectly match your travel style.",
+    },
+
+    {
+      id: "2",
+
+      destination: "New Zealand",
+
+      image: iceland,
+
+      reason:
+        "Nature, road trips and photography fit your strongest preferences.",
+    },
+  ],
 };

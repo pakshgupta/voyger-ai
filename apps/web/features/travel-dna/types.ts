@@ -68,6 +68,42 @@ export interface FuturePrediction {
   description: string;
 }
 
+export interface TasteProfileData {
+  cuisine: string;
+
+  percentage: number;
+
+  color: string;
+}
+
+export interface TravelRhythmData {
+  averageBudget: string;
+
+  luxury: number;
+
+  comfort: number;
+
+  backpacking: number;
+}
+
+export interface VoyagerObservation {
+  id: string;
+
+  title: string;
+
+  description: string;
+}
+
+export interface NextChapter {
+  id: string;
+
+  destination: string;
+
+  image: StaticImageData;
+
+  reason: string;
+}
+
 export interface TravelDNAResponse {
   hero: DNAHero;
 
@@ -84,4 +120,12 @@ export interface TravelDNAResponse {
   insights: AIInsight[];
 
   predictions: FuturePrediction[];
+
+  taste: TasteProfileData[];
+
+  rhythm: TravelRhythmData;
+
+  observations: VoyagerObservation[];
+
+  nextChapters: NextChapter[];
 }
