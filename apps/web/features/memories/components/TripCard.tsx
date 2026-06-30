@@ -11,6 +11,7 @@ import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
+import Link from "next/link";
 import type { TripCard as Trip } from "../types";
 
 interface TripCardProps {
@@ -85,9 +86,11 @@ export function TripCard({ trip }: TripCardProps) {
           ))}
         </div>
 
-        <Button className="w-full rounded-full">
-          Open Memory Book
-          <ArrowRight className="ml-2 h-4 w-4" />
+        <Button asChild className="w-full rounded-full">
+          <Link href={`/memories/${trip.id}`}>
+            Open Memory Book
+            <ArrowRight className="ml-2 h-4 w-4" />
+          </Link>
         </Button>
       </div>
     </article>

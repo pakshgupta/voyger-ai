@@ -59,3 +59,107 @@ export interface InfiniteMemoryResponse {
 
   hasNextPage: boolean;
 }
+
+export interface MemoryBookPlace {
+  id: string;
+
+  name: string;
+
+  category: string;
+
+  image: StaticImageData;
+
+  description: string;
+}
+
+export interface MemoryBookRestaurant {
+  id: string;
+
+  name: string;
+
+  cuisine: string;
+
+  image: StaticImageData;
+
+  rating: number;
+}
+
+export interface MemoryBookJournal {
+  id: string;
+
+  date: string;
+
+  title: string;
+
+  content: string;
+}
+
+export interface MemoryBookPerson {
+  id: string;
+
+  name: string;
+
+  avatar: StaticImageData;
+
+  relationship: string;
+}
+
+export interface MemoryBookGalleryImage {
+  id: string;
+
+  image: StaticImageData;
+
+  caption: string;
+}
+
+export interface MemoryBookTimelineItem {
+  id: string;
+
+  time: string;
+
+  title: string;
+
+  description: string;
+
+  image: StaticImageData;
+}
+
+export interface MemoryBook {
+  id: string;
+
+  title: string;
+
+  city: string;
+
+  country: string;
+
+  coverImage: StaticImageData;
+
+  startDate: string;
+
+  endDate: string;
+
+  mood: string;
+
+  memoryCount: number;
+
+  placeCount: number;
+
+  restaurantCount: number;
+
+  distance: string;
+
+  aiReflection: string;
+
+  timeline: MemoryBookTimelineItem[];
+
+  gallery: MemoryBookGalleryImage[];
+
+  places: MemoryBookPlace[];
+
+  restaurants: MemoryBookRestaurant[];
+
+  journal: MemoryBookJournal[];
+
+  people: MemoryBookPerson[];
+}
