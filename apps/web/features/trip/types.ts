@@ -52,10 +52,14 @@ export interface TravelTip {
   description: string;
 }
 
-export interface Reflection {
+export interface DailyReflection {
   title: string;
 
   description: string;
+
+  mood: "amazing" | "good" | "okay" | "tired";
+
+  aiSummary: string;
 }
 
 export interface EmergencyInfo {
@@ -64,14 +68,6 @@ export interface EmergencyInfo {
   ambulance: string;
 
   embassy: string;
-}
-
-export interface QuickAction {
-  id: string;
-
-  title: string;
-
-  icon: string;
 }
 
 export interface TimelineEvent {
@@ -122,6 +118,16 @@ export interface Reservation {
   longitude: number;
 }
 
+export interface ActionButton {
+  id: string;
+
+  title: string;
+
+  icon: string;
+
+  color: string;
+}
+
 export interface TripResponse {
   title: string;
 
@@ -149,7 +155,7 @@ export interface TripResponse {
 
   emergency: EmergencyInfo;
 
-  reflection: Reflection;
+  reflection: DailyReflection;
 
-  actions: QuickAction[];
+  actions: ActionButton[];
 }

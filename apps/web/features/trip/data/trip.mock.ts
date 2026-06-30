@@ -188,7 +188,32 @@ export const tripMock: TripResponse = {
       "Today is perfect for exploring Montmartre before the crowds arrive. Sunset near the Eiffel Tower should be spectacular around 7:18 PM.",
   },
 
-  tips: [],
+  tips: [
+    {
+      id: "1",
+
+      title: "Visit Montmartre before 10 AM",
+
+      description:
+        "Crowds are significantly smaller and the light is perfect for photography.",
+    },
+
+    {
+      id: "2",
+
+      title: "Carry a light jacket",
+
+      description: "Temperature will drop to 15°C after sunset.",
+    },
+
+    {
+      id: "3",
+
+      title: "Metro Line 1 maintenance",
+
+      description: "Expect a 10-minute delay after 6 PM.",
+    },
+  ],
 
   emergency: {
     police: "17",
@@ -199,32 +224,56 @@ export const tripMock: TripResponse = {
   },
 
   reflection: {
-    title: "",
+    title: "Another Beautiful Paris Day",
 
-    description: "",
+    description:
+      "Today was slower than yesterday. Walking through Montmartre became the highlight of your journey.",
+
+    mood: "amazing",
+
+    aiSummary:
+      "You spent 73% of your time outdoors today and visited three cafés. This has been your happiest day of the trip so far.",
   },
 
   actions: [
     {
       id: "maps",
 
-      title: "Open Map",
+      title: "Map",
 
       icon: "map",
-    },
-    {
-      id: "chat",
 
-      title: "Ask AI",
-
-      icon: "sparkles",
+      color: "bg-blue-500",
     },
+
     {
       id: "camera",
 
       title: "Capture",
 
       icon: "camera",
+
+      color: "bg-orange-500",
+    },
+
+    {
+      id: "assistant",
+
+      title: "Ask AI",
+
+      icon: "sparkles",
+
+      color: "bg-violet-500",
+    },
+
+    {
+      id: "expenses",
+
+      title: "Expenses",
+
+      icon: "wallet",
+
+      color: "bg-green-500",
     },
   ],
 };
