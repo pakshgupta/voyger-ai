@@ -12,6 +12,8 @@ interface GalleryStore {
   next: (total: number) => void;
 
   previous: (total: number) => void;
+
+  setCurrent: (index: number) => void;
 }
 
 export const useGalleryStore = create<GalleryStore>((set, get) => ({
@@ -45,6 +47,12 @@ export const useGalleryStore = create<GalleryStore>((set, get) => ({
 
     set({
       currentIndex: current === 0 ? total - 1 : current - 1,
+    });
+  },
+
+  setCurrent(index) {
+    set({
+      currentIndex: index,
     });
   },
 }));
