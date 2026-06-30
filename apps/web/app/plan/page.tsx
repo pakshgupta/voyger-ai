@@ -1,4 +1,4 @@
-import Plan from "@/components/Plan";
+import PlannerPage from "@/features/planner/planner-page";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <Plan />;
+  return <PlannerPage />;
 }
