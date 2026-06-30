@@ -16,6 +16,10 @@ export const MEMORY_SECTIONS = [
     label: "Gallery",
   },
   {
+    id: "route",
+    label: "Route",
+  },
+  {
     id: "places",
     label: "Places",
   },

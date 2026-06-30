@@ -162,4 +162,20 @@ export interface MemoryBook {
   journal: MemoryBookJournal[];
 
   people: MemoryBookPerson[];
+
+  route: MemoryRouteStop[];
+}
+
+export interface MemoryRouteStop {
+  id: string;
+
+  title: string;
+
+  subtitle: string;
+
+  image: StaticImageData;
+
+  latitude: number;
+
+  longitude: number;
 }

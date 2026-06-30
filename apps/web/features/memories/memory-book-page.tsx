@@ -3,7 +3,10 @@
 import { AppShell } from "@/components/app-shell";
 import { AIReflectionCard } from "./components/AIReflectionCard";
 import { ExpenseSummary } from "./components/ExpenseSummary";
+import { FadeSection } from "./components/FadeSection";
+import { FloatingActionBar } from "./components/FloatingActionBar";
 import { JournalSection } from "./components/JournalSection";
+import { JourneyRoute } from "./components/JourneyRoute";
 import { JourneyTimeline } from "./components/JourneyTimeline";
 import { MemoryBookHero } from "./components/MemoryBookHero";
 import { MemoryBookNavigation } from "./components/MemoryBookNavigation";
@@ -12,6 +15,7 @@ import { MemorySection } from "./components/MemorySection";
 import { PlacesVisited } from "./components/PlacesVisited";
 import { RestaurantList } from "./components/RestaurantList";
 import { ShareCard } from "./components/ShareCard";
+import { TravelRecapCard } from "./components/TravelRecapCard";
 import { TripOverview } from "./components/TripOverview";
 import { memoryBookMock } from "./data/memory-book.mock";
 
@@ -41,6 +45,10 @@ export default function MemoryBookPage() {
           <MemoryGallery images={trip.gallery} />
         </MemorySection>
 
+        <MemorySection id="route">
+          <JourneyRoute route={trip.route} />
+        </MemorySection>
+
         <MemorySection id="places">
           <PlacesVisited places={trip.places} />
         </MemorySection>
@@ -62,6 +70,12 @@ export default function MemoryBookPage() {
         <MemorySection id="share">
           <ShareCard />
         </MemorySection>
+
+        <FadeSection>
+          <TravelRecapCard />
+        </FadeSection>
+
+        <FloatingActionBar />
       </main>
     </AppShell>
   );

@@ -217,4 +217,62 @@ export const memoryBookMock: MemoryBook = {
       relationship: "Friend",
     },
   ],
+
+  route: [
+    {
+      id: "1",
+
+      title: "Hotel Regina",
+
+      subtitle: "Check In",
+
+      image: paris,
+
+      latitude: 48.865,
+
+      longitude: 2.328,
+    },
+
+    {
+      id: "2",
+
+      title: "Louvre",
+
+      subtitle: "Museum",
+
+      image: paris,
+
+      latitude: 48.861,
+
+      longitude: 2.336,
+    },
+
+    {
+      id: "3",
+
+      title: "Cafe de Flore",
+
+      subtitle: "Lunch",
+
+      image: paris,
+
+      latitude: 48.855,
+
+      longitude: 2.333,
+    },
+
+    {
+      id: "4",
+
+      title: "Eiffel Tower",
+
+      subtitle: "Sunset",
+
+      image: paris,
+
+      latitude: 48.858,
+
+      longitude: 2.294,
+    },
+  ],
 };
