@@ -1,4 +1,4 @@
-import Trip from "@/components/Trip";
+import TripPage from "@/features/trip/trip-page";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <Trip />;
+  return <TripPage />;
 }
