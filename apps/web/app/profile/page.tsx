@@ -1,4 +1,4 @@
-import Profile from "@/components/Profile";
+import ProfilePage from "@/features/profile/profile-page";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <Profile />;
+  return <ProfilePage />;
 }
