@@ -3,8 +3,11 @@
 import { AppShell } from "@/components/app-shell";
 
 import { AIIntroduction } from "./components/AIIntroduction";
+import { BudgetStory } from "./components/BudgetStory";
 import { DreamDestination } from "./components/DreamDestination";
+import { InspirationBoard } from "./components/InspirationBoard";
 import { PlannerHero } from "./components/PlannerHero";
+import { TravelDNASection } from "./components/TravelDNASection";
 import { plannerMock } from "./data/planner.mock";
 
 export default function PlannerPage() {
@@ -18,6 +21,12 @@ export default function PlannerPage() {
         <DreamDestination destination={planner.destination} />
 
         <AIIntroduction ai={planner.ai} />
+
+        <InspirationBoard images={planner.inspiration} />
+
+        <TravelDNASection insights={planner.travelDNA} />
+
+        <BudgetStory budget={planner.budget} />
       </main>
     </AppShell>
   );
