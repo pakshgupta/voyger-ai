@@ -37,7 +37,95 @@ export const tripMock: TripResponse = {
     currency: "₹",
   },
 
-  timeline: [],
+  timeline: [
+    {
+      id: "1",
+
+      time: "08:30",
+
+      title: "Breakfast at Café de Flore",
+
+      description: "Fresh croissants and coffee before exploring Paris.",
+
+      image: paris,
+
+      completed: true,
+
+      current: false,
+
+      category: "food",
+
+      latitude: 48.855,
+
+      longitude: 2.333,
+    },
+
+    {
+      id: "2",
+
+      time: "10:30",
+
+      title: "Explore Louvre Museum",
+
+      description: "Reserved ticket. Estimated duration 3 hours.",
+
+      image: paris,
+
+      completed: false,
+
+      current: true,
+
+      category: "activity",
+
+      latitude: 48.861,
+
+      longitude: 2.336,
+    },
+
+    {
+      id: "3",
+
+      time: "16:00",
+
+      title: "Walk through Montmartre",
+
+      description: "Photography and cafés.",
+
+      image: paris,
+
+      completed: false,
+
+      current: false,
+
+      category: "activity",
+
+      latitude: 48.886,
+
+      longitude: 2.343,
+    },
+
+    {
+      id: "4",
+
+      time: "19:00",
+
+      title: "Sunset at Eiffel Tower",
+
+      description: "Golden hour photos.",
+
+      image: paris,
+
+      completed: false,
+
+      current: false,
+
+      category: "activity",
+
+      latitude: 48.858,
+
+      longitude: 2.294,
+    },
+  ],
 
   reservations: [],
 

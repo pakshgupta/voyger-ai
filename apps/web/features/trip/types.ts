@@ -22,24 +22,6 @@ export interface TripBudget {
   currency: string;
 }
 
-export interface RouteStop {
-  id: string;
-
-  time: string;
-
-  title: string;
-
-  description: string;
-
-  image: StaticImageData;
-
-  completed: boolean;
-
-  latitude: number;
-
-  longitude: number;
-}
-
 export interface Reservation {
   id: string;
 
@@ -109,7 +91,7 @@ export interface TripResponse {
 
   budget: TripBudget;
 
-  timeline: RouteStop[];
+  timeline: TimelineEvent[];
 
   reservations: Reservation[];
 
@@ -122,4 +104,26 @@ export interface TripResponse {
   reflection: Reflection;
 
   actions: QuickAction[];
+}
+
+export interface TimelineEvent {
+  id: string;
+
+  time: string;
+
+  title: string;
+
+  description: string;
+
+  image: StaticImageData;
+
+  completed: boolean;
+
+  current: boolean;
+
+  category: "transport" | "hotel" | "food" | "activity" | "shopping";
+
+  latitude: number;
+
+  longitude: number;
 }
