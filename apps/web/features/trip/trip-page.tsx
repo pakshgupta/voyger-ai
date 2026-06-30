@@ -2,7 +2,9 @@
 
 import { AppShell } from "@/components/app-shell";
 import { AICompanionCard } from "./components/AICompanionCard";
-import { TodayTimeline } from "./components/TodayTimeline";
+import { BudgetCard } from "./components/BudgetCard";
+import { CurrentWeather } from "./components/CurrentWeather";
+import { ReservationList } from "./components/ReservationList";
 import { TripHero } from "./components/TripHero";
 import { TripStats } from "./components/TripStats";
 import { tripMock } from "./data/trip.mock";
@@ -19,7 +21,15 @@ export default function TripPage() {
 
         <AICompanionCard insight={trip.ai} />
 
-        <TodayTimeline events={trip.timeline} />
+        <div className="grid gap-8 lg:grid-cols-[380px_1fr]">
+          <div className="space-y-8">
+            <CurrentWeather weather={trip.weather} />
+
+            <BudgetCard budget={trip.budget} />
+          </div>
+
+          <ReservationList reservations={trip.reservations} />
+        </div>
       </main>
     </AppShell>
   );

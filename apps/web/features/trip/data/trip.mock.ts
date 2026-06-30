@@ -127,7 +127,59 @@ export const tripMock: TripResponse = {
     },
   ],
 
-  reservations: [],
+  reservations: [
+    {
+      id: "hotel",
+
+      type: "hotel",
+
+      title: "Hotel Regina Louvre",
+
+      subtitle: "Check-in",
+
+      image: paris,
+
+      time: "3:00 PM",
+
+      date: "18 March",
+
+      address: "2 Place des Pyramides, Paris",
+
+      confirmationCode: "HTL-92873",
+
+      status: "upcoming",
+
+      latitude: 48.865,
+
+      longitude: 2.331,
+    },
+
+    {
+      id: "restaurant",
+
+      type: "restaurant",
+
+      title: "Le Jules Verne",
+
+      subtitle: "Dinner Reservation",
+
+      image: paris,
+
+      time: "7:30 PM",
+
+      date: "18 March",
+
+      address: "Eiffel Tower",
+
+      confirmationCode: "RST-83911",
+
+      status: "upcoming",
+
+      latitude: 48.858,
+
+      longitude: 2.294,
+    },
+  ],
 
   ai: {
     title: "Good Morning 👋",

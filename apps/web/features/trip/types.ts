@@ -74,6 +74,54 @@ export interface QuickAction {
   icon: string;
 }
 
+export interface TimelineEvent {
+  id: string;
+
+  time: string;
+
+  title: string;
+
+  description: string;
+
+  image: StaticImageData;
+
+  completed: boolean;
+
+  current: boolean;
+
+  category: "transport" | "hotel" | "food" | "activity" | "shopping";
+
+  latitude: number;
+
+  longitude: number;
+}
+
+export interface Reservation {
+  id: string;
+
+  type: "hotel" | "flight" | "restaurant" | "activity";
+
+  title: string;
+
+  subtitle: string;
+
+  image: StaticImageData;
+
+  time: string;
+
+  date: string;
+
+  address: string;
+
+  confirmationCode: string;
+
+  status: "upcoming" | "completed";
+
+  latitude: number;
+
+  longitude: number;
+}
+
 export interface TripResponse {
   title: string;
 
@@ -104,26 +152,4 @@ export interface TripResponse {
   reflection: Reflection;
 
   actions: QuickAction[];
-}
-
-export interface TimelineEvent {
-  id: string;
-
-  time: string;
-
-  title: string;
-
-  description: string;
-
-  image: StaticImageData;
-
-  completed: boolean;
-
-  current: boolean;
-
-  category: "transport" | "hotel" | "food" | "activity" | "shopping";
-
-  latitude: number;
-
-  longitude: number;
 }
