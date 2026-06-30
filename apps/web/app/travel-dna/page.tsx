@@ -1,4 +1,4 @@
-import TravelDNA from "@/components/TravelDNA";
+import TravelDNAPage from "@/features/travel-dna/travel-dna-page";
 import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Your Travel DNA — Voyager AI",
@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <TravelDNA />;
+  return <TravelDNAPage />;
 }

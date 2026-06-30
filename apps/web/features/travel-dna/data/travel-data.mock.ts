@@ -1,0 +1,181 @@
+import iceland from "@/assets/dest-iceland.jpg";
+import kyoto from "@/assets/dest-kyoto.jpg";
+import beach from "@/assets/dest-santorini.jpg";
+import { TravelDNAResponse } from "../types";
+
+export const travelDNAMock: TravelDNAResponse = {
+  hero: {
+    title: "Your Travel DNA",
+
+    subtitle: "A living profile that evolves with every journey you take.",
+
+    image: beach,
+  },
+
+  traits: [
+    {
+      id: "1",
+
+      title: "Slow Traveler",
+
+      percentage: 94,
+
+      description:
+        "You enjoy exploring neighborhoods more than checking attractions.",
+
+      color: "#D97A54",
+    },
+
+    {
+      id: "2",
+
+      title: "Ocean Lover",
+
+      percentage: 91,
+
+      description: "Most of your happiest memories happen near water.",
+
+      color: "#6C8FA8",
+    },
+
+    {
+      id: "3",
+
+      title: "Food Explorer",
+
+      percentage: 88,
+
+      description: "Local cafés and authentic restaurants shape your trips.",
+
+      color: "#4D6A57",
+    },
+  ],
+
+  style: [
+    {
+      title: "Adventure",
+
+      score: 74,
+    },
+
+    {
+      title: "Comfort",
+
+      score: 86,
+    },
+
+    {
+      title: "Culture",
+
+      score: 92,
+    },
+
+    {
+      title: "Nature",
+
+      score: 89,
+    },
+  ],
+
+  destinations: [
+    {
+      id: "1",
+
+      title: "Japan",
+
+      image: kyoto,
+
+      description: "Culture, cafés and slow cities.",
+    },
+
+    {
+      id: "2",
+
+      title: "Iceland",
+
+      image: iceland,
+
+      description: "Nature and quiet landscapes.",
+    },
+
+    {
+      id: "3",
+
+      title: "Mediterranean",
+
+      image: beach,
+
+      description: "Sea, sunsets and relaxed mornings.",
+    },
+  ],
+
+  food: [
+    {
+      cuisine: "Italian",
+
+      percentage: 92,
+    },
+
+    {
+      cuisine: "Japanese",
+
+      percentage: 84,
+    },
+
+    {
+      cuisine: "Mediterranean",
+
+      percentage: 89,
+    },
+  ],
+
+  budget: {
+    averageBudget: "₹1.9L",
+
+    luxury: 32,
+
+    comfort: 58,
+
+    backpacking: 10,
+  },
+
+  insights: [
+    {
+      id: "1",
+
+      title: "You travel happiest near the ocean.",
+
+      description:
+        "68% of your favorite memories happened within 5 km of the sea.",
+    },
+
+    {
+      id: "2",
+
+      title: "You prefer fewer destinations.",
+
+      description:
+        "Trips with fewer cities consistently receive higher ratings.",
+    },
+  ],
+
+  predictions: [
+    {
+      id: "1",
+
+      title: "Portugal",
+
+      description:
+        "Based on your memories, Portugal may become your favorite destination.",
+    },
+
+    {
+      id: "2",
+
+      title: "New Zealand",
+
+      description:
+        "Nature, photography and slower travel perfectly match your style.",
+    },
+  ],
+};
