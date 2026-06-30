@@ -267,4 +267,91 @@ export const travelDNAMock: TravelDNAResponse = {
         "Nature, road trips and photography fit your strongest preferences.",
     },
   ],
+
+  evolution: [
+    {
+      id: "1",
+
+      year: "2022",
+
+      title: "The Backpacker",
+
+      subtitle: "Everything was new.",
+
+      description:
+        "You wanted to see everything. Fast trips, crowded itineraries and maximum exploration.",
+
+      dominantTrait: "Adventure",
+
+      percentage: 82,
+    },
+
+    {
+      id: "2",
+
+      year: "2023",
+
+      title: "The Explorer",
+
+      subtitle: "You started slowing down.",
+
+      description:
+        "Less sightseeing. More neighborhoods, cafés and conversations.",
+
+      dominantTrait: "Culture",
+
+      percentage: 88,
+    },
+
+    {
+      id: "3",
+
+      year: "2024",
+
+      title: "The Story Collector",
+
+      subtitle: "Moments became more important than places.",
+
+      description:
+        "Photography, local experiences and meaningful memories shaped your journeys.",
+
+      dominantTrait: "Photography",
+
+      percentage: 91,
+    },
+
+    {
+      id: "4",
+
+      year: "2026",
+
+      title: "The Coastal Wanderer",
+
+      subtitle: "Your current Travel DNA.",
+
+      description:
+        "You naturally choose slower destinations close to nature and the sea.",
+
+      dominantTrait: "Slow Travel",
+
+      percentage: 94,
+    },
+
+    {
+      id: "5",
+
+      year: "Future",
+
+      title: "AI Prediction",
+
+      subtitle: "Where Voyager thinks you're heading.",
+
+      description:
+        "Longer journeys, remote islands and immersive local living.",
+
+      dominantTrait: "Immersion",
+
+      percentage: 97,
+    },
+  ],
 };

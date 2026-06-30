@@ -104,6 +104,22 @@ export interface NextChapter {
   reason: string;
 }
 
+export interface DNAEvolutionStep {
+  id: string;
+
+  year: string;
+
+  title: string;
+
+  subtitle: string;
+
+  description: string;
+
+  dominantTrait: string;
+
+  percentage: number;
+}
+
 export interface TravelDNAResponse {
   hero: DNAHero;
 
@@ -128,4 +144,6 @@ export interface TravelDNAResponse {
   observations: VoyagerObservation[];
 
   nextChapters: NextChapter[];
+
+  evolution: DNAEvolutionStep[];
 }

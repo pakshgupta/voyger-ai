@@ -6,10 +6,12 @@ import { NextChapters } from "./components/NextChapters";
 import { PreferredDestinations } from "./components/PreferredDestinations";
 import { TasteProfile } from "./components/TasteProfile";
 import { TravelDNAHero } from "./components/TravelDNAHero";
+import { TravelEvolution } from "./components/TravelEvolution";
 import { TravelRadar } from "./components/TravelRadar";
 import { TravelRhythm } from "./components/TravelRhythm";
 import { TravelStyle } from "./components/TravelStyle";
 import { VoyagerObservations } from "./components/VoyagerObservations";
+import { WrappedHero } from "./components/WrappedHero";
 import { travelDNAMock } from "./data/travel-data.mock";
 
 export default function TravelDNAPage() {
@@ -35,6 +37,10 @@ export default function TravelDNAPage() {
         <VoyagerObservations observations={dna.observations} />
 
         <NextChapters chapters={dna.nextChapters} />
+
+        <TravelEvolution evolution={dna.evolution} />
+
+        <WrappedHero />
       </main>
     </AppShell>
   );
