@@ -200,4 +200,90 @@ export const plannerMock: PlannerResponse = {
       image: town,
     },
   ],
+
+  stay: {
+    id: "hotel",
+
+    name: "Hotel Santa Caterina",
+
+    location: "Amalfi Coast",
+
+    image: beach,
+
+    rating: 4.9,
+
+    nights: 7,
+
+    description:
+      "A quiet cliffside hotel where every room opens toward the Mediterranean.",
+  },
+
+  flight: {
+    airline: "ITA Airways",
+
+    flightNumber: "AZ204",
+
+    from: "DEL",
+
+    to: "NAP",
+
+    departure: "09:45",
+
+    arrival: "17:40",
+
+    seat: "12A",
+
+    gate: "B7",
+  },
+
+  food: [
+    {
+      id: "1",
+
+      title: "Seafood by the Marina",
+
+      subtitle: "Lunch",
+
+      image: cafe,
+
+      description: "Fresh catch, lemon pasta and slow afternoons.",
+    },
+
+    {
+      id: "2",
+
+      title: "Sunset Wine",
+
+      subtitle: "Evening",
+
+      image: town,
+
+      description: "Watch the coastline disappear into golden light.",
+    },
+  ],
+
+  packing: {
+    weather: "Sunny",
+
+    temperature: 23,
+
+    items: [
+      "Walking Shoes",
+      "Linen Shirts",
+      "Light Jacket",
+      "Sunglasses",
+      "Camera",
+    ],
+  },
+
+  ending: {
+    happinessScore: 96,
+
+    title: "Everything is ready.",
+
+    description:
+      "Your journey has been designed around how you naturally travel.",
+
+    cta: "Start This Journey",
+  },
 };

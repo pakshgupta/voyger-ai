@@ -90,6 +90,70 @@ export interface Experience {
   image: StaticImageData;
 }
 
+export interface StayRecommendation {
+  id: string;
+
+  name: string;
+
+  location: string;
+
+  image: StaticImageData;
+
+  rating: number;
+
+  nights: number;
+
+  description: string;
+}
+
+export interface FlightPreview {
+  airline: string;
+
+  flightNumber: string;
+
+  from: string;
+
+  to: string;
+
+  departure: string;
+
+  arrival: string;
+
+  seat: string;
+
+  gate: string;
+}
+
+export interface FoodMoment {
+  id: string;
+
+  title: string;
+
+  subtitle: string;
+
+  image: StaticImageData;
+
+  description: string;
+}
+
+export interface PackingSuggestion {
+  weather: string;
+
+  temperature: number;
+
+  items: string[];
+}
+
+export interface PlannerEnding {
+  happinessScore: number;
+
+  title: string;
+
+  description: string;
+
+  cta: string;
+}
+
 export interface PlannerResponse {
   hero: PlannerHero;
 
@@ -106,4 +170,14 @@ export interface PlannerResponse {
   journey: JourneyMoment[];
 
   experiences: Experience[];
+
+  stay: StayRecommendation;
+
+  flight: FlightPreview;
+
+  food: FoodMoment[];
+
+  packing: PackingSuggestion;
+
+  ending: PlannerEnding;
 }
