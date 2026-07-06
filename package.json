@@ -20,5 +20,9 @@
   "workspaces": [
     "apps/*",
     "packages/*"
-  ]
+  ],
+  "dependencies": {
+    "@nestjs/mongoose": "^11.0.4",
+    "mongoose": "^9.7.3"
+  }
 }
