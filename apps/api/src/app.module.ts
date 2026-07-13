@@ -1,8 +1,9 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-
-import databaseConfig from './config/database.config';
-import { DatabaseModule } from './config/database.module';
+import { DatabaseModule } from './config';
+import { AuthModule } from './modules/auth/auth.module';
+import { TripModule } from './modules/trip/trip.module';
+import { UserModule } from './modules/user/user.module';
 
 @Module({
   imports: [
@@ -11,10 +12,12 @@ import { DatabaseModule } from './config/database.module';
       cache: true,
       expandVariables: true,
       envFilePath: ['.env.local', '.env'],
-      load: [databaseConfig],
     }),
 
     DatabaseModule,
+    UserModule,
+    AuthModule,
+    TripModule,
   ],
 })
 export class AppModule {}

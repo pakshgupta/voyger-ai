@@ -1,6 +1,6 @@
-import { Schema } from "mongoose";
+import { Schema } from 'mongoose';
 
-import { ActorType } from "./actor.types";
+import { ActorType } from './actor.types';
 
 export const BaseSchemaFields = {
   createdByActor: {
@@ -12,7 +12,7 @@ export const BaseSchemaFields = {
 
     id: {
       type: Schema.Types.ObjectId,
-      ref: "User",
+      ref: 'User',
       default: null,
     },
 
@@ -31,7 +31,7 @@ export const BaseSchemaFields = {
 
     id: {
       type: Schema.Types.ObjectId,
-      ref: "User",
+      ref: 'User',
       default: null,
     },
 
