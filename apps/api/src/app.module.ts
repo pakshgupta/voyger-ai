@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { StorageModule } from './common/storage/storage.module';
 import { DatabaseModule } from './config';
 import { ActivityModule } from './modules/activity/activity.module';
 import { AuthModule } from './modules/auth/auth.module';
@@ -26,6 +27,7 @@ import { UserModule } from './modules/user/user.module';
     TripDayModule,
     ActivityModule,
     StayLocationModule,
+    StorageModule,
   ],
 })
 export class AppModule {}
