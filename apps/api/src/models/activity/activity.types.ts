@@ -12,7 +12,7 @@ import {
 
 export interface Activity extends BaseEntity {
   tripDayId: Types.ObjectId;
-  placeId: Types.ObjectId;
+  googlePlaceId: string;
   bookingId?: Types.ObjectId | null;
   title: string;
   description?: string | null;

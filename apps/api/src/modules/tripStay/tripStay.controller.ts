@@ -35,11 +35,11 @@ export class TripStayController {
   @ApiBody({
     schema: {
       example: {
-        tripId: '687123456789abcdef123456',
-        placeId: '687123456789abcdef123457',
+        tripId: '6a572f0392e95ca59898ad54',
+        googlePlaceId: '687123456789abcdef123457',
         title: 'Tokyo',
-        arrivalDate: '2027-04-01',
-        departureDate: '2027-04-05',
+        arrivalDate: '2027-03-11',
+        departureDate: '2027-03-18',
         sortOrder: 1,
       },
     },

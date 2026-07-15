@@ -33,7 +33,7 @@ export class TravelerController {
   @ApiBody({
     schema: {
       example: {
-        tripId: '687123456789abcdef123456',
+        tripId: '6a572f0392e95ca59898ad54',
         preferredName: 'John',
         email: 'john@gmail.com',
         phoneNumber: '9999999999',

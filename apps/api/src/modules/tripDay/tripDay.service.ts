@@ -90,4 +90,19 @@ export class TripDayService {
 
     return this.tripDayRepository.softDeleteById(id);
   }
+
+  async ensureDayOwner(dayId: string, ownerUserId: string) {
+    const day = await this.tripDayRepository.findById(dayId);
+
+    if (!day) {
+      throw new NotFoundException('Trip day not found');
+    }
+
+    await this.tripStayService.ensureStayOwner(
+      day.stayId.toString(),
+      ownerUserId,
+    );
+
+    return day;
+  }
 }

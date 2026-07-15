@@ -33,8 +33,8 @@ export class TripDayController {
   @ApiBody({
     schema: {
       example: {
-        stayId: '687123456789abcdef123456',
-        date: '2027-04-01',
+        stayId: '6a5737e564709e190afc30ed',
+        date: '2027-03-012',
         dayNumber: 1,
         title: 'Arrival',
         summary: 'Reach hotel and explore nearby',
