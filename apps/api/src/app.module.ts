@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { DatabaseModule } from './config';
 import { ActivityModule } from './modules/activity/activity.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { StayLocationModule } from './modules/stayLocation/stayLocation.module';
 import { TravelerModule } from './modules/traveler/traveler.module';
 import { TripModule } from './modules/trip/trip.module';
 import { TripDayModule } from './modules/tripDay/tripDay.module';
@@ -24,6 +25,7 @@ import { UserModule } from './modules/user/user.module';
     TravelerModule,
     TripDayModule,
     ActivityModule,
+    StayLocationModule,
   ],
 })
 export class AppModule {}
