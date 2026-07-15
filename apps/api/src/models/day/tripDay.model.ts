@@ -1,4 +1,4 @@
-import { InferSchemaType, Model, Schema, model } from 'mongoose';
+import { HydratedDocument, InferSchemaType, Schema } from 'mongoose';
 import { applyBaseSchema } from '../../common/database';
 import { TripDayStatus } from './tripDay.enums';
 
@@ -88,9 +88,8 @@ TripDaySchema.index({
   date: 1,
 });
 
-export type TripDayDocument = InferSchemaType<typeof TripDaySchema>;
+export type TripDay = InferSchemaType<typeof TripDaySchema>;
 
-export const TripDayModel: Model<TripDayDocument> = model<TripDayDocument>(
-  'TripDay',
-  TripDaySchema,
-);
+export type TripDayDocument = HydratedDocument<TripDay>;
+
+export { TripDaySchema };
