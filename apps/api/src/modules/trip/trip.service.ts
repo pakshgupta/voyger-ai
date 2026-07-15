@@ -51,4 +51,17 @@ export class TripService {
     await this.findById(id);
     return this.tripRepository.deleteById(id);
   }
+
+  async ensureTripOwner(tripId: string, ownerUserId: string) {
+    const trip = await this.tripRepository.findByIdAndOwner(
+      tripId,
+      ownerUserId,
+    );
+
+    if (!trip) {
+      throw new NotFoundException('Trip not found');
+    }
+
+    return trip;
+  }
 }

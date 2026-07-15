@@ -1,12 +1,12 @@
-import { InferSchemaType, Model, Schema, model } from "mongoose";
-import { applyBaseSchema } from "../../common/database";
-import { TripDayStatus } from "./tripDay.enums";
+import { InferSchemaType, Model, Schema, model } from 'mongoose';
+import { applyBaseSchema } from '../../common/database';
+import { TripDayStatus } from './tripDay.enums';
 
 const TripDaySchema = new Schema(
   {
     stayId: {
       type: Schema.Types.ObjectId,
-      ref: "TripStay",
+      ref: 'TripStay',
       required: true,
       index: true,
     },
@@ -72,7 +72,7 @@ const TripDaySchema = new Schema(
     },
   },
   {
-    collection: "trip_days",
+    collection: 'trip_days',
   },
 );
 
@@ -91,6 +91,6 @@ TripDaySchema.index({
 export type TripDayDocument = InferSchemaType<typeof TripDaySchema>;
 
 export const TripDayModel: Model<TripDayDocument> = model<TripDayDocument>(
-  "TripDay",
+  'TripDay',
   TripDaySchema,
 );

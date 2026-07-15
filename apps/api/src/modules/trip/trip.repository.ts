@@ -13,23 +13,36 @@ export class TripRepository extends BaseRepository<Trip> {
     super(tripModel);
   }
 
-  async findAllByUser(userId: string) {
+  findAllByUser(userId: string) {
     return this.tripModel
-      .find({ ownerUserId: userId, isDeleted: false })
-      .sort({ createdAt: -1 })
+      .find({
+        ownerUserId: userId,
+        isDeleted: false,
+      })
+      .sort({
+        createdAt: -1,
+      })
       .exec();
   }
 
-  async deleteById(id: string) {
-    return this.tripModel
-      .findByIdAndUpdate(
-        id,
-        {
-          isDeleted: true,
-          deletedAt: new Date(),
-        },
-        { new: true },
-      )
-      .exec();
+  findByIdAndOwner(tripId: string, ownerUserId: string) {
+    return this.tripModel.findOne({
+      _id: tripId,
+      ownerUserId,
+      isDeleted: false,
+    });
+  }
+
+  softDeleteById(id: string) {
+    return this.tripModel.findByIdAndUpdate(
+      id,
+      {
+        isDeleted: true,
+        deletedAt: new Date(),
+      },
+      {
+        new: true,
+      },
+    );
   }
 }
