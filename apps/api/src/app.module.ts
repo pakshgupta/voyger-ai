@@ -4,6 +4,8 @@ import { StorageModule } from './common/storage/storage.module';
 import { DatabaseModule } from './config';
 import { ActivityModule } from './modules/activity/activity.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { MediaModule } from './modules/media/media.module';
+import { MemoryModule } from './modules/memory/memory.module';
 import { StayLocationModule } from './modules/stayLocation/stayLocation.module';
 import { TravelerModule } from './modules/traveler/traveler.module';
 import { TripModule } from './modules/trip/trip.module';
@@ -28,6 +30,8 @@ import { UserModule } from './modules/user/user.module';
     ActivityModule,
     StayLocationModule,
     StorageModule,
+    MediaModule,
+    MemoryModule,
   ],
 })
 export class AppModule {}

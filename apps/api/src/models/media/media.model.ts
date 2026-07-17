@@ -1,4 +1,4 @@
-import { InferSchemaType, Model, Schema, model } from 'mongoose';
+import { HydratedDocument, InferSchemaType, Schema } from 'mongoose';
 import { applyBaseSchema } from '../../common/database';
 import { MediaStatus, MediaType, StorageProvider } from './media.enums';
 
@@ -113,9 +113,6 @@ MediaSchema.index({
   mediaCollectionId: 1,
 });
 
-export type MediaDocument = InferSchemaType<typeof MediaSchema>;
-
-export const MediaModel: Model<MediaDocument> = model<MediaDocument>(
-  'Media',
-  MediaSchema,
-);
+export type Media = InferSchemaType<typeof MediaSchema>;
+export type MediaDocument = HydratedDocument<Media>;
+export { MediaSchema };

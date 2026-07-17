@@ -1,33 +1,32 @@
-import { InferSchemaType, Model, Schema, model } from "mongoose";
-import { applyBaseSchema } from "../../common/database";
-import { MemoryImportance, MemorySource, MemoryType } from "./memory.enums";
+import { HydratedDocument, InferSchemaType, Schema } from 'mongoose';
+import { applyBaseSchema } from '../../common/database';
+import { MemoryImportance, MemorySource, MemoryType } from './memory.enums';
 
 const MemorySchema = new Schema(
   {
     userId: {
       type: Schema.Types.ObjectId,
-      ref: "User",
+      ref: 'User',
       required: true,
       index: true,
     },
 
     tripId: {
       type: Schema.Types.ObjectId,
-      ref: "Trip",
+      ref: 'Trip',
       default: null,
       index: true,
     },
 
-    placeId: {
-      type: Schema.Types.ObjectId,
-      ref: "Place",
+    googlePlaceId: {
+      type: String,
       default: null,
       index: true,
     },
 
     mediaId: {
       type: Schema.Types.ObjectId,
-      ref: "Media",
+      ref: 'Media',
       default: null,
       index: true,
     },
@@ -81,7 +80,7 @@ const MemorySchema = new Schema(
     },
   },
   {
-    collection: "memories",
+    collection: 'memories',
   },
 );
 
@@ -115,9 +114,6 @@ MemorySchema.index({
   placeId: 1,
 });
 
-export type MemoryDocument = InferSchemaType<typeof MemorySchema>;
-
-export const MemoryModel: Model<MemoryDocument> = model<MemoryDocument>(
-  "Memory",
-  MemorySchema,
-);
+export type Memory = InferSchemaType<typeof MemorySchema>;
+export type MemoryDocument = HydratedDocument<Memory>;
+export { MemorySchema };
