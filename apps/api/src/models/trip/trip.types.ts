@@ -1,6 +1,6 @@
-import { Types } from "mongoose";
-import { BaseEntity } from "../../common/database";
-import { TripStatus, TripVisibility } from "./trip.enums";
+import { Types } from 'mongoose';
+import { BaseEntity } from '../../common/database';
+import { TripStatus, TripVisibility } from './trip.enums';
 
 export interface Trip extends BaseEntity {
   ownerUserId: Types.ObjectId;

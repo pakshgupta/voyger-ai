@@ -1,12 +1,12 @@
-import { InferSchemaType, Model, Schema, model } from "mongoose";
-import { applyBaseSchema } from "../../common/database";
-import { StayLocationType } from "./stayLocation.enums";
+import { HydratedDocument, InferSchemaType, Schema } from 'mongoose';
+import { applyBaseSchema } from '../../common/database';
+import { StayLocationType } from './stayLocation.enums';
 
 const StayLocationSchema = new Schema(
   {
     tripStayId: {
       type: Schema.Types.ObjectId,
-      ref: "TripStay",
+      ref: 'TripStay',
       required: true,
       unique: true,
     },
@@ -70,7 +70,7 @@ const StayLocationSchema = new Schema(
     },
   },
   {
-    collection: "stay_locations",
+    collection: 'stay_locations',
   },
 );
 
@@ -81,7 +81,6 @@ StayLocationSchema.index({
   longitude: 1,
 });
 
-export type StayLocationDocument = InferSchemaType<typeof StayLocationSchema>;
-
-export const StayLocationModel: Model<StayLocationDocument> =
-  model<StayLocationDocument>("StayLocation", StayLocationSchema);
+export type StayLocation = InferSchemaType<typeof StayLocationSchema>;
+export type StayLocationDocument = HydratedDocument<StayLocation>;
+export { StayLocationSchema };

@@ -1,18 +1,18 @@
-import { Types } from "mongoose";
+import { Types } from 'mongoose';
 
-import { BaseEntity } from "../../common/database";
-import { Money } from "../../common/database/valueObject";
+import { BaseEntity } from '../../common/database';
+import { Money } from '../../common/database/valueObject';
 
 import {
   ActivityCategory,
   ActivitySource,
   ActivityStatus,
   ActivityType,
-} from "./activity.enums";
+} from './activity.enums';
 
 export interface Activity extends BaseEntity {
   tripDayId: Types.ObjectId;
-  placeId: Types.ObjectId;
+  googlePlaceId: string;
   bookingId?: Types.ObjectId | null;
   title: string;
   description?: string | null;

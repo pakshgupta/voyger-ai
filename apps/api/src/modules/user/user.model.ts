@@ -1,7 +1,6 @@
-import { InferSchemaType, Model, Schema, model } from "mongoose";
-import { applyBaseSchema } from "../../common/database";
-
-import { AuthProvider, UserRole, UserStatus } from "./user.enums";
+import { HydratedDocument, InferSchemaType, Schema } from 'mongoose';
+import { applyBaseSchema } from '../../common/database';
+import { AuthProvider, UserRole, UserStatus } from './user.enums';
 
 const UserSchema = new Schema(
   {
@@ -59,7 +58,7 @@ const UserSchema = new Schema(
     },
   },
   {
-    collection: "users",
+    collection: 'users',
   },
 );
 
@@ -79,9 +78,6 @@ UserSchema.index({
   email: 1,
 });
 
-export type UserDocument = InferSchemaType<typeof UserSchema>;
-
-export const UserModel: Model<UserDocument> = model<UserDocument>(
-  "User",
-  UserSchema,
-);
+export type User = InferSchemaType<typeof UserSchema>;
+export type UserDocument = HydratedDocument<User>;
+export { UserSchema };

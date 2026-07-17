@@ -1,26 +1,25 @@
-import { InferSchemaType, Model, Schema, model } from "mongoose";
-import { applyBaseSchema } from "../../common/database";
-import { TripStayStatus } from "./tripStay.enums";
+import { HydratedDocument, InferSchemaType, Schema } from 'mongoose';
+import { applyBaseSchema } from '../../common/database';
+import { TripStayStatus } from './tripStay.enums';
 
 const TripStaySchema = new Schema(
   {
     tripId: {
       type: Schema.Types.ObjectId,
-      ref: "Trip",
+      ref: 'Trip',
       required: true,
       index: true,
     },
 
-    placeId: {
-      type: Schema.Types.ObjectId,
-      ref: "Place",
+    googlePlaceId: {
+      type: String,
       required: true,
+      trim: true,
       index: true,
     },
-
     stayLocationId: {
       type: Schema.Types.ObjectId,
-      ref: "StayLocation",
+      ref: 'StayLocation',
       default: null,
     },
 
@@ -40,7 +39,7 @@ const TripStaySchema = new Schema(
 
     coverMediaId: {
       type: Schema.Types.ObjectId,
-      ref: "Media",
+      ref: 'Media',
       default: null,
     },
 
@@ -63,7 +62,7 @@ const TripStaySchema = new Schema(
 
     weatherSnapshotId: {
       type: Schema.Types.ObjectId,
-      ref: "WeatherSnapshot",
+      ref: 'WeatherSnapshot',
       default: null,
     },
 
@@ -90,7 +89,7 @@ const TripStaySchema = new Schema(
     },
   },
   {
-    collection: "trip_stays",
+    collection: 'trip_stays',
   },
 );
 
@@ -110,9 +109,6 @@ TripStaySchema.index({
   placeId: 1,
 });
 
-export type TripStayDocument = InferSchemaType<typeof TripStaySchema>;
-
-export const TripStayModel: Model<TripStayDocument> = model<TripStayDocument>(
-  "TripStay",
-  TripStaySchema,
-);
+export type TripStay = InferSchemaType<typeof TripStaySchema>;
+export type TripStayDocument = HydratedDocument<TripStay>;
+export { TripStaySchema };

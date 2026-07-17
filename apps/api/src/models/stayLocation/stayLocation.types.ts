@@ -1,6 +1,6 @@
-import { Types } from "mongoose";
-import { BaseEntity } from "../../common/database";
-import { StayLocationType } from "./stayLocation.enums";
+import { Types } from 'mongoose';
+import { BaseEntity } from '../../common/database';
+import { StayLocationType } from './stayLocation.enums';
 
 export interface StayLocation extends BaseEntity {
   tripStayId: Types.ObjectId;

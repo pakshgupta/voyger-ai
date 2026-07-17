@@ -1,40 +1,39 @@
-import { InferSchemaType, Model, Schema, model } from "mongoose";
-import { applyBaseSchema } from "../../common/database";
-import { MediaStatus, MediaType, StorageProvider } from "./media.enums";
+import { HydratedDocument, InferSchemaType, Schema } from 'mongoose';
+import { applyBaseSchema } from '../../common/database';
+import { MediaStatus, MediaType, StorageProvider } from './media.enums';
 
 const MediaSchema = new Schema(
   {
     userId: {
       type: Schema.Types.ObjectId,
-      ref: "User",
+      ref: 'User',
       required: true,
       index: true,
     },
 
     uploadedByTravelerId: {
       type: Schema.Types.ObjectId,
-      ref: "Traveler",
+      ref: 'Traveler',
       default: null,
       index: true,
     },
 
     tripId: {
       type: Schema.Types.ObjectId,
-      ref: "Trip",
+      ref: 'Trip',
       default: null,
       index: true,
     },
 
-    placeId: {
-      type: Schema.Types.ObjectId,
-      ref: "Place",
+    googlePlaceId: {
+      type: String,
       default: null,
       index: true,
     },
 
     mediaCollectionId: {
       type: Schema.Types.ObjectId,
-      ref: "MediaCollection",
+      ref: 'MediaCollection',
       default: null,
       index: true,
     },
@@ -87,7 +86,7 @@ const MediaSchema = new Schema(
     },
   },
   {
-    collection: "media",
+    collection: 'media',
   },
 );
 
@@ -114,9 +113,6 @@ MediaSchema.index({
   mediaCollectionId: 1,
 });
 
-export type MediaDocument = InferSchemaType<typeof MediaSchema>;
-
-export const MediaModel: Model<MediaDocument> = model<MediaDocument>(
-  "Media",
-  MediaSchema,
-);
+export type Media = InferSchemaType<typeof MediaSchema>;
+export type MediaDocument = HydratedDocument<Media>;
+export { MediaSchema };

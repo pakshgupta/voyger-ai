@@ -1,8 +1,17 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-
-import databaseConfig from './config/database.config';
-import { DatabaseModule } from './config/database.module';
+import { StorageModule } from './common/storage/storage.module';
+import { DatabaseModule } from './config';
+import { ActivityModule } from './modules/activity/activity.module';
+import { AuthModule } from './modules/auth/auth.module';
+import { BudgetModule } from './modules/budget/budget.module';
+import { MediaModule } from './modules/media/media.module';
+import { MemoryModule } from './modules/memory/memory.module';
+import { StayLocationModule } from './modules/stayLocation/stayLocation.module';
+import { TravelerModule } from './modules/traveler/traveler.module';
+import { TripModule } from './modules/trip/trip.module';
+import { TripDayModule } from './modules/tripDay/tripDay.module';
+import { UserModule } from './modules/user/user.module';
 
 @Module({
   imports: [
@@ -11,10 +20,20 @@ import { DatabaseModule } from './config/database.module';
       cache: true,
       expandVariables: true,
       envFilePath: ['.env.local', '.env'],
-      load: [databaseConfig],
     }),
 
     DatabaseModule,
+    UserModule,
+    AuthModule,
+    TripModule,
+    TravelerModule,
+    TripDayModule,
+    ActivityModule,
+    StayLocationModule,
+    StorageModule,
+    MediaModule,
+    MemoryModule,
+    BudgetModule,
   ],
 })
 export class AppModule {}

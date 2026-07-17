@@ -1,33 +1,34 @@
-import { InferSchemaType, Model, Schema, model } from "mongoose";
+import { HydratedDocument, InferSchemaType, Schema } from 'mongoose';
 
-import { applyBaseSchema } from "../../common/database";
-import { MoneySchema } from "../../common/database/valueObject";
+import { applyBaseSchema } from '../../common/database';
+import { MoneySchema } from '../../common/database/valueObject';
 
 import {
   ActivityCategory,
   ActivitySource,
   ActivityStatus,
   ActivityType,
-} from "./activity.enums";
+} from './activity.enums';
 
 const ActivitySchema = new Schema(
   {
     tripDayId: {
       type: Schema.Types.ObjectId,
-      ref: "TripDay",
+      ref: 'TripDay',
       required: true,
       index: true,
     },
 
-    placeId: {
-      type: Schema.Types.ObjectId,
-      ref: "Place",
+    googlePlaceId: {
+      type: String,
       required: true,
+      trim: true,
+      index: true,
     },
 
     bookingId: {
       type: Schema.Types.ObjectId,
-      ref: "Booking",
+      ref: 'Booking',
       default: null,
     },
 
@@ -93,7 +94,7 @@ const ActivitySchema = new Schema(
       required: true,
       default: {
         amount: 0,
-        currency: "USD",
+        currency: 'USD',
       },
     },
 
@@ -109,7 +110,7 @@ const ActivitySchema = new Schema(
 
     coverMediaId: {
       type: Schema.Types.ObjectId,
-      ref: "Media",
+      ref: 'Media',
       default: null,
     },
 
@@ -120,7 +121,7 @@ const ActivitySchema = new Schema(
     },
   },
   {
-    collection: "activities",
+    collection: 'activities',
   },
 );
 
@@ -140,9 +141,6 @@ ActivitySchema.index({
   type: 1,
 });
 
-export type ActivityDocument = InferSchemaType<typeof ActivitySchema>;
-
-export const ActivityModel: Model<ActivityDocument> = model<ActivityDocument>(
-  "Activity",
-  ActivitySchema,
-);
+export type Activity = InferSchemaType<typeof ActivitySchema>;
+export type ActivityDocument = HydratedDocument<Activity>;
+export { ActivitySchema };

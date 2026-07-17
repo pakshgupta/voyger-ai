@@ -1,19 +1,19 @@
-import { InferSchemaType, Model, Schema, model } from "mongoose";
-import { applyBaseSchema } from "../../common/database";
-import { TravelerRole, TravelerStatus } from "./traveler.enums";
+import { HydratedDocument, InferSchemaType, Schema } from 'mongoose';
+import { applyBaseSchema } from '../../common/database';
+import { TravelerRole, TravelerStatus } from './traveler.enums';
 
 const TravelerSchema = new Schema(
   {
     tripId: {
       type: Schema.Types.ObjectId,
-      ref: "Trip",
+      ref: 'Trip',
       required: true,
       index: true,
     },
 
     userId: {
       type: Schema.Types.ObjectId,
-      ref: "User",
+      ref: 'User',
       default: null,
     },
 
@@ -39,7 +39,7 @@ const TravelerSchema = new Schema(
 
     avatarMediaId: {
       type: Schema.Types.ObjectId,
-      ref: "Media",
+      ref: 'Media',
       default: null,
     },
 
@@ -56,7 +56,7 @@ const TravelerSchema = new Schema(
     },
   },
   {
-    collection: "travelers",
+    collection: 'travelers',
   },
 );
 
@@ -102,9 +102,8 @@ TravelerSchema.index({
   status: 1,
 });
 
-export type TravelerDocument = InferSchemaType<typeof TravelerSchema>;
+export type Traveler = InferSchemaType<typeof TravelerSchema>;
 
-export const TravelerModel: Model<TravelerDocument> = model<TravelerDocument>(
-  "Traveler",
-  TravelerSchema,
-);
+export type TravelerDocument = HydratedDocument<Traveler>;
+
+export { TravelerSchema };

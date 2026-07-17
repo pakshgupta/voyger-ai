@@ -1,9 +1,9 @@
-import { Types } from "mongoose";
-import { BaseEntity } from "../../common/database";
-import { TripStayStatus } from "./tripStay.enums";
+import { Types } from 'mongoose';
+import { BaseEntity } from '../../common/database';
+import { TripStayStatus } from './tripStay.enums';
 export interface TripStay extends BaseEntity {
   tripId: Types.ObjectId;
-  placeId: Types.ObjectId;
+  googlePlaceId: string;
   stayLocationId?: Types.ObjectId | null;
   title: string;
   description?: string | null;

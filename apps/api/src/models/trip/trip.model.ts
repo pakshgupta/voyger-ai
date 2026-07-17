@@ -1,12 +1,12 @@
-import { InferSchemaType, Model, Schema, model } from "mongoose";
-import { applyBaseSchema } from "../../common/database";
-import { TripStatus, TripVisibility } from "./trip.enums";
+import { HydratedDocument, InferSchemaType, Schema } from 'mongoose';
+import { applyBaseSchema } from '../../common/database';
+import { TripStatus, TripVisibility } from './trip.enums';
 
 const TripSchema = new Schema(
   {
     ownerUserId: {
       type: Schema.Types.ObjectId,
-      ref: "User",
+      ref: 'User',
       required: true,
       index: true,
     },
@@ -27,13 +27,13 @@ const TripSchema = new Schema(
 
     coverMediaId: {
       type: Schema.Types.ObjectId,
-      ref: "Media",
+      ref: 'Media',
       default: null,
     },
 
     primaryPlaceId: {
       type: Schema.Types.ObjectId,
-      ref: "Place",
+      ref: 'Place',
       required: true,
     },
 
@@ -62,7 +62,7 @@ const TripSchema = new Schema(
 
     budgetId: {
       type: Schema.Types.ObjectId,
-      ref: "Budget",
+      ref: 'Budget',
       default: null,
     },
 
@@ -95,7 +95,7 @@ const TripSchema = new Schema(
     },
   },
   {
-    collection: "trips",
+    collection: 'trips',
   },
 );
 
@@ -111,9 +111,7 @@ TripSchema.index({
   endDate: 1,
 });
 
-export type TripDocument = InferSchemaType<typeof TripSchema>;
+export type Trip = InferSchemaType<typeof TripSchema>;
+export type TripDocument = HydratedDocument<Trip>;
 
-export const TripModel: Model<TripDocument> = model<TripDocument>(
-  "Trip",
-  TripSchema,
-);
+export { TripSchema };
