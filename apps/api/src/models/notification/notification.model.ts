@@ -1,31 +1,31 @@
-import { InferSchemaType, Model, Schema, model } from "mongoose";
-import { applyBaseSchema } from "../../common/database";
+import { HydratedDocument, InferSchemaType, Schema } from 'mongoose';
+import { applyBaseSchema } from '../../common/database';
 import {
   NotificationCategory,
   NotificationPriority,
   NotificationStatus,
-} from "./notification.enums";
-import { NotificationActionSchema } from "./notification.schema";
+} from './notification.enums';
+import { NotificationActionSchema } from './notification.schema';
 
 const NotificationSchema = new Schema(
   {
     userId: {
       type: Schema.Types.ObjectId,
-      ref: "User",
+      ref: 'User',
       required: true,
       index: true,
     },
 
     reminderId: {
       type: Schema.Types.ObjectId,
-      ref: "Reminder",
+      ref: 'Reminder',
       default: null,
       index: true,
     },
 
     tripId: {
       type: Schema.Types.ObjectId,
-      ref: "Trip",
+      ref: 'Trip',
       default: null,
       index: true,
     },
@@ -64,7 +64,7 @@ const NotificationSchema = new Schema(
       default: null,
     },
 
-    status: {
+    NotificationReadStatus: {
       type: String,
       enum: Object.values(NotificationStatus),
       required: true,
@@ -78,7 +78,7 @@ const NotificationSchema = new Schema(
     },
   },
   {
-    collection: "notifications",
+    collection: 'notifications',
   },
 );
 
@@ -102,7 +102,6 @@ NotificationSchema.index({
   reminderId: 1,
 });
 
-export type NotificationDocument = InferSchemaType<typeof NotificationSchema>;
-
-export const NotificationModel: Model<NotificationDocument> =
-  model<NotificationDocument>("Notification", NotificationSchema);
+export type Notification = InferSchemaType<typeof NotificationSchema>;
+export type NotificationDocument = HydratedDocument<Notification>;
+export { NotificationSchema };

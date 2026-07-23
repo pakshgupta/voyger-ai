@@ -1,12 +1,12 @@
-import { Types } from "mongoose";
-import { BaseEntity } from "../../common/database";
+import { Types } from 'mongoose';
+import { BaseEntity } from '../../common/database';
 
 import {
   NotificationActionType,
   NotificationCategory,
   NotificationPriority,
   NotificationStatus,
-} from "./notification.enums";
+} from './notification.enums';
 
 export interface NotificationAction {
   type: NotificationActionType;

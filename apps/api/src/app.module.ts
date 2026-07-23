@@ -9,6 +9,7 @@ import { BudgetModule } from './modules/budget/budget.module';
 import { ExpenseModule } from './modules/expense/expense.module';
 import { MediaModule } from './modules/media/media.module';
 import { MemoryModule } from './modules/memory/memory.module';
+import { NotificationModule } from './modules/notification/notification.module';
 import { StayLocationModule } from './modules/stayLocation/stayLocation.module';
 import { TravelerModule } from './modules/traveler/traveler.module';
 import { TripModule } from './modules/trip/trip.module';
@@ -38,6 +39,7 @@ import { UserModule } from './modules/user/user.module';
     BudgetModule,
     ExpenseModule,
     BookingModule,
+    NotificationModule,
   ],
 })
 export class AppModule {}

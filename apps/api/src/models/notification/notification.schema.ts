@@ -1,5 +1,5 @@
-import { Schema } from "mongoose";
-import { NotificationActionType } from "./notification.enums";
+import { Schema } from 'mongoose';
+import { NotificationActionType } from './notification.enums';
 
 export const NotificationActionSchema = new Schema(
   {
