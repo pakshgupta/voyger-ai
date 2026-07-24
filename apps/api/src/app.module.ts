@@ -1,7 +1,9 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { BullMQModule } from './common/queue';
 import { StorageModule } from './common/storage/storage.module';
 import { DatabaseModule } from './config';
+import { ApplicationConfigModule } from './config/config.module';
 import { ActivityModule } from './modules/activity/activity.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { BookingModule } from './modules/booking/booking.module';
@@ -10,11 +12,13 @@ import { ExpenseModule } from './modules/expense/expense.module';
 import { MediaModule } from './modules/media/media.module';
 import { MemoryModule } from './modules/memory/memory.module';
 import { NotificationModule } from './modules/notification/notification.module';
+import { ReminderModule } from './modules/reminder/reminder.module';
 import { StayLocationModule } from './modules/stayLocation/stayLocation.module';
 import { TravelerModule } from './modules/traveler/traveler.module';
 import { TripModule } from './modules/trip/trip.module';
 import { TripDayModule } from './modules/tripDay/tripDay.module';
 import { UserModule } from './modules/user/user.module';
+import { WeatherModule } from './modules/weather/weather.module';
 
 @Module({
   imports: [
@@ -24,7 +28,7 @@ import { UserModule } from './modules/user/user.module';
       expandVariables: true,
       envFilePath: ['.env.local', '.env'],
     }),
-
+    ApplicationConfigModule,
     DatabaseModule,
     UserModule,
     AuthModule,
@@ -40,6 +44,9 @@ import { UserModule } from './modules/user/user.module';
     ExpenseModule,
     BookingModule,
     NotificationModule,
+    ReminderModule,
+    WeatherModule,
+    BullMQModule,
   ],
 })
 export class AppModule {}

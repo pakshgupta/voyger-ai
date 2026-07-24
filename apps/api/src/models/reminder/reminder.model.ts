@@ -1,23 +1,29 @@
-import { InferSchemaType, Model, Schema, model } from "mongoose";
-import { applyBaseSchema } from "../../common/database";
+import { HydratedDocument, InferSchemaType, Schema } from 'mongoose';
+import { applyBaseSchema } from '../../common/database';
 import {
   ReminderStatus,
   ReminderTargetType,
   ReminderType,
-} from "./reminder.enums";
+} from './reminder.enums';
 
 const ReminderSchema = new Schema(
   {
     userId: {
       type: Schema.Types.ObjectId,
-      ref: "User",
+      ref: 'User',
       required: true,
       index: true,
     },
 
     tripId: {
       type: Schema.Types.ObjectId,
-      ref: "Trip",
+      ref: 'Trip',
+      default: null,
+      index: true,
+    },
+
+    jobId: {
+      type: String,
       default: null,
       index: true,
     },
@@ -76,7 +82,7 @@ const ReminderSchema = new Schema(
     },
   },
   {
-    collection: "reminders",
+    collection: 'reminders',
   },
 );
 
@@ -101,9 +107,6 @@ ReminderSchema.index({
   tripId: 1,
 });
 
-export type ReminderDocument = InferSchemaType<typeof ReminderSchema>;
-
-export const ReminderModel: Model<ReminderDocument> = model<ReminderDocument>(
-  "Reminder",
-  ReminderSchema,
-);
+export type Reminder = InferSchemaType<typeof ReminderSchema>;
+export type ReminderDocument = HydratedDocument<Reminder>;
+export { ReminderSchema };
