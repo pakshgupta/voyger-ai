@@ -12,6 +12,7 @@ import { ExpenseModule } from './modules/expense/expense.module';
 import { MediaModule } from './modules/media/media.module';
 import { MemoryModule } from './modules/memory/memory.module';
 import { NotificationModule } from './modules/notification/notification.module';
+import { ReflectionModule } from './modules/reflection/reflection.module';
 import { ReminderModule } from './modules/reminder/reminder.module';
 import { StayLocationModule } from './modules/stayLocation/stayLocation.module';
 import { TravelerModule } from './modules/traveler/traveler.module';
@@ -47,6 +48,7 @@ import { WeatherModule } from './modules/weather/weather.module';
     ReminderModule,
     WeatherModule,
     BullMQModule,
+    ReflectionModule,
   ],
 })
 export class AppModule {}
