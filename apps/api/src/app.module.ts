@@ -15,6 +15,7 @@ import { NotificationModule } from './modules/notification/notification.module';
 import { ReflectionModule } from './modules/reflection/reflection.module';
 import { ReminderModule } from './modules/reminder/reminder.module';
 import { StayLocationModule } from './modules/stayLocation/stayLocation.module';
+import { TravelDNAModule } from './modules/travelDNA/travelDNA.module';
 import { TravelerModule } from './modules/traveler/traveler.module';
 import { TripModule } from './modules/trip/trip.module';
 import { TripDayModule } from './modules/tripDay/tripDay.module';
@@ -49,6 +50,7 @@ import { WeatherModule } from './modules/weather/weather.module';
     WeatherModule,
     BullMQModule,
     ReflectionModule,
+    TravelDNAModule,
   ],
 })
 export class AppModule {}

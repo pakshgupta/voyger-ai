@@ -1,6 +1,6 @@
-import { Types } from "mongoose";
-import { BaseEntity } from "../../common/database";
-import { TravelDNACategory } from "./travelDNA.enums";
+import { Types } from 'mongoose';
+import { BaseEntity } from '../../common/database';
+import { TravelDNACategory } from './travelDNA.enums';
 
 export interface TravelDNATrait {
   category: TravelDNACategory;

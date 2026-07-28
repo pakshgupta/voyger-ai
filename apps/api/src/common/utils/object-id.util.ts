@@ -1,9 +1,5 @@
 import { Types } from 'mongoose';
 
-export function toObjectId(value?: string | null): Types.ObjectId | null {
-  if (!value) {
-    return null;
-  }
-
+export function toObjectId(value: string): Types.ObjectId {
   return new Types.ObjectId(value);
 }

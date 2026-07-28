@@ -1,38 +1,33 @@
-import { InferSchemaType, Model, Schema, model } from "mongoose";
-import { applyBaseSchema } from "../../common/database";
-import { TravelDNACategory } from "./travelDNA.enums";
-
-const TravelDNATraitSchema = new Schema(
-  {
-    category: {
-      type: String,
-      enum: Object.values(TravelDNACategory),
-      required: true,
-    },
-
-    score: {
-      type: Number,
-      required: true,
-      min: 0,
-      max: 100,
-    },
-  },
-  {
-    _id: false,
-  },
-);
+import { HydratedDocument, Schema } from 'mongoose';
+import { applyBaseSchema } from '../../common/database';
+import { TravelDNACategory } from './travelDNA.enums';
+import { TravelDNA } from './travelDNA.types';
 
 const TravelDNASchema = new Schema(
   {
     userId: {
       type: Schema.Types.ObjectId,
-      ref: "User",
+      ref: 'User',
       unique: true,
       required: true,
     },
 
     traits: {
-      type: [TravelDNATraitSchema],
+      type: [
+        {
+          category: {
+            type: String,
+            enum: Object.values(TravelDNACategory),
+            required: true,
+          },
+          score: {
+            type: Number,
+            min: 0,
+            max: 100,
+            required: true,
+          },
+        },
+      ],
       default: [],
     },
 
@@ -47,15 +42,11 @@ const TravelDNASchema = new Schema(
     },
   },
   {
-    collection: "travel_dna",
+    collection: 'travel_dna',
   },
 );
 
 applyBaseSchema(TravelDNASchema);
 
-export type TravelDNADocument = InferSchemaType<typeof TravelDNASchema>;
-
-export const TravelDNAModel: Model<TravelDNADocument> = model(
-  "TravelDNA",
-  TravelDNASchema,
-);
+export type TravelDNADocument = HydratedDocument<TravelDNA>;
+export { TravelDNASchema };
