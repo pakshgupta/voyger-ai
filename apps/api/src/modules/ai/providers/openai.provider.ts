@@ -65,10 +65,10 @@ export class OpenAIProvider implements AIProvider {
     };
   }
 
-  async structuredOutput<T>(
+  async structuredOutput<TSchema extends ZodTypeAny>(
     request: AIRequest,
-    schema: ZodTypeAny,
-  ): Promise<T> {
+    schema: TSchema,
+  ): Promise<import('zod').infer<TSchema>> {
     const response = await this.client.responses.parse({
       model: this.model,
 
@@ -89,6 +89,6 @@ export class OpenAIProvider implements AIProvider {
       },
     });
 
-    return response.output_parsed as T;
+    return response.output_parsed;
   }
 }

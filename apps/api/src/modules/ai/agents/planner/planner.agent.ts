@@ -3,17 +3,19 @@ import { PlannerDto } from '../../dto/planner.dto';
 import { CHAT_SYSTEM_PROMPT } from '../../prompts/chat.prompt';
 import type { AIProvider } from '../../providers/ai-provider.interface';
 import { AI_PROVIDER_TOKEN } from '../../providers/provider.tokens';
-import { AIAgent } from '../interfaces/ai-agent.interface';
+import { BaseAgent } from '../base.agent';
 import { buildPlannerPrompt } from './planner.prompt';
 import { PlannerResponse } from './planner.response';
 import { PlannerResponseSchema } from './planner.schema';
 
 @Injectable()
-export class PlannerAgent implements AIAgent<PlannerDto, any> {
+export class PlannerAgent extends BaseAgent<PlannerDto, PlannerResponse> {
   constructor(
     @Inject(AI_PROVIDER_TOKEN)
-    private readonly provider: AIProvider,
-  ) {}
+    provider: AIProvider,
+  ) {
+    super(provider);
+  }
 
   async execute(dto: PlannerDto): Promise<PlannerResponse> {
     return this.provider.structuredOutput(
@@ -21,7 +23,6 @@ export class PlannerAgent implements AIAgent<PlannerDto, any> {
         systemPrompt: CHAT_SYSTEM_PROMPT,
         userPrompt: buildPlannerPrompt(dto),
       },
-
       PlannerResponseSchema,
     );
   }
