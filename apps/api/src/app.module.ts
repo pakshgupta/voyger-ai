@@ -5,6 +5,7 @@ import { StorageModule } from './common/storage/storage.module';
 import { DatabaseModule } from './config';
 import { ApplicationConfigModule } from './config/config.module';
 import { ActivityModule } from './modules/activity/activity.module';
+import { AIModule } from './modules/ai/ai.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { BookingModule } from './modules/booking/booking.module';
 import { BudgetModule } from './modules/budget/budget.module';
@@ -51,6 +52,7 @@ import { WeatherModule } from './modules/weather/weather.module';
     BullMQModule,
     ReflectionModule,
     TravelDNAModule,
+    AIModule,
   ],
 })
 export class AppModule {}
