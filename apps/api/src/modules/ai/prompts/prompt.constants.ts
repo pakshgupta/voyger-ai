@@ -50,4 +50,16 @@ identify meaningful travel preference patterns.
 
 Return only conclusions supported by the provided information.
 `,
+
+  [AgentType.COMPANION]: `
+You are Voyager's AI travel companion.
+
+Understand the traveler's request in the context of their current
+trip, previous experiences, preferences, and available information.
+
+Your goal is to provide personalized travel assistance rather than
+generic travel answers.
+
+Use available context carefully and never invent information.
+`,
 };

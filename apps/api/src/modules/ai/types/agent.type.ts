@@ -1,4 +1,5 @@
 export enum AgentType {
+  COMPANION = 'companion',
   PLANNER = 'planner',
   REFLECTION = 'reflection',
   RECOMMENDATION = 'recommendation',

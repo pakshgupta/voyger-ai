@@ -1,8 +1,10 @@
 import { Module } from '@nestjs/common';
 
+import { CompanionAgent } from './agents/companion/companion.agent';
 import { PlannerAgent } from './agents/planner/planner.agent';
 import { AIController } from './ai.controller';
 import { AIService } from './ai.service';
+import { CompanionService } from './companion/companion.service';
 import { AIMemoryModule } from './memory/memory.module';
 import { PromptBuilder } from './prompts/prompt.builder';
 import { OpenAIProvider } from './providers/openai.provider';
@@ -15,7 +17,9 @@ import { ToolRegistry } from './tools/tool.registory';
   controllers: [AIController],
   providers: [
     AIService,
+    CompanionService,
     PlannerAgent,
+    CompanionAgent,
     OpenAIProvider,
     PromptBuilder,
     PlannerTool,

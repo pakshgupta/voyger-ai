@@ -48,6 +48,7 @@ export class PromptBuilder {
     const sections: string[] = [];
 
     if (
+      agent === AgentType.COMPANION ||
       agent === AgentType.PLANNER ||
       agent === AgentType.RECOMMENDATION ||
       agent === AgentType.TRAVEL_DNA
@@ -57,16 +58,26 @@ export class PromptBuilder {
       sections.push(this.formatMemorySection('Semantic Memory', semantic));
     }
 
-    if (agent === AgentType.REFLECTION || agent === AgentType.RECOMMENDATION) {
+    if (
+      agent === AgentType.COMPANION ||
+      agent === AgentType.REFLECTION ||
+      agent === AgentType.RECOMMENDATION
+    ) {
       const episodic = await this.memoryService.getEpisodicMemory(userId);
 
       sections.push(this.formatMemorySection('Episodic Memory', episodic));
     }
 
-    if (agent === AgentType.PLANNER) {
+    if (agent === AgentType.COMPANION || agent === AgentType.PLANNER) {
       const working = await this.memoryService.getWorkingMemory(userId);
 
       sections.push(this.formatMemorySection('Working Memory', working));
+    }
+
+    if (agent === AgentType.COMPANION) {
+      const procedural = await this.memoryService.getProceduralMemory();
+
+      sections.push(this.formatMemorySection('Procedural Memory', procedural));
     }
 
     return sections.join('\n\n');

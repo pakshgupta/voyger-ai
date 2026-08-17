@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
 
+import { CompanionAgent } from '../agents/companion/companion.agent';
 import { AIAgent } from '../agents/interfaces/ai-agent.interface';
 import { PlannerAgent } from '../agents/planner/planner.agent';
 import { AgentType } from '../types/agent.type';
@@ -8,10 +9,14 @@ import { AgentType } from '../types/agent.type';
 export class AgentRegistry implements OnModuleInit {
   private readonly agents = new Map<AgentType, AIAgent<unknown, unknown>>();
 
-  constructor(private readonly plannerAgent: PlannerAgent) {}
+  constructor(
+    private readonly plannerAgent: PlannerAgent,
+    private readonly companionAgent: CompanionAgent,
+  ) {}
 
   onModuleInit(): void {
     this.register(AgentType.PLANNER, this.plannerAgent);
+    this.register(AgentType.COMPANION, this.companionAgent);
   }
 
   register(type: AgentType, agent: AIAgent<unknown, unknown>): void {
