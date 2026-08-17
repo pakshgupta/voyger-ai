@@ -1,3 +1,3 @@
 export interface AIAgent<TInput, TOutput> {
-  execute(input: TInput): Promise<TOutput>;
+  execute(userId: string, input: TInput): Promise<TOutput>;
 }

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+
 import { PlannerAgent } from './agents/planner/planner.agent';
 import { ChatDto } from './dto/chat.dto';
 import { PlannerDto } from './dto/planner.dto';
@@ -15,12 +16,11 @@ export class AIService {
   async chat(dto: ChatDto) {
     return this.provider.chat({
       systemPrompt: CHAT_SYSTEM_PROMPT,
-
       userPrompt: dto.message,
     });
   }
 
-  async plan(dto: PlannerDto) {
-    return this.plannerAgent.execute(dto);
+  async plan(userId: string, dto: PlannerDto) {
+    return this.plannerAgent.execute(userId, dto);
   }
 }
