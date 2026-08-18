@@ -1,7 +1,7 @@
 import { createParamDecorator, ExecutionContext } from '@nestjs/common';
 import { Request } from 'express';
 
-import type { AuthUser } from '../interfaces/auth-user.interface';
+import { AuthUser } from '../interfaces/auth-user.interface';
 
 interface AuthenticatedRequest extends Request {
   user: AuthUser;

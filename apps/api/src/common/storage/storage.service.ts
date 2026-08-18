@@ -3,7 +3,7 @@ import { UploadApiResponse } from 'cloudinary';
 
 import { cloudinary } from 'src/config/cloudinary.config';
 
-import type {
+import {
   DeleteUploadResult,
   StorageUploadFile,
   UploadResult,

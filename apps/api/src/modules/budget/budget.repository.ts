@@ -3,13 +3,13 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { BudgetStatus } from 'src/models/budget/budget.enums';
 import { BaseRepository } from '../../common/database/base.repository';
-import { Budget, BudgetDocument } from '../../models/budget/budget.model';
+import { Budget } from '../../models/budget/budget.model';
 
 @Injectable()
 export class BudgetRepository extends BaseRepository<Budget> {
   constructor(
     @InjectModel('Budget')
-    private readonly budgetModel: Model<BudgetDocument>,
+    private readonly budgetModel: Model<Budget>,
   ) {
     super(budgetModel);
   }

@@ -34,7 +34,7 @@ export class ReminderProcessor extends BaseQueueProcessor {
   }
 
   async process(job: Job<ReminderJobDto>) {
-    switch (job.name) {
+    switch (job.name as ReminderJobs) {
       case ReminderJobs.SEND_REMINDER:
         return this.sendReminder(job);
 

@@ -5,8 +5,8 @@ import {
 } from '@nestjs/common';
 import { Types } from 'mongoose';
 import { TripStayService } from '../tripStay/tripStay.service';
-import type { CreateStayLocationInput } from './schema/create-stay-location.schema';
-import type { UpdateStayLocationInput } from './schema/update-stay-location.schema';
+import { CreateStayLocationInput } from './schema/create-stay-location.schema';
+import { UpdateStayLocationInput } from './schema/update-stay-location.schema';
 import { StayLocationRepository } from './stayLocation.repository';
 
 @Injectable()

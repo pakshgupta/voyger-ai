@@ -2,16 +2,13 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { BaseRepository } from '../../common/database/base.repository';
-import {
-  Weather,
-  WeatherSnapshotDocument,
-} from '../../models/weather/weather.model';
+import { Weather } from '../../models/weather/weather.model';
 
 @Injectable()
 export class WeatherRepository extends BaseRepository<Weather> {
   constructor(
     @InjectModel('Weather')
-    private readonly weatherModel: Model<WeatherSnapshotDocument>,
+    private readonly weatherModel: Model<Weather>,
   ) {
     super(weatherModel);
   }

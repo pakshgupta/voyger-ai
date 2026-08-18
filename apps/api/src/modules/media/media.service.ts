@@ -15,8 +15,8 @@ import {
   StorageProvider,
 } from 'src/models/media/media.enums';
 import { TripRepository } from '../trip/trip.repository';
-import type { UpdateMediaInput } from './schema/update-media.schema';
-import type { UploadMediaInput } from './schema/upload-media.schema';
+import { UpdateMediaInput } from './schema/update-media.schema';
+import { UploadMediaInput } from './schema/upload-media.schema';
 
 @Injectable()
 export class MediaService {

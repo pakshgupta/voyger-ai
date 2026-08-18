@@ -8,8 +8,8 @@ import { Types } from 'mongoose';
 import { TripService } from '../trip/trip.service';
 
 import { TripStayStatus } from 'src/models/stay/tripStay.enums';
-import type { CreateTripStayInput } from './schema/create-trip-stay.schema';
-import type { UpdateTripStayInput } from './schema/update-trip-stay.schema';
+import { CreateTripStayInput } from './schema/create-trip-stay.schema';
+import { UpdateTripStayInput } from './schema/update-trip-stay.schema';
 import { TripStayRepository } from './tripStay.repository';
 
 @Injectable()

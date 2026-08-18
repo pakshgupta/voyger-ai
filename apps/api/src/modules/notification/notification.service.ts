@@ -5,8 +5,8 @@ import { NotificationStatus } from '../../models/notification/notification.enums
 
 import { NotificationRepository } from './notification.repository';
 
-import type { CreateNotificationInput } from './schema/create-notification.schema';
-import type { UpdateNotificationInput } from './schema/update-notification.schema';
+import { CreateNotificationInput } from './schema/create-notification.schema';
+import { UpdateNotificationInput } from './schema/update-notification.schema';
 
 @Injectable()
 export class NotificationService {

@@ -1,4 +1,4 @@
-import type * as multer from 'multer';
+import * as multer from 'multer';
 
 declare global {
   namespace Express {

@@ -4,10 +4,7 @@ import { Model } from 'mongoose';
 
 import { BaseRepository } from '../../common/database/base.repository';
 
-import {
-  Reminder,
-  ReminderDocument,
-} from '../../models/reminder/reminder.model';
+import { Reminder } from '../../models/reminder/reminder.model';
 
 import { ReminderStatus } from '../../models/reminder/reminder.enums';
 
@@ -15,7 +12,7 @@ import { ReminderStatus } from '../../models/reminder/reminder.enums';
 export class ReminderRepository extends BaseRepository<Reminder> {
   constructor(
     @InjectModel('Reminder')
-    private readonly reminderModel: Model<ReminderDocument>,
+    private readonly reminderModel: Model<Reminder>,
   ) {
     super(reminderModel);
   }

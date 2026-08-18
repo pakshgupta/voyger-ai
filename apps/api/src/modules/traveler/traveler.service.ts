@@ -13,8 +13,8 @@ import {
   TravelerStatus,
 } from 'src/models/traveler/traveler.enums';
 import { TripRepository } from '../trip/trip.repository';
-import type { CreateTravelerInput } from './schema/create-traveler.schema';
-import type { UpdateTravelerInput } from './schema/update-traveler.schema';
+import { CreateTravelerInput } from './schema/create-traveler.schema';
+import { UpdateTravelerInput } from './schema/update-traveler.schema';
 
 @Injectable()
 export class TravelerService {

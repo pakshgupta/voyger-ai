@@ -7,8 +7,8 @@ import { Types } from 'mongoose';
 import { BudgetStatus } from '../../models/budget/budget.enums';
 import { TripRepository } from '../trip/trip.repository';
 import { BudgetRepository } from './budget.repository';
-import type { CreateBudgetInput } from './schema/create-budget.schema';
-import type { UpdateBudgetInput } from './schema/update-budget.schema';
+import { CreateBudgetInput } from './schema/create-budget.schema';
+import { UpdateBudgetInput } from './schema/update-budget.schema';
 
 @Injectable()
 export class BudgetService {

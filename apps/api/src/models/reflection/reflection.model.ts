@@ -95,6 +95,11 @@ ReflectionSchema.index({
   tripDayId: 1,
 });
 
-export type Reflection = InferSchemaType<typeof ReflectionSchema>;
+export type Reflection = InferSchemaType<typeof ReflectionSchema> & {
+  createdAt: Date;
+  updatedAt: Date;
+  isDeleted: boolean;
+  deletedAt: Date | null;
+};
 export type ReflectionDocument = HydratedDocument<Reflection>;
 export { ReflectionSchema };

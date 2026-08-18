@@ -1,12 +1,12 @@
-import { InferSchemaType, Model, Schema, model } from "mongoose";
-import { applyBaseSchema } from "../../../common/database";
-import { InsightCategory } from "./memoryInsight.enums";
+import { InferSchemaType, Model, Schema, model } from 'mongoose';
+import { applyBaseSchema } from '../../../common/database';
+import { InsightCategory } from './memoryInsight.enums';
 
 const MemoryInsightSchema = new Schema(
   {
     userId: {
       type: Schema.Types.ObjectId,
-      ref: "User",
+      ref: 'User',
       required: true,
       index: true,
     },
@@ -28,14 +28,14 @@ const MemoryInsightSchema = new Schema(
     supportingMemoryIds: [
       {
         type: Schema.Types.ObjectId,
-        ref: "Memory",
+        ref: 'Memory',
       },
     ],
 
     derivedFromTrips: [
       {
         type: Schema.Types.ObjectId,
-        ref: "Trip",
+        ref: 'Trip',
       },
     ],
 
@@ -59,7 +59,7 @@ const MemoryInsightSchema = new Schema(
     },
   },
   {
-    collection: "memory_insights",
+    collection: 'memory_insights',
   },
 );
 
@@ -88,4 +88,4 @@ MemoryInsightSchema.index({
 export type MemoryInsightDocument = InferSchemaType<typeof MemoryInsightSchema>;
 
 export const MemoryInsightModel: Model<MemoryInsightDocument> =
-  model<MemoryInsightDocument>("MemoryInsight", MemoryInsightSchema);
+  model<MemoryInsightDocument>('MemoryInsight', MemoryInsightSchema);

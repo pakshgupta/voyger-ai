@@ -12,8 +12,8 @@ import {
   ActivityStatus,
 } from 'src/models/activity/activity.enums';
 import { TripDayService } from '../tripDay/tripDay.service';
-import type { CreateActivityInput } from './schema/create-activity.schema';
-import type { UpdateActivityInput } from './schema/update-activity.schema';
+import { CreateActivityInput } from './schema/create-activity.schema';
+import { UpdateActivityInput } from './schema/update-activity.schema';
 
 @Injectable()
 export class ActivityService {

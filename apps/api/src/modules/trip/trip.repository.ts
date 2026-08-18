@@ -2,13 +2,13 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { BaseRepository } from 'src/common/database/base.repository';
-import { Trip, TripDocument } from 'src/models/trip/trip.model';
+import { Trip } from 'src/models/trip/trip.model';
 
 @Injectable()
 export class TripRepository extends BaseRepository<Trip> {
   constructor(
     @InjectModel('Trip')
-    private readonly tripModel: Model<TripDocument>,
+    private readonly tripModel: Model<Trip>,
   ) {
     super(tripModel);
   }

@@ -19,10 +19,10 @@ export class MongoDBMemoryProvider implements MemoryProvider {
     private readonly travelDNAService: TravelDNAService,
   ) {}
 
-  async getWorkingMemory(userId: string): Promise<WorkingMemory> {
-    return {
+  getWorkingMemory(_userId: string): Promise<WorkingMemory> {
+    return Promise.resolve({
       currentConversation: [],
-    };
+    });
   }
 
   async getSemanticMemory(userId: string): Promise<SemanticMemory> {
@@ -42,8 +42,8 @@ export class MongoDBMemoryProvider implements MemoryProvider {
     return {
       memories: memories.map((memory) => ({
         id: memory._id.toString(),
-        title: memory.title,
-        summary: memory.description,
+        title: this.createMemoryTitle(memory.observation),
+        summary: memory.observation,
         importance: memory.importance,
         tripId: memory.tripId?.toString(),
         createdAt: memory.createdAt,
@@ -51,17 +51,29 @@ export class MongoDBMemoryProvider implements MemoryProvider {
 
       reflections: reflections.map((reflection) => ({
         id: reflection._id.toString(),
-        content: reflection.content,
+        content: reflection.summary,
         createdAt: reflection.createdAt,
       })),
     };
   }
 
-  async getProceduralMemory(): Promise<ProceduralMemory> {
-    return {
+  getProceduralMemory(): Promise<ProceduralMemory> {
+    return Promise.resolve({
       planningStrategy: '',
+
       reflectionStrategy: '',
+
       recommendationStrategy: '',
-    };
+    });
+  }
+
+  private createMemoryTitle(observation: string): string {
+    const cleanObservation = observation.trim();
+
+    if (cleanObservation.length <= 80) {
+      return cleanObservation;
+    }
+
+    return `${cleanObservation.slice(0, 77)}...`;
   }
 }

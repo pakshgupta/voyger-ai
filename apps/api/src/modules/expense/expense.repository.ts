@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { BaseRepository } from '../../common/database/base.repository';
-import { Expense, ExpenseDocument } from '../../models/expense/expense.model';
+import { Expense } from '../../models/expense/expense.model';
 
 interface ExpenseCategoryTotal {
   _id: string;
@@ -13,7 +13,7 @@ interface ExpenseCategoryTotal {
 export class ExpenseRepository extends BaseRepository<Expense> {
   constructor(
     @InjectModel('Expense')
-    private readonly expenseModel: Model<ExpenseDocument>,
+    private readonly expenseModel: Model<Expense>,
   ) {
     super(expenseModel);
   }

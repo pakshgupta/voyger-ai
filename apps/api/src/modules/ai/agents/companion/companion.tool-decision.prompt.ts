@@ -27,6 +27,10 @@ Available tools:
 - currency
   Retrieves exchange rates and converts currencies.
 
+- routes
+  Calculates real-world travel distance and travel time between locations.
+  Can also optimize the order of multiple stops.
+
 Use a tool when the user's request requires information that should come
 from application data or current external travel data.
 

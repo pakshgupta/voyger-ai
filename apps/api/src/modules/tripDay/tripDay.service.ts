@@ -7,8 +7,8 @@ import { Types } from 'mongoose';
 
 import { TripDayStatus } from 'src/models/day/tripDay.enums';
 import { TripStayService } from '../tripStay/tripStay.service';
-import type { CreateTripDayInput } from './schema/create-trip-day.schema';
-import type { UpdateTripDayInput } from './schema/update-trip-day.schema';
+import { CreateTripDayInput } from './schema/create-trip-day.schema';
+import { UpdateTripDayInput } from './schema/update-trip-day.schema';
 import { TripDayRepository } from './tripDay.repository';
 
 @Injectable()

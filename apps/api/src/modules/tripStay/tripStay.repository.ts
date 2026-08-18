@@ -3,13 +3,13 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 
 import { BaseRepository } from 'src/common/database/base.repository';
-import { TripStay, TripStayDocument } from 'src/models/stay/tripStay.model';
+import { TripStay } from 'src/models/stay/tripStay.model';
 
 @Injectable()
 export class TripStayRepository extends BaseRepository<TripStay> {
   constructor(
     @InjectModel('TripStay')
-    private readonly tripStayModel: Model<TripStayDocument>,
+    private readonly tripStayModel: Model<TripStay>,
   ) {
     super(tripStayModel);
   }

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 
+import { GoogleRoutesProvider } from 'src/config/providers/routes/google-routes.provider';
 import { ActivityModule } from '../activity/activity.module';
 import { BudgetModule } from '../budget/budget.module';
 import { MemoryModule } from '../memory/memory.module';
@@ -33,8 +34,10 @@ import {
   FREECURRENCY_PROVIDER,
   GOOGLE_PLACES_PROVIDER,
   PLACES_PROVIDER,
+  ROUTES_PROVIDER,
 } from './providers/provider.tokens';
 import { AgentRegistry } from './registory/agent.registory';
+import { ToolRegistry } from './registory/tool.registory';
 import { ActivityTool } from './tools/activity.tool';
 import { BudgetTool } from './tools/budget.tool';
 import { CurrencyTool } from './tools/currency.tool';
@@ -42,8 +45,8 @@ import { FlightTool } from './tools/flight.tool';
 import { MemoryTool } from './tools/memory.tool';
 import { PlacesTool } from './tools/places.tool';
 import { PlannerTool } from './tools/planner.tool';
+import { RoutesTool } from './tools/routes.tool';
 import { ToolExecutionService } from './tools/tool-execution.service';
-import { ToolRegistry } from './tools/tool.registory';
 import { TripTool } from './tools/trip.tool';
 import { WeatherTool } from './tools/weather.tool';
 
@@ -122,6 +125,12 @@ import { WeatherTool } from './tools/weather.tool';
     FlightTool,
     CurrencyTool,
     ToolExecutionService,
+    GoogleRoutesProvider,
+    {
+      provide: ROUTES_PROVIDER,
+      useExisting: GoogleRoutesProvider,
+    },
+    RoutesTool,
   ],
   exports: [
     AIService,

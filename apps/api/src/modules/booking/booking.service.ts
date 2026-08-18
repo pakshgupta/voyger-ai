@@ -7,8 +7,8 @@ import {
 import { Types } from 'mongoose';
 import { TripRepository } from '../trip/trip.repository';
 import { BookingRepository } from './booking.repository';
-import type { CreateBookingInput } from './schema/create-booking.schema';
-import type { UpdateBookingInput } from './schema/update-booking.schema';
+import { CreateBookingInput } from './schema/create-booking.schema';
+import { UpdateBookingInput } from './schema/update-booking.schema';
 
 @Injectable()
 export class BookingService {

@@ -7,8 +7,8 @@ import { Types } from 'mongoose';
 import { MemoryImportance } from '../../models/memory/memory.enums';
 import { TripRepository } from '../trip/trip.repository';
 import { MemoryRepository } from './memory.repository';
-import type { CreateMemoryInput } from './schema/create-memory.schema';
-import type { UpdateMemoryInput } from './schema/update-memory.schema';
+import { CreateMemoryInput } from './schema/create-memory.schema';
+import { UpdateMemoryInput } from './schema/update-memory.schema';
 
 @Injectable()
 export class MemoryService {

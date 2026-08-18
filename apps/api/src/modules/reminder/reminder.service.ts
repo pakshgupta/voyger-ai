@@ -4,8 +4,8 @@ import { BullMQService, QueueNames, ReminderJobs } from '../../common/queue';
 import { ReminderStatus } from '../../models/reminder/reminder.enums';
 import { NotificationService } from '../notification/notification.service';
 import { ReminderRepository } from './reminder.repository';
-import type { CreateReminderInput } from './schema/create-reminder.schema';
-import type { UpdateReminderInput } from './schema/update-reminder.schema';
+import { CreateReminderInput } from './schema/create-reminder.schema';
+import { UpdateReminderInput } from './schema/update-reminder.schema';
 
 @Injectable()
 export class ReminderService {

@@ -1,5 +1,7 @@
 import { HydratedDocument, InferSchemaType, Schema } from 'mongoose';
+
 import { applyBaseSchema } from '../../common/database';
+
 import { MemoryImportance, MemorySource, MemoryType } from './memory.enums';
 
 const MemorySchema = new Schema(
@@ -111,9 +113,16 @@ MemorySchema.index({
 });
 
 MemorySchema.index({
-  placeId: 1,
+  googlePlaceId: 1,
 });
 
-export type Memory = InferSchemaType<typeof MemorySchema>;
+export type Memory = InferSchemaType<typeof MemorySchema> & {
+  createdAt: Date;
+  updatedAt: Date;
+  isDeleted: boolean;
+  deletedAt: Date | null;
+};
+
 export type MemoryDocument = HydratedDocument<Memory>;
+
 export { MemorySchema };

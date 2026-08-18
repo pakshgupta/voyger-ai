@@ -4,8 +4,8 @@ import { BudgetStatus } from '../../models/budget/budget.enums';
 import { BudgetRepository } from '../budget/budget.repository';
 import { TripRepository } from '../trip/trip.repository';
 import { ExpenseRepository } from './expense.repository';
-import type { CreateExpenseInput } from './schema/create-expense.schema';
-import type { UpdateExpenseInput } from './schema/update-expense.schema';
+import { CreateExpenseInput } from './schema/create-expense.schema';
+import { UpdateExpenseInput } from './schema/update-expense.schema';
 
 @Injectable()
 export class ExpenseService {

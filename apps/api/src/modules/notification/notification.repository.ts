@@ -5,16 +5,13 @@ import { Model } from 'mongoose';
 import { BaseRepository } from '../../common/database/base.repository';
 
 import { NotificationStatus } from 'src/models/notification/notification.enums';
-import {
-  Notification,
-  NotificationDocument,
-} from '../../models/notification/notification.model';
+import { Notification } from '../../models/notification/notification.model';
 
 @Injectable()
 export class NotificationRepository extends BaseRepository<Notification> {
   constructor(
     @InjectModel('Notification')
-    private readonly notificationModel: Model<NotificationDocument>,
+    private readonly notificationModel: Model<Notification>,
   ) {
     super(notificationModel);
   }
