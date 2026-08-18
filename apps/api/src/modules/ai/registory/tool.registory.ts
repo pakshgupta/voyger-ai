@@ -2,7 +2,10 @@ import { Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
 
 import { ActivityTool } from '../tools/activity.tool';
 import { BudgetTool } from '../tools/budget.tool';
+import { CurrencyTool } from '../tools/currency.tool';
+import { FlightTool } from '../tools/flight.tool';
 import { MemoryTool } from '../tools/memory.tool';
+import { PlacesTool } from '../tools/places.tool';
 import { PlannerTool } from '../tools/planner.tool';
 import { AITool } from '../tools/tool.interface';
 import { TripTool } from '../tools/trip.tool';
@@ -19,6 +22,9 @@ export class ToolRegistry implements OnModuleInit {
     private readonly activityTool: ActivityTool,
     private readonly budgetTool: BudgetTool,
     private readonly weatherTool: WeatherTool,
+    private readonly placesTool: PlacesTool,
+    private readonly flightTool: FlightTool,
+    private readonly currencyTool: CurrencyTool,
   ) {}
 
   onModuleInit(): void {
@@ -28,6 +34,9 @@ export class ToolRegistry implements OnModuleInit {
     this.register(this.activityTool);
     this.register(this.budgetTool);
     this.register(this.weatherTool);
+    this.register(this.placesTool);
+    this.register(this.flightTool);
+    this.register(this.currencyTool);
   }
 
   register(tool: AITool): void {

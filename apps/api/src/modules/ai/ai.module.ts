@@ -6,19 +6,43 @@ import { MemoryModule } from '../memory/memory.module';
 import { TripModule } from '../trip/trip.module';
 import { WeatherModule } from '../weather/weather.module';
 import { CompanionAgent } from './agents/companion/companion.agent';
+import { CompanionService } from './agents/companion/companion.service';
 import { PlannerAgent } from './agents/planner/planner.agent';
 import { AIController } from './ai.controller';
 import { AIService } from './ai.service';
-import { CompanionService } from './companion/companion.service';
 import { AIMemoryModule } from './memory/memory.module';
 import { PromptBuilder } from './prompts/prompt.builder';
+import { CurrencyProviderRouter } from './providers/currency/currency-provider.routes';
+import { FrankfurterProvider } from './providers/currency/frankfurter.provider';
+import { FreeCurrencyProvider } from './providers/currency/freecurrency.provider';
+import { AmadeusProvider } from './providers/flights/adadeus.provider';
+import { AviationstackProvider } from './providers/flights/aviationstack.provider';
+import { FlightProviderRouter } from './providers/flights/flight-provider.routes';
 import { OpenAIProvider } from './providers/openai.provider';
-import { AI_PROVIDER_TOKEN } from './providers/provider.tokens';
+import { FoursquareProvider } from './providers/places/foursquare.provider';
+import { GooglePlacesProvider } from './providers/places/google-places.provider';
+import { PlacesProviderRouter } from './providers/places/places-provider.routes';
+import {
+  AI_PROVIDER_TOKEN,
+  AMADEUS_FLIGHT_PROVIDER,
+  AVIATIONSTACK_FLIGHT_PROVIDER,
+  CURRENCY_PROVIDER,
+  FLIGHT_PROVIDER,
+  FOURSQUARE_PROVIDER,
+  FRANKFURTER_PROVIDER,
+  FREECURRENCY_PROVIDER,
+  GOOGLE_PLACES_PROVIDER,
+  PLACES_PROVIDER,
+} from './providers/provider.tokens';
 import { AgentRegistry } from './registory/agent.registory';
 import { ActivityTool } from './tools/activity.tool';
 import { BudgetTool } from './tools/budget.tool';
+import { CurrencyTool } from './tools/currency.tool';
+import { FlightTool } from './tools/flight.tool';
 import { MemoryTool } from './tools/memory.tool';
+import { PlacesTool } from './tools/places.tool';
 import { PlannerTool } from './tools/planner.tool';
+import { ToolExecutionService } from './tools/tool-execution.service';
 import { ToolRegistry } from './tools/tool.registory';
 import { TripTool } from './tools/trip.tool';
 import { WeatherTool } from './tools/weather.tool';
@@ -39,6 +63,7 @@ import { WeatherTool } from './tools/weather.tool';
     PlannerAgent,
     CompanionAgent,
     OpenAIProvider,
+    { provide: AI_PROVIDER_TOKEN, useExisting: OpenAIProvider },
     PromptBuilder,
     PlannerTool,
     MemoryTool,
@@ -48,7 +73,55 @@ import { WeatherTool } from './tools/weather.tool';
     WeatherTool,
     AgentRegistry,
     ToolRegistry,
-    { provide: AI_PROVIDER_TOKEN, useExisting: OpenAIProvider },
+    GooglePlacesProvider,
+    FoursquareProvider,
+    {
+      provide: GOOGLE_PLACES_PROVIDER,
+      useExisting: GooglePlacesProvider,
+    },
+    {
+      provide: FOURSQUARE_PROVIDER,
+      useExisting: FoursquareProvider,
+    },
+    PlacesProviderRouter,
+    {
+      provide: PLACES_PROVIDER,
+      useExisting: PlacesProviderRouter,
+    },
+    AmadeusProvider,
+    AviationstackProvider,
+    {
+      provide: AMADEUS_FLIGHT_PROVIDER,
+      useExisting: AmadeusProvider,
+    },
+    {
+      provide: AVIATIONSTACK_FLIGHT_PROVIDER,
+      useExisting: AviationstackProvider,
+    },
+    FlightProviderRouter,
+    {
+      provide: FLIGHT_PROVIDER,
+      useExisting: FlightProviderRouter,
+    },
+    FrankfurterProvider,
+    FreeCurrencyProvider,
+    {
+      provide: FRANKFURTER_PROVIDER,
+      useExisting: FrankfurterProvider,
+    },
+    {
+      provide: FREECURRENCY_PROVIDER,
+      useExisting: FreeCurrencyProvider,
+    },
+    CurrencyProviderRouter,
+    {
+      provide: CURRENCY_PROVIDER,
+      useExisting: CurrencyProviderRouter,
+    },
+    PlacesTool,
+    FlightTool,
+    CurrencyTool,
+    ToolExecutionService,
   ],
   exports: [
     AIService,

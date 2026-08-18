@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { CompanionAgent } from '../agents/companion/companion.agent';
-import { CompanionDto } from '../dto/companion.dto';
+import { CompanionDto } from '../../dto/companion.dto';
+import { CompanionAgent } from './companion.agent';
 
 @Injectable()
 export class CompanionService {
