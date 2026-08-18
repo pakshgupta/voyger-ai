@@ -19,6 +19,9 @@ import { FreeCurrencyProvider } from './providers/currency/freecurrency.provider
 import { AmadeusProvider } from './providers/flights/adadeus.provider';
 import { AviationstackProvider } from './providers/flights/aviationstack.provider';
 import { FlightProviderRouter } from './providers/flights/flight-provider.routes';
+import { AmadeusHotelProvider } from './providers/hotels/amadeus.provider';
+import { HotelProviderRouter } from './providers/hotels/hotel-provider.routes';
+import { StayApiHotelProvider } from './providers/hotels/stayapi.provider';
 import { OpenAIProvider } from './providers/openai.provider';
 import { FoursquareProvider } from './providers/places/foursquare.provider';
 import { GooglePlacesProvider } from './providers/places/google-places.provider';
@@ -26,6 +29,7 @@ import { PlacesProviderRouter } from './providers/places/places-provider.routes'
 import {
   AI_PROVIDER_TOKEN,
   AMADEUS_FLIGHT_PROVIDER,
+  AMADEUS_HOTEL_PROVIDER,
   AVIATIONSTACK_FLIGHT_PROVIDER,
   CURRENCY_PROVIDER,
   FLIGHT_PROVIDER,
@@ -33,8 +37,10 @@ import {
   FRANKFURTER_PROVIDER,
   FREECURRENCY_PROVIDER,
   GOOGLE_PLACES_PROVIDER,
+  HOTEL_PROVIDER,
   PLACES_PROVIDER,
   ROUTES_PROVIDER,
+  STAYAPI_HOTEL_PROVIDER,
 } from './providers/provider.tokens';
 import { AgentRegistry } from './registory/agent.registory';
 import { ToolRegistry } from './registory/tool.registory';
@@ -42,6 +48,7 @@ import { ActivityTool } from './tools/activity.tool';
 import { BudgetTool } from './tools/budget.tool';
 import { CurrencyTool } from './tools/currency.tool';
 import { FlightTool } from './tools/flight.tool';
+import { HotelTool } from './tools/hotel.tool';
 import { MemoryTool } from './tools/memory.tool';
 import { PlacesTool } from './tools/places.tool';
 import { PlannerTool } from './tools/planner.tool';
@@ -131,6 +138,22 @@ import { WeatherTool } from './tools/weather.tool';
       useExisting: GoogleRoutesProvider,
     },
     RoutesTool,
+    AmadeusHotelProvider,
+    StayApiHotelProvider,
+    {
+      provide: AMADEUS_HOTEL_PROVIDER,
+      useExisting: AmadeusHotelProvider,
+    },
+    {
+      provide: STAYAPI_HOTEL_PROVIDER,
+      useExisting: StayApiHotelProvider,
+    },
+    HotelProviderRouter,
+    {
+      provide: HOTEL_PROVIDER,
+      useExisting: HotelProviderRouter,
+    },
+    HotelTool,
   ],
   exports: [
     AIService,

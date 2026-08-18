@@ -4,6 +4,7 @@ import { ActivityTool } from '../tools/activity.tool';
 import { BudgetTool } from '../tools/budget.tool';
 import { CurrencyTool } from '../tools/currency.tool';
 import { FlightTool } from '../tools/flight.tool';
+import { HotelTool } from '../tools/hotel.tool';
 import { MemoryTool } from '../tools/memory.tool';
 import { PlacesTool } from '../tools/places.tool';
 import { PlannerTool } from '../tools/planner.tool';
@@ -27,6 +28,7 @@ export class ToolRegistry implements OnModuleInit {
     private readonly flightTool: FlightTool,
     private readonly currencyTool: CurrencyTool,
     private readonly routesTool: RoutesTool,
+    private readonly hotelTool: HotelTool,
   ) {}
 
   onModuleInit(): void {
@@ -40,6 +42,7 @@ export class ToolRegistry implements OnModuleInit {
     this.register(this.flightTool);
     this.register(this.currencyTool);
     this.register(this.routesTool);
+    this.register(this.hotelTool);
   }
 
   register(tool: AITool): void {
