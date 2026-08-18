@@ -34,14 +34,20 @@ import {
   CURRENCY_PROVIDER,
   FLIGHT_PROVIDER,
   FOURSQUARE_PROVIDER,
+  FOURSQUARE_RESTAURANT_PROVIDER,
   FRANKFURTER_PROVIDER,
   FREECURRENCY_PROVIDER,
   GOOGLE_PLACES_PROVIDER,
+  GOOGLE_RESTAURANT_PROVIDER,
   HOTEL_PROVIDER,
   PLACES_PROVIDER,
+  RESTAURANT_PROVIDER,
   ROUTES_PROVIDER,
   STAYAPI_HOTEL_PROVIDER,
 } from './providers/provider.tokens';
+import { FoursquareRestaurantProvider } from './providers/restaurants/foursquare-restaurant.provider';
+import { GoogleRestaurantProvider } from './providers/restaurants/google-restaurant.provider';
+import { RestaurantProviderRouter } from './providers/restaurants/restaurant-provider.routes';
 import { AgentRegistry } from './registory/agent.registory';
 import { ToolRegistry } from './registory/tool.registory';
 import { ActivityTool } from './tools/activity.tool';
@@ -52,6 +58,7 @@ import { HotelTool } from './tools/hotel.tool';
 import { MemoryTool } from './tools/memory.tool';
 import { PlacesTool } from './tools/places.tool';
 import { PlannerTool } from './tools/planner.tool';
+import { RestaurantTool } from './tools/restaurant.tool';
 import { RoutesTool } from './tools/routes.tool';
 import { ToolExecutionService } from './tools/tool-execution.service';
 import { TripTool } from './tools/trip.tool';
@@ -154,6 +161,22 @@ import { WeatherTool } from './tools/weather.tool';
       useExisting: HotelProviderRouter,
     },
     HotelTool,
+    GoogleRestaurantProvider,
+    {
+      provide: GOOGLE_RESTAURANT_PROVIDER,
+      useExisting: GoogleRestaurantProvider,
+    },
+    FoursquareRestaurantProvider,
+    {
+      provide: FOURSQUARE_RESTAURANT_PROVIDER,
+      useExisting: FoursquareRestaurantProvider,
+    },
+    RestaurantProviderRouter,
+    {
+      provide: RESTAURANT_PROVIDER,
+      useExisting: RestaurantProviderRouter,
+    },
+    RestaurantTool,
   ],
   exports: [
     AIService,
