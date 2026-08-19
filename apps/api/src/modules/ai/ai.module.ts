@@ -56,11 +56,13 @@ import { CurrencyTool } from './tools/currency.tool';
 import { FlightTool } from './tools/flight.tool';
 import { HotelTool } from './tools/hotel.tool';
 import { MemoryTool } from './tools/memory.tool';
+import { MultiToolExecutionService } from './tools/multi-tool-execution/multi-tool-execution.service';
 import { PlacesTool } from './tools/places.tool';
 import { PlannerTool } from './tools/planner.tool';
 import { RestaurantTool } from './tools/restaurant.tool';
 import { RoutesTool } from './tools/routes.tool';
 import { ToolExecutionService } from './tools/tool-execution.service';
+import { ToolValidationRegistry } from './tools/tool-validation.registry';
 import { TripTool } from './tools/trip.tool';
 import { WeatherTool } from './tools/weather.tool';
 
@@ -177,6 +179,8 @@ import { WeatherTool } from './tools/weather.tool';
       useExisting: RestaurantProviderRouter,
     },
     RestaurantTool,
+    MultiToolExecutionService,
+    ToolValidationRegistry,
   ],
   exports: [
     AIService,
@@ -185,6 +189,7 @@ import { WeatherTool } from './tools/weather.tool';
     PlannerAgent,
     AgentRegistry,
     ToolRegistry,
+    MultiToolExecutionService,
   ],
 })
 export class AIModule {}
