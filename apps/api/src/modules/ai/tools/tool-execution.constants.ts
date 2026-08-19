@@ -1,0 +1,2 @@
+export const MAX_TOOLS_PER_REQUEST = 10;
+export const DEFAULT_TOOL_TIMEOUT_MS = 15_000;
