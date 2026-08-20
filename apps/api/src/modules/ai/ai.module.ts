@@ -13,6 +13,8 @@ import { AIController } from './ai.controller';
 import { AIService } from './ai.service';
 import { AIMemoryModule } from './memory/memory.module';
 import { PromptBuilder } from './prompts/prompt.builder';
+import { AIProviderRouter } from './providers/ai-provider.router';
+import { AnthropicProvider } from './providers/anthropic.provider';
 import { CurrencyProviderRouter } from './providers/currency/currency-provider.routes';
 import { FrankfurterProvider } from './providers/currency/frankfurter.provider';
 import { FreeCurrencyProvider } from './providers/currency/freecurrency.provider';
@@ -30,6 +32,7 @@ import {
   AI_PROVIDER_TOKEN,
   AMADEUS_FLIGHT_PROVIDER,
   AMADEUS_HOTEL_PROVIDER,
+  ANTHROPIC_AI_PROVIDER,
   AVIATIONSTACK_FLIGHT_PROVIDER,
   CURRENCY_PROVIDER,
   FLIGHT_PROVIDER,
@@ -83,6 +86,16 @@ import { WeatherTool } from './tools/weather.tool';
     CompanionAgent,
     OpenAIProvider,
     { provide: AI_PROVIDER_TOKEN, useExisting: OpenAIProvider },
+    AnthropicProvider,
+    AIProviderRouter,
+    {
+      provide: ANTHROPIC_AI_PROVIDER,
+      useExisting: AnthropicProvider,
+    },
+    {
+      provide: AI_PROVIDER_TOKEN,
+      useExisting: AIProviderRouter,
+    },
     PromptBuilder,
     PlannerTool,
     MemoryTool,
