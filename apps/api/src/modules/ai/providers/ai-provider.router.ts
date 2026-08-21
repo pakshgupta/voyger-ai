@@ -6,6 +6,7 @@ import type { AIRequest } from '../types/ai.request.type';
 import type { AIResponse } from '../types/ai.response.type';
 import type { AIProvider } from './ai-provider.interface';
 
+import { AIRateLimitService } from '../services/ai-rate-limit.service';
 import { AIRetryService } from '../services/ai-retry.service';
 import { AIUsageService } from '../services/ai-usage.service';
 import { AITask } from '../types/ai-task.types';
@@ -26,13 +27,15 @@ export class AIProviderRouter implements AIProvider {
     private readonly aiUsageService: AIUsageService,
 
     private readonly aiRetryService: AIRetryService,
+
+    private readonly aiRateLimitService: AIRateLimitService,
   ) {}
 
   async chat(request: AIRequest): Promise<AIResponse> {
     const startedAt = Date.now();
     try {
-      const response = await this.aiRetryService.execute(() =>
-        this.primary.chat(request),
+      const response = await this.executeWithRateLimit(request, () =>
+        this.aiRetryService.execute(() => this.primary.chat(request)),
       );
       this.aiUsageService.recordSuccess({
         requestId: request.requestId,
@@ -65,10 +68,9 @@ export class AIProviderRouter implements AIProvider {
       const fallbackStartedAt = Date.now();
 
       try {
-        const response = await this.aiRetryService.execute(() =>
-          this.fallback.chat(request),
+        const response = await this.executeWithRateLimit(request, () =>
+          this.aiRetryService.execute(() => this.fallback.chat(request)),
         );
-
         this.aiUsageService.recordSuccess({
           requestId: request.requestId,
           userId: request.userId,
@@ -109,8 +111,10 @@ export class AIProviderRouter implements AIProvider {
     try {
       const provider = this.primary;
 
-      const response = await this.aiRetryService.execute(() =>
-        provider.structuredOutputWithUsage(request, schema),
+      const response = await this.executeWithRateLimit(request, () =>
+        this.aiRetryService.execute(() =>
+          provider.structuredOutputWithUsage(request, schema),
+        ),
       );
 
       this.aiUsageService.recordSuccess({
@@ -148,8 +152,10 @@ export class AIProviderRouter implements AIProvider {
       try {
         const provider = this.fallback;
 
-        const response = await this.aiRetryService.execute(() =>
-          provider.structuredOutputWithUsage(request, schema),
+        const response = await this.executeWithRateLimit(request, () =>
+          this.aiRetryService.execute(() =>
+            provider.structuredOutputWithUsage(request, schema),
+          ),
         );
 
         this.aiUsageService.recordSuccess({
@@ -180,6 +186,22 @@ export class AIProviderRouter implements AIProvider {
 
         throw fallbackError;
       }
+    }
+  }
+  private async executeWithRateLimit<T>(
+    request: AIRequest,
+    operation: () => Promise<T>,
+  ): Promise<T> {
+    if (request.userId) {
+      this.aiRateLimitService.checkUserLimit(request.userId);
+    }
+
+    this.aiRateLimitService.acquireConcurrencySlot();
+
+    try {
+      return await operation();
+    } finally {
+      this.aiRateLimitService.releaseConcurrencySlot();
     }
   }
 }
