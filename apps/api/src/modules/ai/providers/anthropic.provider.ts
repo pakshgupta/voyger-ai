@@ -29,8 +29,9 @@ export class AnthropicProvider implements AIProvider {
   }
 
   async chat(request: AIRequest): Promise<AIResponse> {
+    const model = request.model ?? this.model;
     const response = await this.client.messages.create({
-      model: this.model,
+      model,
       max_tokens: request.maxTokens ?? 2048,
       temperature: request.temperature ?? 0.2,
       system: request.systemPrompt,
@@ -50,7 +51,7 @@ export class AnthropicProvider implements AIProvider {
     return {
       content,
       provider: 'anthropic',
-      model: this.model,
+      model,
       finishReason: response.stop_reason ?? 'unknown',
       usage: {
         inputTokens: response.usage.input_tokens,

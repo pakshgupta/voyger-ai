@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { ToolRegistry } from '../registory/tool.registory';
+import { AIToolResultLimiter } from '../services/ai-tool-result-limiter.service';
 import {
   DEFAULT_TOOL_TIMEOUT_MS,
   MAX_TOOLS_PER_REQUEST,
@@ -12,6 +13,7 @@ export class ToolExecutionService {
   constructor(
     private readonly toolRegistry: ToolRegistry,
     private readonly toolValidationRegistry: ToolValidationRegistry,
+    private readonly toolResultLimiter: AIToolResultLimiter,
   ) {}
   async execute(
     toolName: string,
@@ -40,11 +42,12 @@ export class ToolExecutionService {
       validatedInput = result.data;
     }
 
-    return this.executeWithTimeout(
+    const result = await this.executeWithTimeout(
       toolName,
       () => tool.execute(userId, validatedInput),
       DEFAULT_TOOL_TIMEOUT_MS,
     );
+    return this.toolResultLimiter.limit(result);
   }
 
   async executeMany(

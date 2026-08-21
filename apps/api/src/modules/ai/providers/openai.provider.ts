@@ -30,8 +30,9 @@ export class OpenAIProvider implements AIProvider {
   }
 
   async chat(request: AIRequest): Promise<AIResponse> {
+    const model = request.model ?? this.model;
     const response = await this.client.responses.create({
-      model: this.model,
+      model,
       temperature: request.temperature ?? DEFAULT_TEMPERATURE,
       max_output_tokens: request.maxTokens ?? DEFAULT_MAX_TOKENS,
       input: [
@@ -51,7 +52,7 @@ export class OpenAIProvider implements AIProvider {
 
       provider: AI_PROVIDER,
 
-      model: this.model,
+      model,
 
       finishReason: response.status,
 
@@ -69,8 +70,9 @@ export class OpenAIProvider implements AIProvider {
     request: AIRequest,
     schema: TSchema,
   ): Promise<import('zod').infer<TSchema>> {
+    const model = request.model ?? this.model;
     const response = await this.client.responses.parse({
-      model: this.model,
+      model,
 
       input: [
         {

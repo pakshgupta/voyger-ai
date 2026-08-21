@@ -3,4 +3,5 @@ export interface AIRequest {
   userPrompt: string;
   temperature?: number;
   maxTokens?: number;
+  model?: string;
 }

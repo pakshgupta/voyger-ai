@@ -13,7 +13,9 @@ import { AIController } from './ai.controller';
 import { AIService } from './ai.service';
 import { AIMemoryModule } from './memory/memory.module';
 import { PromptBuilder } from './prompts/prompt.builder';
+import { AIModelRouter } from './providers/ai-model.router';
 import { AIProviderRouter } from './providers/ai-provider.router';
+import { AIRequestBuilder } from './providers/ai-request.builder';
 import { AnthropicProvider } from './providers/anthropic.provider';
 import { CurrencyProviderRouter } from './providers/currency/currency-provider.routes';
 import { FrankfurterProvider } from './providers/currency/frankfurter.provider';
@@ -43,6 +45,7 @@ import {
   GOOGLE_PLACES_PROVIDER,
   GOOGLE_RESTAURANT_PROVIDER,
   HOTEL_PROVIDER,
+  OPENAI_AI_PROVIDER,
   PLACES_PROVIDER,
   RESTAURANT_PROVIDER,
   ROUTES_PROVIDER,
@@ -53,6 +56,8 @@ import { GoogleRestaurantProvider } from './providers/restaurants/google-restaur
 import { RestaurantProviderRouter } from './providers/restaurants/restaurant-provider.routes';
 import { AgentRegistry } from './registory/agent.registory';
 import { ToolRegistry } from './registory/tool.registory';
+import { AIContextBudgetService } from './services/ai-context-budget.service';
+import { AIToolResultLimiter } from './services/ai-tool-result-limiter.service';
 import { ActivityTool } from './tools/activity.tool';
 import { BudgetTool } from './tools/budget.tool';
 import { CurrencyTool } from './tools/currency.tool';
@@ -85,9 +90,13 @@ import { WeatherTool } from './tools/weather.tool';
     PlannerAgent,
     CompanionAgent,
     OpenAIProvider,
+    {
+      provide: OPENAI_AI_PROVIDER,
+      useExisting: OpenAIProvider,
+    },
+    AIProviderRouter,
     { provide: AI_PROVIDER_TOKEN, useExisting: OpenAIProvider },
     AnthropicProvider,
-    AIProviderRouter,
     {
       provide: ANTHROPIC_AI_PROVIDER,
       useExisting: AnthropicProvider,
@@ -107,6 +116,7 @@ import { WeatherTool } from './tools/weather.tool';
     ToolRegistry,
     GooglePlacesProvider,
     FoursquareProvider,
+    AIModelRouter,
     {
       provide: GOOGLE_PLACES_PROVIDER,
       useExisting: GooglePlacesProvider,
@@ -194,6 +204,9 @@ import { WeatherTool } from './tools/weather.tool';
     RestaurantTool,
     MultiToolExecutionService,
     ToolValidationRegistry,
+    AIRequestBuilder,
+    AIContextBudgetService,
+    AIToolResultLimiter,
   ],
   exports: [
     AIService,
