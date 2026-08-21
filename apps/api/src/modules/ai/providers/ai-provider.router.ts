@@ -6,6 +6,9 @@ import type { AIRequest } from '../types/ai.request.type';
 import type { AIResponse } from '../types/ai.response.type';
 import type { AIProvider } from './ai-provider.interface';
 
+import { AICacheKeyService } from '../services/ai-cache-key.service';
+import { AICachePolicyService } from '../services/ai-cache-policy.service';
+import { AICacheService } from '../services/ai-cache.service';
 import { AIRateLimitService } from '../services/ai-rate-limit.service';
 import { AIRetryService } from '../services/ai-retry.service';
 import { AIUsageService } from '../services/ai-usage.service';
@@ -29,6 +32,12 @@ export class AIProviderRouter implements AIProvider {
     private readonly aiRetryService: AIRetryService,
 
     private readonly aiRateLimitService: AIRateLimitService,
+
+    private readonly aiCacheService: AICacheService,
+
+    private readonly aiCacheKeyService: AICacheKeyService,
+
+    private readonly aiCachePolicyService: AICachePolicyService,
   ) {}
 
   async chat(request: AIRequest): Promise<AIResponse> {
@@ -106,6 +115,11 @@ export class AIProviderRouter implements AIProvider {
     request: AIRequest,
     schema: TSchema,
   ): Promise<Infer<TSchema>> {
+    const cached = await this.getCached<Infer<TSchema>>(request);
+
+    if (cached !== null) {
+      return cached;
+    }
     const startedAt = Date.now();
 
     try {
@@ -127,7 +141,7 @@ export class AIProviderRouter implements AIProvider {
         outputTokens: response.usage.outputTokens,
         durationMs: Date.now() - startedAt,
       });
-
+      await this.cacheResult(request, response.data);
       return response.data;
     } catch (error) {
       this.aiUsageService.recordFailure({
@@ -169,6 +183,7 @@ export class AIProviderRouter implements AIProvider {
           durationMs: Date.now() - fallbackStartedAt,
         });
 
+        await this.cacheResult(request, response.data);
         return response.data;
       } catch (fallbackError) {
         this.aiUsageService.recordFailure({
@@ -203,5 +218,31 @@ export class AIProviderRouter implements AIProvider {
     } finally {
       this.aiRateLimitService.releaseConcurrencySlot();
     }
+  }
+
+  private async getCached<T>(request: AIRequest): Promise<T | null> {
+    if (!request.task) {
+      return null;
+    }
+    if (!this.aiCachePolicyService.shouldCache(request.task, request)) {
+      return null;
+    }
+    const key = this.aiCacheKeyService.generate(request.task, request);
+    return this.aiCacheService.get<T>(key);
+  }
+
+  private async cacheResult<T>(request: AIRequest, result: T): Promise<void> {
+    if (!request.task) {
+      return;
+    }
+    if (!this.aiCachePolicyService.shouldCache(request.task, request)) {
+      return;
+    }
+    const key = this.aiCacheKeyService.generate(request.task, request);
+    const ttl = this.aiCachePolicyService.getTtl(request.task);
+    if (ttl <= 0) {
+      return;
+    }
+    await this.aiCacheService.set(key, result, ttl);
   }
 }

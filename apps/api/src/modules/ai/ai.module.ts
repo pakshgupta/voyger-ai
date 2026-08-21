@@ -56,6 +56,9 @@ import { GoogleRestaurantProvider } from './providers/restaurants/google-restaur
 import { RestaurantProviderRouter } from './providers/restaurants/restaurant-provider.routes';
 import { AgentRegistry } from './registory/agent.registory';
 import { ToolRegistry } from './registory/tool.registory';
+import { AICacheKeyService } from './services/ai-cache-key.service';
+import { AICachePolicyService } from './services/ai-cache-policy.service';
+import { AICacheService } from './services/ai-cache.service';
 import { AIContextBudgetService } from './services/ai-context-budget.service';
 import { AICostService } from './services/ai-cost.service';
 import { AIRateLimitService } from './services/ai-rate-limit.service';
@@ -215,6 +218,9 @@ import { WeatherTool } from './tools/weather.tool';
     AIToolResultLimiter,
     AIRetryService,
     AIRateLimitService,
+    AICacheService,
+    AICacheKeyService,
+    AICachePolicyService,
   ],
   exports: [
     AIService,
