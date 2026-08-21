@@ -58,6 +58,7 @@ import { AgentRegistry } from './registory/agent.registory';
 import { ToolRegistry } from './registory/tool.registory';
 import { AIContextBudgetService } from './services/ai-context-budget.service';
 import { AICostService } from './services/ai-cost.service';
+import { AIRetryService } from './services/ai-retry.service';
 import { AIToolResultLimiter } from './services/ai-tool-result-limiter.service';
 import { AIUsageService } from './services/ai-usage.service';
 import { ActivityTool } from './tools/activity.tool';
@@ -211,6 +212,7 @@ import { WeatherTool } from './tools/weather.tool';
     AIRequestBuilder,
     AIContextBudgetService,
     AIToolResultLimiter,
+    AIRetryService,
   ],
   exports: [
     AIService,

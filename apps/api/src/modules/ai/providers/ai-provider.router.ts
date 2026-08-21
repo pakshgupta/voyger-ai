@@ -6,6 +6,7 @@ import type { AIRequest } from '../types/ai.request.type';
 import type { AIResponse } from '../types/ai.response.type';
 import type { AIProvider } from './ai-provider.interface';
 
+import { AIRetryService } from '../services/ai-retry.service';
 import { AIUsageService } from '../services/ai-usage.service';
 import { AITask } from '../types/ai-task.types';
 import { AIUsageAwareProvider } from './ai-usage-aware-provider.interface';
@@ -23,12 +24,16 @@ export class AIProviderRouter implements AIProvider {
     private readonly fallback: AIProvider & AIUsageAwareProvider,
 
     private readonly aiUsageService: AIUsageService,
+
+    private readonly aiRetryService: AIRetryService,
   ) {}
 
   async chat(request: AIRequest): Promise<AIResponse> {
     const startedAt = Date.now();
     try {
-      const response = await this.primary.chat(request);
+      const response = await this.aiRetryService.execute(() =>
+        this.primary.chat(request),
+      );
       this.aiUsageService.recordSuccess({
         requestId: request.requestId,
         userId: request.userId,
@@ -60,7 +65,9 @@ export class AIProviderRouter implements AIProvider {
       const fallbackStartedAt = Date.now();
 
       try {
-        const response = await this.fallback.chat(request);
+        const response = await this.aiRetryService.execute(() =>
+          this.fallback.chat(request),
+        );
 
         this.aiUsageService.recordSuccess({
           requestId: request.requestId,
@@ -102,9 +109,8 @@ export class AIProviderRouter implements AIProvider {
     try {
       const provider = this.primary;
 
-      const response = await provider.structuredOutputWithUsage(
-        request,
-        schema,
+      const response = await this.aiRetryService.execute(() =>
+        provider.structuredOutputWithUsage(request, schema),
       );
 
       this.aiUsageService.recordSuccess({
@@ -142,9 +148,8 @@ export class AIProviderRouter implements AIProvider {
       try {
         const provider = this.fallback;
 
-        const response = await provider.structuredOutputWithUsage(
-          request,
-          schema,
+        const response = await this.aiRetryService.execute(() =>
+          provider.structuredOutputWithUsage(request, schema),
         );
 
         this.aiUsageService.recordSuccess({
