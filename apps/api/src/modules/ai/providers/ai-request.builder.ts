@@ -10,7 +10,7 @@ export class AIRequestBuilder {
   constructor(private readonly contextBudgetService: AIContextBudgetService) {}
   build(
     task: AITask,
-    request: Omit<AIRequest, 'model' | 'temperature' | 'maxTokens'>,
+    request: Omit<AIRequest, 'model' | 'temperature' | 'maxTokens' | 'task'>,
   ): AIRequest {
     const config = AI_MODEL_CONFIG[task];
 
@@ -35,6 +35,7 @@ export class AIRequestBuilder {
       model: config.model,
       temperature: config.temperature,
       maxTokens: config.maxTokens,
+      task,
     };
   }
 }

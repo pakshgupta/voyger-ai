@@ -2,13 +2,14 @@ import Anthropic from '@anthropic-ai/sdk';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { infer as Infer, ZodTypeAny } from 'zod';
-
+import { AIUsageMetadata } from '../types/ai-usage-metadata.type';
 import type { AIRequest } from '../types/ai.request.type';
 import type { AIResponse } from '../types/ai.response.type';
 import type { AIProvider } from './ai-provider.interface';
+import { AIUsageAwareProvider } from './ai-usage-aware-provider.interface';
 
 @Injectable()
-export class AnthropicProvider implements AIProvider {
+export class AnthropicProvider implements AIProvider, AIUsageAwareProvider {
   private readonly client: Anthropic;
   private readonly model: string;
 
@@ -65,12 +66,32 @@ export class AnthropicProvider implements AIProvider {
     request: AIRequest,
     schema: TSchema,
   ): Promise<Infer<TSchema>> {
+    const result = await this.structuredOutputWithUsage(request, schema);
+
+    return result.data;
+  }
+  async structuredOutputWithUsage<TSchema extends ZodTypeAny>(
+    request: AIRequest,
+    schema: TSchema,
+  ): Promise<{
+    data: Infer<TSchema>;
+    usage: AIUsageMetadata;
+  }> {
     const response = await this.chat(request);
 
     try {
       const parsed: unknown = JSON.parse(response.content);
 
-      return schema.parse(parsed) as Infer<TSchema>;
+      return {
+        data: schema.parse(parsed) as Infer<TSchema>,
+        usage: {
+          provider: 'anthropic',
+          model: response.model,
+          inputTokens: response.usage?.inputTokens ?? 0,
+          outputTokens: response.usage?.outputTokens ?? 0,
+          totalTokens: response.usage?.totalTokens ?? 0,
+        },
+      };
     } catch {
       throw new Error('Anthropic returned invalid structured output.');
     }

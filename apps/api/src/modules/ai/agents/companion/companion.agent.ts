@@ -52,6 +52,8 @@ export class CompanionAgent implements AIAgent<
     const decisionRequest = this.aiRequestBuilder.build(AITask.TOOL_SELECTION, {
       systemPrompt: [prompt.systemPrompt, COMPANION_SYSTEM_PROMPT].join('\n\n'),
       userPrompt: prompt.userPrompt,
+      userId,
+      requestId: dto.conversationId,
     });
 
     const decision = await this.provider.structuredOutput(

@@ -33,6 +33,8 @@ export class PlannerAgent implements AIAgent<PlannerDto, PlannerResponse> {
     const request = this.aiRequestBuilder.build(AITask.PLANNING, {
       systemPrompt: prompt.systemPrompt,
       userPrompt: prompt.userPrompt,
+      userId,
+      requestId: undefined,
     });
 
     return this.provider.structuredOutput(request, PlannerResponseSchema);

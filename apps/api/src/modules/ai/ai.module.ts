@@ -57,7 +57,9 @@ import { RestaurantProviderRouter } from './providers/restaurants/restaurant-pro
 import { AgentRegistry } from './registory/agent.registory';
 import { ToolRegistry } from './registory/tool.registory';
 import { AIContextBudgetService } from './services/ai-context-budget.service';
+import { AICostService } from './services/ai-cost.service';
 import { AIToolResultLimiter } from './services/ai-tool-result-limiter.service';
+import { AIUsageService } from './services/ai-usage.service';
 import { ActivityTool } from './tools/activity.tool';
 import { BudgetTool } from './tools/budget.tool';
 import { CurrencyTool } from './tools/currency.tool';
@@ -204,6 +206,8 @@ import { WeatherTool } from './tools/weather.tool';
     RestaurantTool,
     MultiToolExecutionService,
     ToolValidationRegistry,
+    AICostService,
+    AIUsageService,
     AIRequestBuilder,
     AIContextBudgetService,
     AIToolResultLimiter,

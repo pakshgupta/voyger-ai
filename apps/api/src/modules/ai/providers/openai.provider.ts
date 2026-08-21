@@ -10,13 +10,15 @@ import {
 } from '../constants/ai.constants';
 
 import { zodTextFormat } from 'openai/helpers/zod.js';
-import { ZodTypeAny } from 'zod';
+import { infer as Infer, ZodTypeAny } from 'zod';
+import { AIUsageMetadata } from '../types/ai-usage-metadata.type';
 import { AIRequest } from '../types/ai.request.type';
 import { AIResponse } from '../types/ai.response.type';
 import { AIProvider } from './ai-provider.interface';
+import { AIUsageAwareProvider } from './ai-usage-aware-provider.interface';
 
 @Injectable()
-export class OpenAIProvider implements AIProvider {
+export class OpenAIProvider implements AIProvider, AIUsageAwareProvider {
   private readonly client: OpenAI;
 
   private readonly model: string;
@@ -70,10 +72,22 @@ export class OpenAIProvider implements AIProvider {
     request: AIRequest,
     schema: TSchema,
   ): Promise<import('zod').infer<TSchema>> {
+    const result = await this.structuredOutputWithUsage(request, schema);
+
+    return result.data;
+  }
+
+  async structuredOutputWithUsage<TSchema extends ZodTypeAny>(
+    request: AIRequest,
+    schema: TSchema,
+  ): Promise<{
+    data: Infer<TSchema>;
+    usage: AIUsageMetadata;
+  }> {
     const model = request.model ?? this.model;
+
     const response = await this.client.responses.parse({
       model,
-
       input: [
         {
           role: 'system',
@@ -85,12 +99,20 @@ export class OpenAIProvider implements AIProvider {
           content: request.userPrompt,
         },
       ],
-
       text: {
-        format: zodTextFormat(schema, 'planner_response'),
+        format: zodTextFormat(schema, 'ai_response'),
       },
     });
 
-    return response.output_parsed;
+    return {
+      data: response.output_parsed as Infer<TSchema>,
+      usage: {
+        provider: AI_PROVIDER,
+        model,
+        inputTokens: response.usage?.input_tokens ?? 0,
+        outputTokens: response.usage?.output_tokens ?? 0,
+        totalTokens: response.usage?.total_tokens ?? 0,
+      },
+    };
   }
 }
