@@ -61,6 +61,8 @@ import { AICachePolicyService } from './services/ai-cache-policy.service';
 import { AICacheService } from './services/ai-cache.service';
 import { AIContextBudgetService } from './services/ai-context-budget.service';
 import { AICostService } from './services/ai-cost.service';
+import { AIFailureClassifierService } from './services/ai-failure-classifier.service';
+import { AIFailurePolicyService } from './services/ai-failure-policy.service';
 import { AIRateLimitService } from './services/ai-rate-limit.service';
 import { AIRetryService } from './services/ai-retry.service';
 import { AIToolResultLimiter } from './services/ai-tool-result-limiter.service';
@@ -97,6 +99,8 @@ import { WeatherTool } from './tools/weather.tool';
     PlannerAgent,
     CompanionAgent,
     OpenAIProvider,
+    AIFailureClassifierService,
+    AIFailurePolicyService,
     {
       provide: OPENAI_AI_PROVIDER,
       useExisting: OpenAIProvider,

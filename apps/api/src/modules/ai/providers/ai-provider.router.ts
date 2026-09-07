@@ -9,12 +9,17 @@ import type { AIProvider } from './ai-provider.interface';
 import { AICacheKeyService } from '../services/ai-cache-key.service';
 import { AICachePolicyService } from '../services/ai-cache-policy.service';
 import { AICacheService } from '../services/ai-cache.service';
+import { AIFailurePolicyService } from '../services/ai-failure-policy.service';
 import { AIRateLimitService } from '../services/ai-rate-limit.service';
 import { AIRetryService } from '../services/ai-retry.service';
 import { AIUsageService } from '../services/ai-usage.service';
+
 import { AITask } from '../types/ai-task.types';
+
 import { AIUsageAwareProvider } from './ai-usage-aware-provider.interface';
 import { ANTHROPIC_AI_PROVIDER, OPENAI_AI_PROVIDER } from './provider.tokens';
+
+import { AIProviderUnavailableException } from '../errors/ai-provider-unavailable.exception';
 
 @Injectable()
 export class AIProviderRouter implements AIProvider {
@@ -28,24 +33,26 @@ export class AIProviderRouter implements AIProvider {
     private readonly fallback: AIProvider & AIUsageAwareProvider,
 
     private readonly aiUsageService: AIUsageService,
-
     private readonly aiRetryService: AIRetryService,
-
     private readonly aiRateLimitService: AIRateLimitService,
-
     private readonly aiCacheService: AICacheService,
-
     private readonly aiCacheKeyService: AICacheKeyService,
-
     private readonly aiCachePolicyService: AICachePolicyService,
+    private readonly aiFailurePolicyService: AIFailurePolicyService,
   ) {}
+
+  // ============================================================
+  // CHAT
+  // ============================================================
 
   async chat(request: AIRequest): Promise<AIResponse> {
     const startedAt = Date.now();
+
     try {
       const response = await this.executeWithRateLimit(request, () =>
         this.aiRetryService.execute(() => this.primary.chat(request)),
       );
+
       this.aiUsageService.recordSuccess({
         requestId: request.requestId,
         userId: request.userId,
@@ -56,6 +63,7 @@ export class AIProviderRouter implements AIProvider {
         outputTokens: response.usage?.outputTokens,
         durationMs: Date.now() - startedAt,
       });
+
       return response;
     } catch (error) {
       this.aiUsageService.recordFailure({
@@ -70,6 +78,16 @@ export class AIProviderRouter implements AIProvider {
             ? error.message
             : 'Primary AI provider failed.',
       });
+
+      const shouldFallback = this.aiFailurePolicyService.shouldFallback(
+        error,
+        'openai',
+      );
+
+      if (!shouldFallback) {
+        throw error;
+      }
+
       this.logger.warn(
         'Primary AI provider failed. Falling back to secondary provider.',
       );
@@ -80,6 +98,7 @@ export class AIProviderRouter implements AIProvider {
         const response = await this.executeWithRateLimit(request, () =>
           this.aiRetryService.execute(() => this.fallback.chat(request)),
         );
+
         this.aiUsageService.recordSuccess({
           requestId: request.requestId,
           userId: request.userId,
@@ -106,28 +125,41 @@ export class AIProviderRouter implements AIProvider {
               : 'Fallback AI provider failed.',
         });
 
-        throw fallbackError;
+        this.logger.error('Primary and fallback AI providers failed.');
+
+        throw new AIProviderUnavailableException();
       }
     }
   }
+
+  // ============================================================
+  // STRUCTURED OUTPUT
+  // ============================================================
 
   async structuredOutput<TSchema extends ZodTypeAny>(
     request: AIRequest,
     schema: TSchema,
   ): Promise<Infer<TSchema>> {
+    // ----------------------------------------------------------
+    // Cache lookup
+    // ----------------------------------------------------------
+
     const cached = await this.getCached<Infer<TSchema>>(request);
 
     if (cached !== null) {
       return cached;
     }
+
+    // ----------------------------------------------------------
+    // Primary provider
+    // ----------------------------------------------------------
+
     const startedAt = Date.now();
 
     try {
-      const provider = this.primary;
-
       const response = await this.executeWithRateLimit(request, () =>
         this.aiRetryService.execute(() =>
-          provider.structuredOutputWithUsage(request, schema),
+          this.primary.structuredOutputWithUsage(request, schema),
         ),
       );
 
@@ -141,7 +173,9 @@ export class AIProviderRouter implements AIProvider {
         outputTokens: response.usage.outputTokens,
         durationMs: Date.now() - startedAt,
       });
+
       await this.cacheResult(request, response.data);
+
       return response.data;
     } catch (error) {
       this.aiUsageService.recordFailure({
@@ -157,18 +191,29 @@ export class AIProviderRouter implements AIProvider {
             : 'Primary AI provider failed.',
       });
 
+      const shouldFallback = this.aiFailurePolicyService.shouldFallback(
+        error,
+        'openai',
+      );
+
+      if (!shouldFallback) {
+        throw error;
+      }
+
       this.logger.warn(
         'Primary AI provider structured output failed. Falling back to secondary provider.',
       );
 
+      // --------------------------------------------------------
+      // Fallback provider
+      // --------------------------------------------------------
+
       const fallbackStartedAt = Date.now();
 
       try {
-        const provider = this.fallback;
-
         const response = await this.executeWithRateLimit(request, () =>
           this.aiRetryService.execute(() =>
-            provider.structuredOutputWithUsage(request, schema),
+            this.fallback.structuredOutputWithUsage(request, schema),
           ),
         );
 
@@ -184,6 +229,7 @@ export class AIProviderRouter implements AIProvider {
         });
 
         await this.cacheResult(request, response.data);
+
         return response.data;
       } catch (fallbackError) {
         this.aiUsageService.recordFailure({
@@ -199,10 +245,19 @@ export class AIProviderRouter implements AIProvider {
               : 'Fallback AI provider failed.',
         });
 
-        throw fallbackError;
+        this.logger.error(
+          'Primary and fallback AI providers failed for structured output.',
+        );
+
+        throw new AIProviderUnavailableException();
       }
     }
   }
+
+  // ============================================================
+  // RATE LIMIT + CONCURRENCY
+  // ============================================================
+
   private async executeWithRateLimit<T>(
     request: AIRequest,
     operation: () => Promise<T>,
@@ -220,14 +275,21 @@ export class AIProviderRouter implements AIProvider {
     }
   }
 
+  // ============================================================
+  // CACHE
+  // ============================================================
+
   private async getCached<T>(request: AIRequest): Promise<T | null> {
     if (!request.task) {
       return null;
     }
+
     if (!this.aiCachePolicyService.shouldCache(request.task, request)) {
       return null;
     }
+
     const key = this.aiCacheKeyService.generate(request.task, request);
+
     return this.aiCacheService.get<T>(key);
   }
 
@@ -235,14 +297,19 @@ export class AIProviderRouter implements AIProvider {
     if (!request.task) {
       return;
     }
+
     if (!this.aiCachePolicyService.shouldCache(request.task, request)) {
       return;
     }
+
     const key = this.aiCacheKeyService.generate(request.task, request);
+
     const ttl = this.aiCachePolicyService.getTtl(request.task);
+
     if (ttl <= 0) {
       return;
     }
+
     await this.aiCacheService.set(key, result, ttl);
   }
 }

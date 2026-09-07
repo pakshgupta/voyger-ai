@@ -19,13 +19,19 @@ export class AIRetryService {
         lastError = error;
 
         const shouldRetry = this.isRetryable(error);
+
         const hasAttemptsLeft = attempt < config.maxAttempts;
+
         if (!shouldRetry || !hasAttemptsLeft) {
           throw error;
         }
+
         const delay = this.calculateDelay(attempt, config);
+
         this.logger.warn(
-          `AI request failed. Retrying attempt ${attempt + 1}/${config.maxAttempts} after ${delay}ms.`,
+          `AI request failed. Retrying attempt ${
+            attempt + 1
+          }/${config.maxAttempts} after ${delay}ms.`,
         );
 
         await this.sleep(delay);
@@ -40,71 +46,120 @@ export class AIRetryService {
     timeoutMs: number,
   ): Promise<T> {
     return new Promise<T>((resolve, reject) => {
+      let settled = false;
+
       const timer = setTimeout(() => {
+        if (settled) {
+          return;
+        }
+
+        settled = true;
+
         reject(new Error(`AI request timed out after ${timeoutMs}ms.`));
       }, timeoutMs);
 
       operation()
         .then((result) => {
+          if (settled) {
+            return;
+          }
+
+          settled = true;
           clearTimeout(timer);
+
           resolve(result);
         })
-        .catch((error) => {
+        .catch((error: unknown) => {
+          if (settled) {
+            return;
+          }
+
+          settled = true;
           clearTimeout(timer);
-          reject(new Error(error));
+
+          if (error instanceof Error) {
+            reject(error);
+            return;
+          }
+
+          reject(
+            new Error(
+              typeof error === 'string' ? error : 'Unknown AI provider error.',
+            ),
+          );
         });
     });
   }
 
   private isRetryable(error: unknown): boolean {
-    if (error instanceof Error) {
-      const message = error.message.toLowerCase();
+    if (!(error instanceof Error)) {
+      return true;
+    }
 
-      /**
-       * Authentication and configuration
-       * failures should not be retried.
-       */
-      if (
-        message.includes('authentication') ||
-        message.includes('api key') ||
-        message.includes('unauthorized') ||
-        message.includes('forbidden')
-      ) {
-        return false;
-      }
+    const message = error.message.toLowerCase();
 
-      /**
-       * Invalid requests generally won't
-       * become valid by retrying.
-       */
-      if (
-        message.includes('invalid request') ||
-        message.includes('bad request')
-      ) {
-        return false;
-      }
+    /**
+     * ----------------------------------------------------------
+     * Non-retryable errors
+     * ----------------------------------------------------------
+     *
+     * Retrying these requests will normally produce
+     * the same result.
+     */
 
-      /**
-       * Network / timeout failures are
-       * generally safe to retry.
-       */
-      if (
-        message.includes('timeout') ||
-        message.includes('timed out') ||
-        message.includes('network') ||
-        message.includes('socket') ||
-        message.includes('connection')
-      ) {
-        return true;
-      }
+    if (
+      message.includes('authentication') ||
+      message.includes('api key') ||
+      message.includes('unauthorized') ||
+      message.includes('forbidden') ||
+      message.includes('401') ||
+      message.includes('403')
+    ) {
+      return false;
+    }
+
+    if (
+      message.includes('invalid request') ||
+      message.includes('bad request') ||
+      message.includes('validation') ||
+      message.includes('400')
+    ) {
+      return false;
     }
 
     /**
-     * Default:
-     *
-     * retry unknown errors because they may
-     * represent temporary provider failures.
+     * ----------------------------------------------------------
+     * Retryable provider failures
+     * ----------------------------------------------------------
      */
+
+    if (
+      message.includes('timeout') ||
+      message.includes('timed out') ||
+      message.includes('network') ||
+      message.includes('socket') ||
+      message.includes('connection') ||
+      message.includes('rate limit') ||
+      message.includes('too many requests') ||
+      message.includes('429') ||
+      message.includes('temporarily unavailable') ||
+      message.includes('503') ||
+      message.includes('502') ||
+      message.includes('504')
+    ) {
+      return true;
+    }
+
+    /**
+     * ----------------------------------------------------------
+     * Unknown provider errors
+     * ----------------------------------------------------------
+     *
+     * Keep the existing behavior:
+     * unknown provider errors are considered potentially
+     * transient and therefore retryable.
+     */
+
     return true;
   }
 
