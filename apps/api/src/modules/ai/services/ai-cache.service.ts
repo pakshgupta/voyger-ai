@@ -1,59 +1,43 @@
 import { Injectable, Logger } from '@nestjs/common';
-
-import { Redis } from 'ioredis';
+import { RedisService } from '../../../common/redis/redis.service';
 
 @Injectable()
 export class AICacheService {
   private readonly logger = new Logger(AICacheService.name);
-  private readonly redis: Redis;
 
-  constructor() {
-    const redisUrl = process.env.REDIS_URL;
-    if (!redisUrl) {
-      throw new Error('REDIS_URL is not configured.');
-    }
-    this.redis = new Redis(redisUrl);
-  }
+  constructor(private readonly redisService: RedisService) {}
 
   async get<T>(key: string): Promise<T | null> {
     try {
-      const value = await this.redis.get(key);
-      if (!value) {
+      const value = await this.redisService.get(key);
+
+      if (value === null) {
         return null;
       }
 
-      return JSON.parse(value) as T;
+      const parsed: unknown = JSON.parse(value);
+
+      return parsed as T;
     } catch (error) {
-      this.logger.warn(`AI cache read failed for key ${key}. because ${error}`);
+      this.logger.warn(`AI cache read failed for key "${key}".${error}`);
+
       return null;
     }
   }
 
   async set<T>(key: string, value: T, ttlSeconds: number): Promise<void> {
     try {
-      await this.redis.set(
-        key,
-
-        JSON.stringify(value),
-
-        'EX',
-
-        ttlSeconds,
-      );
+      await this.redisService.set(key, JSON.stringify(value), ttlSeconds);
     } catch (error) {
-      this.logger.warn(
-        `AI cache write failed for key ${key}. because ${error}`,
-      );
+      this.logger.warn(`AI cache write failed for key "${key}".${error}`);
     }
   }
 
   async delete(key: string): Promise<void> {
     try {
-      await this.redis.del(key);
+      await this.redisService.delete(key);
     } catch (error) {
-      this.logger.warn(
-        `AI cache delete failed for key ${key}. because ${error}`,
-      );
+      this.logger.warn(`AI cache delete failed for key "${key}".${error}`);
     }
   }
 }

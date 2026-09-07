@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { BullMQModule } from './common/queue';
+import { RedisModule } from './common/redis/redis.module';
 import { StorageModule } from './common/storage/storage.module';
 import { DatabaseModule } from './config';
 import { ApplicationConfigModule } from './config/config.module';
@@ -53,6 +54,7 @@ import { WeatherModule } from './modules/weather/weather.module';
     ReflectionModule,
     TravelDNAModule,
     AIModule,
+    RedisModule,
   ],
 })
 export class AppModule {}
