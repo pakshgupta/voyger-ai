@@ -234,6 +234,7 @@ import { WeatherTool } from './tools/weather.tool';
     AgentRegistry,
     ToolRegistry,
     MultiToolExecutionService,
+    AIProviderRouter,
   ],
 })
 export class AIModule {}
