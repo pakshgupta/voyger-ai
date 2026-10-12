@@ -1,10 +1,13 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { BullMQModule } from './common/queue';
 import { RedisModule } from './common/redis/redis.module';
 import { StorageModule } from './common/storage/storage.module';
 import { DatabaseModule } from './config';
 import { ApplicationConfigModule } from './config/config.module';
+import { validateEnv } from './config/env.validation';
 import { ActivityModule } from './modules/activity/activity.module';
 import { AIModule } from './modules/ai/ai.module';
 import { AuthModule } from './modules/auth/auth.module';
@@ -31,7 +34,9 @@ import { WeatherModule } from './modules/weather/weather.module';
       cache: true,
       expandVariables: true,
       envFilePath: ['.env.local', '.env'],
+      validate: validateEnv,
     }),
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
     ApplicationConfigModule,
     DatabaseModule,
     UserModule,
@@ -56,5 +61,6 @@ import { WeatherModule } from './modules/weather/weather.module';
     AIModule,
     RedisModule,
   ],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}

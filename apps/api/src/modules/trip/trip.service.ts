@@ -42,13 +42,13 @@ export class TripService {
     return trip;
   }
 
-  async update(id: string, payload: UpdateTripInput) {
-    await this.findById(id);
+  async update(id: string, ownerUserId: string, payload: UpdateTripInput) {
+    await this.ensureTripOwner(id, ownerUserId);
     return this.tripRepository.updateById(id, payload);
   }
 
-  async delete(id: string) {
-    await this.findById(id);
+  async delete(id: string, ownerUserId: string) {
+    await this.ensureTripOwner(id, ownerUserId);
     return this.tripRepository.deleteById(id);
   }
 

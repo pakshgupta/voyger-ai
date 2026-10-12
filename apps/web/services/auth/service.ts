@@ -11,19 +11,16 @@ export interface LoginDto {
 }
 
 export interface SignupDto {
-  firstName: string;
-
-  lastName: string;
-
   email: string;
 
   password: string;
+
+  confirmPassword: string;
 }
 
+/** Tokens live in HTTP-only cookies; the body only carries the user. */
 export interface AuthResponse {
   user: User;
-
-  accessToken: string;
 }
 
 export const authService = {
@@ -39,18 +36,11 @@ export const authService = {
     return request.post<void>(authEndpoints.logout);
   },
 
-  refresh() {
-    return request.post<AuthResponse>(authEndpoints.refresh);
+  logoutAll() {
+    return request.post<void>(authEndpoints.logoutAll);
   },
 
   profile() {
     return request.get<User>(authEndpoints.profile);
-  },
-
-  updateProfile(body: Partial<User>) {
-    return request.patch<User, Partial<User>>(
-      authEndpoints.updateProfile,
-      body,
-    );
   },
 };

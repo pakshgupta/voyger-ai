@@ -58,24 +58,28 @@ export class TripController {
   @ApiOperation({
     summary: 'Get Trip',
   })
-  findById(@Param('id') id: string) {
-    return this.tripService.findById(id);
+  findById(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.tripService.ensureTripOwner(id, user.id);
   }
 
   @Patch(':id')
   @ApiOperation({
     summary: 'Update Trip',
   })
-  async update(@Param('id') id: string, @Body() body: UpdateTripInput) {
+  async update(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() body: UpdateTripInput,
+  ) {
     const payload = UpdateTripSchema.parse(body);
-    return this.tripService.update(id, payload);
+    return this.tripService.update(id, user.id, payload);
   }
 
   @Delete(':id')
   @ApiOperation({
     summary: 'Delete Trip',
   })
-  delete(@Param('id') id: string) {
-    return this.tripService.delete(id);
+  delete(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.tripService.delete(id, user.id);
   }
 }

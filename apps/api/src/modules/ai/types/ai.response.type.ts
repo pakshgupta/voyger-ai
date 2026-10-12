@@ -1,3 +1,5 @@
+import type { AIToolCall } from './ai-message.type';
+
 export interface AIUsage {
   inputTokens?: number;
   outputTokens?: number;
@@ -10,4 +12,5 @@ export interface AIResponse {
   model: string;
   finishReason?: string;
   usage?: AIUsage;
+  toolCalls?: AIToolCall[];
 }

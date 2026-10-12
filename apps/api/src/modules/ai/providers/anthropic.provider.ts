@@ -2,9 +2,11 @@ import Anthropic from '@anthropic-ai/sdk';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { infer as Infer, ZodTypeAny } from 'zod';
+import type { AIToolCall } from '../types/ai-message.type';
 import { AIUsageMetadata } from '../types/ai-usage-metadata.type';
 import type { AIRequest } from '../types/ai.request.type';
 import type { AIResponse } from '../types/ai.response.type';
+import { AIConversation, resolveConversation } from './ai-message.util';
 import type { AIProvider } from './ai-provider.interface';
 import { AIUsageAwareProvider } from './ai-usage-aware-provider.interface';
 
@@ -31,17 +33,20 @@ export class AnthropicProvider implements AIProvider, AIUsageAwareProvider {
 
   async chat(request: AIRequest): Promise<AIResponse> {
     const model = request.model ?? this.model;
+    const conversation = resolveConversation(request);
     const response = await this.client.messages.create({
       model,
       max_tokens: request.maxTokens ?? 2048,
       temperature: request.temperature ?? 0.2,
-      system: request.systemPrompt,
-      messages: [
-        {
-          role: 'user',
-          content: request.userPrompt,
-        },
-      ],
+      ...(conversation.system && { system: conversation.system }),
+      messages: this.toMessages(conversation),
+      ...(request.tools?.length && {
+        tools: request.tools.map((tool) => ({
+          name: tool.name,
+          description: tool.description,
+          input_schema: tool.parameters as Anthropic.Tool.InputSchema,
+        })),
+      }),
     });
 
     const content = response.content
@@ -49,8 +54,19 @@ export class AnthropicProvider implements AIProvider, AIUsageAwareProvider {
       .map((block) => block.text)
       .join('');
 
+    const toolCalls: AIToolCall[] = response.content
+      .filter(
+        (block): block is Anthropic.ToolUseBlock => block.type === 'tool_use',
+      )
+      .map((block) => ({
+        id: block.id,
+        name: block.name,
+        arguments: (block.input ?? {}) as Record<string, unknown>,
+      }));
+
     return {
       content,
+      ...(toolCalls.length && { toolCalls }),
       provider: 'anthropic',
       model,
       finishReason: response.stop_reason ?? 'unknown',
@@ -95,5 +111,59 @@ export class AnthropicProvider implements AIProvider, AIUsageAwareProvider {
     } catch {
       throw new Error('Anthropic returned invalid structured output.');
     }
+  }
+
+  /**
+   * Anthropic needs strictly alternating roles, and every tool_result for
+   * one assistant turn must sit in the single user message that follows it,
+   * so consecutive user/tool messages are merged into one user turn.
+   */
+  private toMessages(conversation: AIConversation): Anthropic.MessageParam[] {
+    const out: Anthropic.MessageParam[] = [];
+
+    const pushUser = (block: Anthropic.ContentBlockParam) => {
+      const last = out[out.length - 1];
+
+      if (last?.role === 'user' && Array.isArray(last.content)) {
+        last.content.push(block);
+        return;
+      }
+
+      out.push({ role: 'user', content: [block] });
+    };
+
+    for (const message of conversation.messages) {
+      if (message.role === 'user') {
+        pushUser({ type: 'text', text: message.content });
+      } else if (message.role === 'tool') {
+        pushUser({
+          type: 'tool_result',
+          tool_use_id: message.toolCallId,
+          content: message.content,
+          ...(message.isError && { is_error: true }),
+        });
+      } else {
+        const blocks: Anthropic.ContentBlockParam[] = [];
+
+        if (message.content) {
+          blocks.push({ type: 'text', text: message.content });
+        }
+
+        for (const call of message.toolCalls ?? []) {
+          blocks.push({
+            type: 'tool_use',
+            id: call.id,
+            name: call.name,
+            input: call.arguments,
+          });
+        }
+
+        if (blocks.length) {
+          out.push({ role: 'assistant', content: blocks });
+        }
+      }
+    }
+
+    return out;
   }
 }

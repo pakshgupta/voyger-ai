@@ -1,30 +1,64 @@
 import { AxiosError, InternalAxiosRequestConfig } from "axios";
 
+import { authEndpoints } from "../auth/endpoints";
+
 import { apiClient } from "./client";
 
-apiClient.interceptors.request.use(
-  (config: InternalAxiosRequestConfig) => {
-    /**
-     * JWT
-     * Request Id
-     * Locale
-     * etc.
-     */
+type RetryableConfig = InternalAxiosRequestConfig & { _retried?: boolean };
 
-    return config;
-  },
+/**
+ * Auth endpoints that must never trigger a refresh attempt: a 401 from
+ * login/refresh/logout is a real answer, not an expired session.
+ */
+const NO_REFRESH = [
+  authEndpoints.login,
+  authEndpoints.signup,
+  authEndpoints.refresh,
+  authEndpoints.logout,
+];
 
-  (error: AxiosError) => Promise.reject(error),
-);
+// Single-flight: concurrent 401s share one refresh request.
+let refreshing: Promise<void> | null = null;
+
+function refreshSession() {
+  refreshing ??= apiClient
+    .post(authEndpoints.refresh)
+    .then(() => undefined)
+    .finally(() => {
+      refreshing = null;
+    });
+
+  return refreshing;
+}
 
 apiClient.interceptors.response.use(
   (response) => response,
 
   async (error: AxiosError) => {
-    /**
-     * Refresh Token
-     */
+    const original = error.config as RetryableConfig | undefined;
 
-    return Promise.reject(error);
+    const shouldRefresh =
+      error.response?.status === 401 &&
+      original &&
+      !original._retried &&
+      !NO_REFRESH.some((path) => original.url?.startsWith(path));
+
+    if (!shouldRefresh) {
+      return Promise.reject(error);
+    }
+
+    original._retried = true;
+
+    try {
+      await refreshSession();
+    } catch {
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("voyager:session-expired"));
+      }
+
+      return Promise.reject(error);
+    }
+
+    return apiClient(original);
   },
 );

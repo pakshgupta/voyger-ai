@@ -1,11 +1,23 @@
 import { AITask } from '../types/ai-task.types';
 
-export interface AIModelConfig {
-  provider: 'openai' | 'anthropic';
+export type AIProviderName = 'openai' | 'anthropic';
+
+export interface AIModelTarget {
+  provider: AIProviderName;
   model: string;
+}
+
+export interface AIModelConfig extends AIModelTarget {
   maxTokens: number;
   temperature: number;
+  /** Used when the primary target fails with a fallbackable error. */
+  fallback: AIModelTarget;
 }
+
+const ANTHROPIC_FALLBACK: AIModelTarget = {
+  provider: 'anthropic',
+  model: process.env.ANTHROPIC_MODEL ?? 'claude-sonnet-4-20250514',
+};
 
 export const AI_MODEL_CONFIG: Record<AITask, AIModelConfig> = {
   [AITask.SIMPLE_CHAT]: {
@@ -18,6 +30,7 @@ export const AI_MODEL_CONFIG: Record<AITask, AIModelConfig> = {
 
     maxTokens: 1000,
     temperature: 0.3,
+    fallback: ANTHROPIC_FALLBACK,
   },
 
   [AITask.TOOL_SELECTION]: {
@@ -30,6 +43,7 @@ export const AI_MODEL_CONFIG: Record<AITask, AIModelConfig> = {
 
     maxTokens: 800,
     temperature: 0,
+    fallback: ANTHROPIC_FALLBACK,
   },
 
   [AITask.PLANNING]: {
@@ -42,6 +56,7 @@ export const AI_MODEL_CONFIG: Record<AITask, AIModelConfig> = {
 
     maxTokens: 3000,
     temperature: 0.2,
+    fallback: ANTHROPIC_FALLBACK,
   },
 
   [AITask.FINAL_RESPONSE]: {
@@ -54,5 +69,6 @@ export const AI_MODEL_CONFIG: Record<AITask, AIModelConfig> = {
 
     maxTokens: 1500,
     temperature: 0.3,
+    fallback: ANTHROPIC_FALLBACK,
   },
 };

@@ -1,37 +1,36 @@
 import { Injectable } from '@nestjs/common';
 
-import { AI_MODEL_CONFIG } from '../constants/ai-models.config';
 import { AIContextBudgetService } from '../services/ai-context-budget.service';
 import { AITask } from '../types/ai-task.types';
 import type { AIRequest } from '../types/ai.request.type';
+import { AIModelRouter } from './ai-model.router';
 
 @Injectable()
 export class AIRequestBuilder {
-  constructor(private readonly contextBudgetService: AIContextBudgetService) {}
+  constructor(
+    private readonly contextBudgetService: AIContextBudgetService,
+    private readonly modelRouter: AIModelRouter,
+  ) {}
+
   build(
     task: AITask,
     request: Omit<AIRequest, 'model' | 'temperature' | 'maxTokens' | 'task'>,
   ): AIRequest {
-    const config = AI_MODEL_CONFIG[task];
-
-    if (!config) {
-      throw new Error(`No AI configuration found for task "${task}".`);
-    }
-
-    const systemPrompt = this.contextBudgetService.truncate(
-      request.systemPrompt,
-      task,
-    );
-
-    const userPrompt = this.contextBudgetService.truncate(
-      request.userPrompt,
-      task,
-    );
+    const config = this.modelRouter.getConfig(task);
+    const truncate = (text?: string) =>
+      text === undefined
+        ? undefined
+        : this.contextBudgetService.truncate(text, task);
 
     return {
       ...request,
-      systemPrompt,
-      userPrompt,
+      systemPrompt: truncate(request.systemPrompt),
+      userPrompt: truncate(request.userPrompt),
+      // Tool results can be large; plain text roles share the task budget.
+      messages: request.messages?.map((message) => ({
+        ...message,
+        content: this.contextBudgetService.truncate(message.content, task),
+      })),
       model: config.model,
       temperature: config.temperature,
       maxTokens: config.maxTokens,

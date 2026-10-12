@@ -16,4 +16,8 @@ export class UserRepository extends BaseRepository<User> {
   findByEmail(email: string) {
     return this.userModel.findOne({ email }).exec();
   }
+
+  findByEmailWithPassword(email: string) {
+    return this.userModel.findOne({ email }).select('+passwordHash').exec();
+  }
 }

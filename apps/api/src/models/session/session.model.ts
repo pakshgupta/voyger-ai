@@ -1,12 +1,12 @@
-import { InferSchemaType, Model, Schema, model } from "mongoose";
-import { applyBaseSchema } from "../../common/database";
-import { DeviceType, SessionStatus } from "./session.enums";
+import { InferSchemaType, Schema } from 'mongoose';
+import { applyBaseSchema } from '../../common/database';
+import { DeviceType, SessionStatus } from './session.enums';
 
 const SessionSchema = new Schema(
   {
     userId: {
       type: Schema.Types.ObjectId,
-      ref: "User",
+      ref: 'User',
       required: true,
       index: true,
     },
@@ -55,7 +55,7 @@ const SessionSchema = new Schema(
     },
   },
   {
-    collection: "sessions",
+    collection: 'sessions',
   },
 );
 
@@ -77,7 +77,4 @@ SessionSchema.index(
 
 export type SessionDocument = InferSchemaType<typeof SessionSchema>;
 
-export const SessionModel: Model<SessionDocument> = model<SessionDocument>(
-  "Session",
-  SessionSchema,
-);
+export { SessionSchema };

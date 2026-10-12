@@ -14,24 +14,39 @@ import { AIRateLimitService } from '../services/ai-rate-limit.service';
 import { AIRetryService } from '../services/ai-retry.service';
 import { AIUsageService } from '../services/ai-usage.service';
 
+import type { AIProviderName } from '../constants/ai-models.config';
 import { AITask } from '../types/ai-task.types';
 
 import { AIUsageAwareProvider } from './ai-usage-aware-provider.interface';
+import { resolveConversation } from './ai-message.util';
+import { AIModelRouter, AIRouteTarget } from './ai-model.router';
 import { ANTHROPIC_AI_PROVIDER, OPENAI_AI_PROVIDER } from './provider.tokens';
 
 import { AIProviderUnavailableException } from '../errors/ai-provider-unavailable.exception';
+
+type RoutedProvider = AIProvider & AIUsageAwareProvider;
+
+interface UsageSnapshot {
+  provider: string;
+  model: string;
+  inputTokens?: number;
+  outputTokens?: number;
+}
 
 @Injectable()
 export class AIProviderRouter implements AIProvider {
   private readonly logger = new Logger(AIProviderRouter.name);
 
+  private readonly providers: Record<AIProviderName, RoutedProvider>;
+
   constructor(
     @Inject(OPENAI_AI_PROVIDER)
-    private readonly primary: AIProvider & AIUsageAwareProvider,
+    openai: RoutedProvider,
 
     @Inject(ANTHROPIC_AI_PROVIDER)
-    private readonly fallback: AIProvider & AIUsageAwareProvider,
+    anthropic: RoutedProvider,
 
+    private readonly modelRouter: AIModelRouter,
     private readonly aiUsageService: AIUsageService,
     private readonly aiRetryService: AIRetryService,
     private readonly aiRateLimitService: AIRateLimitService,
@@ -39,97 +54,27 @@ export class AIProviderRouter implements AIProvider {
     private readonly aiCacheKeyService: AICacheKeyService,
     private readonly aiCachePolicyService: AICachePolicyService,
     private readonly aiFailurePolicyService: AIFailurePolicyService,
-  ) {}
+  ) {
+    this.providers = { openai, anthropic };
+  }
 
   // ============================================================
   // CHAT
   // ============================================================
 
   async chat(request: AIRequest): Promise<AIResponse> {
-    const startedAt = Date.now();
+    resolveConversation(request);
 
-    try {
-      const response = await this.executeWithRateLimit(request, () =>
-        this.aiRetryService.execute(() => this.primary.chat(request)),
-      );
-
-      this.aiUsageService.recordSuccess({
-        requestId: request.requestId,
-        userId: request.userId,
-        task: request.task ?? AITask.SIMPLE_CHAT,
+    return this.runWithFallback(
+      request,
+      (provider, routed) => provider.chat(routed),
+      (response) => ({
         provider: response.provider,
         model: response.model,
         inputTokens: response.usage?.inputTokens,
         outputTokens: response.usage?.outputTokens,
-        durationMs: Date.now() - startedAt,
-      });
-
-      return response;
-    } catch (error) {
-      this.aiUsageService.recordFailure({
-        requestId: request.requestId,
-        userId: request.userId,
-        task: request.task ?? AITask.SIMPLE_CHAT,
-        provider: 'openai',
-        model: request.model ?? 'unknown',
-        durationMs: Date.now() - startedAt,
-        error:
-          error instanceof Error
-            ? error.message
-            : 'Primary AI provider failed.',
-      });
-
-      const shouldFallback = this.aiFailurePolicyService.shouldFallback(
-        error,
-        'openai',
-      );
-
-      if (!shouldFallback) {
-        throw error;
-      }
-
-      this.logger.warn(
-        'Primary AI provider failed. Falling back to secondary provider.',
-      );
-
-      const fallbackStartedAt = Date.now();
-
-      try {
-        const response = await this.executeWithRateLimit(request, () =>
-          this.aiRetryService.execute(() => this.fallback.chat(request)),
-        );
-
-        this.aiUsageService.recordSuccess({
-          requestId: request.requestId,
-          userId: request.userId,
-          task: request.task ?? AITask.SIMPLE_CHAT,
-          provider: response.provider,
-          model: response.model,
-          inputTokens: response.usage?.inputTokens,
-          outputTokens: response.usage?.outputTokens,
-          durationMs: Date.now() - fallbackStartedAt,
-        });
-
-        return response;
-      } catch (fallbackError) {
-        this.aiUsageService.recordFailure({
-          requestId: request.requestId,
-          userId: request.userId,
-          task: request.task ?? AITask.SIMPLE_CHAT,
-          provider: 'anthropic',
-          model: request.model ?? 'unknown',
-          durationMs: Date.now() - fallbackStartedAt,
-          error:
-            fallbackError instanceof Error
-              ? fallbackError.message
-              : 'Fallback AI provider failed.',
-        });
-
-        this.logger.error('Primary and fallback AI providers failed.');
-
-        throw new AIProviderUnavailableException();
-      }
-    }
+      }),
+    );
   }
 
   // ============================================================
@@ -140,9 +85,7 @@ export class AIProviderRouter implements AIProvider {
     request: AIRequest,
     schema: TSchema,
   ): Promise<Infer<TSchema>> {
-    // ----------------------------------------------------------
-    // Cache lookup
-    // ----------------------------------------------------------
+    resolveConversation(request);
 
     const cached = await this.getCached<Infer<TSchema>>(request);
 
@@ -150,107 +93,100 @@ export class AIProviderRouter implements AIProvider {
       return cached;
     }
 
-    // ----------------------------------------------------------
-    // Primary provider
-    // ----------------------------------------------------------
+    const result = await this.runWithFallback(
+      request,
+      (provider, routed) => provider.structuredOutputWithUsage(routed, schema),
+      (response) => response.usage,
+    );
 
+    await this.cacheResult(request, result.data);
+
+    return result.data;
+  }
+
+  // ============================================================
+  // ROUTING: RATE LIMIT -> PRIMARY (RETRY) -> FALLBACK (RETRY)
+  // ============================================================
+
+  private async runWithFallback<T>(
+    request: AIRequest,
+    call: (provider: RoutedProvider, routed: AIRequest) => Promise<T>,
+    usageOf: (result: T) => UsageSnapshot,
+  ): Promise<T> {
+    const route = this.modelRouter.resolveRoute(request);
+
+    // Local limits are checked once, outside the provider try/catch, so a
+    // limit error is surfaced as-is (never treated as a provider failure or
+    // sent to the fallback) and a fallback attempt costs no extra quota.
+    this.acquire(request);
+
+    try {
+      try {
+        return await this.attempt(route.primary, request, call, usageOf);
+      } catch (error) {
+        if (
+          !this.aiFailurePolicyService.shouldFallback(
+            error,
+            route.primary.provider,
+          )
+        ) {
+          throw error;
+        }
+
+        this.logger.warn(
+          `Primary AI provider "${route.primary.provider}" failed. Falling back to "${route.fallback.provider}".`,
+        );
+      }
+
+      try {
+        return await this.attempt(route.fallback, request, call, usageOf);
+      } catch {
+        this.logger.error('Primary and fallback AI providers failed.');
+
+        throw new AIProviderUnavailableException();
+      }
+    } finally {
+      this.aiRateLimitService.releaseConcurrencySlot();
+    }
+  }
+
+  private async attempt<T>(
+    target: AIRouteTarget,
+    request: AIRequest,
+    call: (provider: RoutedProvider, routed: AIRequest) => Promise<T>,
+    usageOf: (result: T) => UsageSnapshot,
+  ): Promise<T> {
+    const routed: AIRequest = { ...request, model: target.model };
+    const task = request.task ?? AITask.SIMPLE_CHAT;
     const startedAt = Date.now();
 
     try {
-      const response = await this.executeWithRateLimit(request, () =>
-        this.aiRetryService.execute(() =>
-          this.primary.structuredOutputWithUsage(request, schema),
-        ),
+      const result = await this.aiRetryService.execute(() =>
+        call(this.providers[target.provider], routed),
       );
 
       this.aiUsageService.recordSuccess({
         requestId: request.requestId,
         userId: request.userId,
-        task: request.task ?? AITask.SIMPLE_CHAT,
-        provider: response.usage.provider,
-        model: response.usage.model,
-        inputTokens: response.usage.inputTokens,
-        outputTokens: response.usage.outputTokens,
+        task,
+        ...usageOf(result),
         durationMs: Date.now() - startedAt,
       });
 
-      await this.cacheResult(request, response.data);
-
-      return response.data;
+      return result;
     } catch (error) {
       this.aiUsageService.recordFailure({
         requestId: request.requestId,
         userId: request.userId,
-        task: request.task ?? AITask.SIMPLE_CHAT,
-        provider: 'openai',
-        model: request.model ?? 'unknown',
+        task,
+        provider: target.provider,
+        model: target.model ?? 'unknown',
         durationMs: Date.now() - startedAt,
         error:
-          error instanceof Error
-            ? error.message
-            : 'Primary AI provider failed.',
+          error instanceof Error ? error.message : 'AI provider call failed.',
       });
 
-      const shouldFallback = this.aiFailurePolicyService.shouldFallback(
-        error,
-        'openai',
-      );
-
-      if (!shouldFallback) {
-        throw error;
-      }
-
-      this.logger.warn(
-        'Primary AI provider structured output failed. Falling back to secondary provider.',
-      );
-
-      // --------------------------------------------------------
-      // Fallback provider
-      // --------------------------------------------------------
-
-      const fallbackStartedAt = Date.now();
-
-      try {
-        const response = await this.executeWithRateLimit(request, () =>
-          this.aiRetryService.execute(() =>
-            this.fallback.structuredOutputWithUsage(request, schema),
-          ),
-        );
-
-        this.aiUsageService.recordSuccess({
-          requestId: request.requestId,
-          userId: request.userId,
-          task: request.task ?? AITask.SIMPLE_CHAT,
-          provider: response.usage.provider,
-          model: response.usage.model,
-          inputTokens: response.usage.inputTokens,
-          outputTokens: response.usage.outputTokens,
-          durationMs: Date.now() - fallbackStartedAt,
-        });
-
-        await this.cacheResult(request, response.data);
-
-        return response.data;
-      } catch (fallbackError) {
-        this.aiUsageService.recordFailure({
-          requestId: request.requestId,
-          userId: request.userId,
-          task: request.task ?? AITask.SIMPLE_CHAT,
-          provider: 'anthropic',
-          model: request.model ?? 'unknown',
-          durationMs: Date.now() - fallbackStartedAt,
-          error:
-            fallbackError instanceof Error
-              ? fallbackError.message
-              : 'Fallback AI provider failed.',
-        });
-
-        this.logger.error(
-          'Primary and fallback AI providers failed for structured output.',
-        );
-
-        throw new AIProviderUnavailableException();
-      }
+      throw error;
     }
   }
 
@@ -258,21 +194,12 @@ export class AIProviderRouter implements AIProvider {
   // RATE LIMIT + CONCURRENCY
   // ============================================================
 
-  private async executeWithRateLimit<T>(
-    request: AIRequest,
-    operation: () => Promise<T>,
-  ): Promise<T> {
+  private acquire(request: AIRequest): void {
     if (request.userId) {
       this.aiRateLimitService.checkUserLimit(request.userId);
     }
 
     this.aiRateLimitService.acquireConcurrencySlot();
-
-    try {
-      return await operation();
-    } finally {
-      this.aiRateLimitService.releaseConcurrencySlot();
-    }
   }
 
   // ============================================================

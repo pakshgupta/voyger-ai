@@ -1,4 +1,15 @@
-import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Post,
+  Req,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import type { Request, Response } from 'express';
 
 import {
   ApiBearerAuth,
@@ -8,7 +19,13 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 
-import { AuthService } from './auth.service';
+import {
+  REFRESH_COOKIE,
+  clearAuthCookies,
+  readCookie,
+  setAuthCookies,
+} from './auth.cookies';
+import { AuthService, type RequestMeta } from './auth.service';
 import { CurrentUser } from './decorators/current-user.decorator';
 
 import type { LoginInput } from './schema/login.schema';
@@ -42,10 +59,21 @@ export class AuthController {
     status: 201,
     description: 'User registered successfully',
   })
-  async register(@Body() body: RegisterInput) {
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  async register(
+    @Body() body: RegisterInput,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
     const payload = RegisterSchema.parse(body);
 
-    return this.authService.register(payload);
+    const { tokens, user } = await this.authService.register(
+      payload,
+      this.meta(req),
+    );
+    setAuthCookies(res, tokens);
+
+    return { user };
   }
 
   @Post('login')
@@ -64,10 +92,65 @@ export class AuthController {
     status: 200,
     description: 'User logged in successfully',
   })
-  async login(@Body() body: LoginInput) {
+  @HttpCode(200)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  async login(
+    @Body() body: LoginInput,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
     const payload = LoginSchema.parse(body);
 
-    return this.authService.login(payload);
+    const { tokens, user } = await this.authService.login(
+      payload,
+      this.meta(req),
+    );
+    setAuthCookies(res, tokens);
+
+    return { user };
+  }
+
+  @Post('refresh')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Rotate the refresh token and issue a new session' })
+  async refresh(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    try {
+      const tokens = await this.authService.refresh(
+        readCookie(req, REFRESH_COOKIE),
+      );
+      setAuthCookies(res, tokens);
+      return { refreshed: true };
+    } catch (error) {
+      clearAuthCookies(res);
+      throw error;
+    }
+  }
+
+  @Post('logout')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Revoke the current session' })
+  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    await this.authService.logout(readCookie(req, REFRESH_COOKIE));
+    clearAuthCookies(res);
+    return { loggedOut: true };
+  }
+
+  @Post('logout-all')
+  @HttpCode(200)
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth('JWT')
+  @ApiOperation({ summary: 'Revoke every session of the current user' })
+  async logoutAll(
+    @CurrentUser() user: AuthUser,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    await this.authService.logoutAll(user.id);
+    clearAuthCookies(res);
+    return { loggedOut: true };
   }
 
   @Get('me')
@@ -78,5 +161,9 @@ export class AuthController {
   })
   me(@CurrentUser() user: AuthUser) {
     return user;
+  }
+
+  private meta(req: Request): RequestMeta {
+    return { ipAddress: req.ip, userAgent: req.get('user-agent') };
   }
 }

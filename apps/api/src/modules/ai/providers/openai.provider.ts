@@ -10,10 +10,17 @@ import {
 } from '../constants/ai.constants';
 
 import { zodTextFormat } from 'openai/helpers/zod.js';
+import type {
+  FunctionTool,
+  ResponseInputItem,
+  ResponseOutputItem,
+} from 'openai/resources/responses/responses';
 import { infer as Infer, ZodTypeAny } from 'zod';
+import type { AIToolCall } from '../types/ai-message.type';
 import { AIUsageMetadata } from '../types/ai-usage-metadata.type';
 import { AIRequest } from '../types/ai.request.type';
 import { AIResponse } from '../types/ai.response.type';
+import { AIConversation, resolveConversation } from './ai-message.util';
 import { AIProvider } from './ai-provider.interface';
 import { AIUsageAwareProvider } from './ai-usage-aware-provider.interface';
 
@@ -37,20 +44,15 @@ export class OpenAIProvider implements AIProvider, AIUsageAwareProvider {
       model,
       temperature: request.temperature ?? DEFAULT_TEMPERATURE,
       max_output_tokens: request.maxTokens ?? DEFAULT_MAX_TOKENS,
-      input: [
-        {
-          role: 'system',
-          content: request.systemPrompt,
-        },
-        {
-          role: 'user',
-          content: request.userPrompt,
-        },
-      ],
+      input: this.toInput(resolveConversation(request)),
+      ...(request.tools?.length && { tools: this.toTools(request) }),
     });
+
+    const toolCalls = this.extractToolCalls(response.output);
 
     return {
       content: response.output_text,
+      ...(toolCalls.length && { toolCalls }),
 
       provider: AI_PROVIDER,
 
@@ -88,17 +90,7 @@ export class OpenAIProvider implements AIProvider, AIUsageAwareProvider {
 
     const response = await this.client.responses.parse({
       model,
-      input: [
-        {
-          role: 'system',
-          content: request.systemPrompt,
-        },
-
-        {
-          role: 'user',
-          content: request.userPrompt,
-        },
-      ],
+      input: this.toInput(resolveConversation(request)),
       text: {
         format: zodTextFormat(schema, 'ai_response'),
       },
@@ -114,5 +106,77 @@ export class OpenAIProvider implements AIProvider, AIUsageAwareProvider {
         totalTokens: response.usage?.total_tokens ?? 0,
       },
     };
+  }
+
+  private toInput(conversation: AIConversation): ResponseInputItem[] {
+    const input: ResponseInputItem[] = [];
+
+    if (conversation.system) {
+      input.push({ role: 'system', content: conversation.system });
+    }
+
+    for (const message of conversation.messages) {
+      if (message.role === 'tool') {
+        input.push({
+          type: 'function_call_output',
+          call_id: message.toolCallId,
+          output: message.isError
+            ? `Error: ${message.content}`
+            : message.content,
+        });
+        continue;
+      }
+
+      if (message.role === 'assistant') {
+        if (message.content) {
+          input.push({ role: 'assistant', content: message.content });
+        }
+
+        for (const call of message.toolCalls ?? []) {
+          input.push({
+            type: 'function_call',
+            call_id: call.id,
+            name: call.name,
+            arguments: JSON.stringify(call.arguments),
+          });
+        }
+        continue;
+      }
+
+      input.push({ role: 'user', content: message.content });
+    }
+
+    return input;
+  }
+
+  private toTools(request: AIRequest): FunctionTool[] {
+    return (request.tools ?? []).map((tool) => ({
+      type: 'function',
+      name: tool.name,
+      description: tool.description,
+      parameters: tool.parameters,
+      strict: false,
+    }));
+  }
+
+  private extractToolCalls(output: ResponseOutputItem[]): AIToolCall[] {
+    return output
+      .filter((item) => item.type === 'function_call')
+      .map((item) => {
+        try {
+          return {
+            id: item.call_id,
+            name: item.name,
+            arguments: JSON.parse(item.arguments || '{}') as Record<
+              string,
+              unknown
+            >,
+          };
+        } catch {
+          throw new Error(
+            `Failed to parse arguments of tool call "${item.name}".`,
+          );
+        }
+      });
   }
 }

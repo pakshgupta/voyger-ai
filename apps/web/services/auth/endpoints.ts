@@ -1,15 +1,13 @@
 export const authEndpoints = {
   login: "/auth/login",
 
-  signup: "/auth/signup",
+  signup: "/auth/register",
 
   logout: "/auth/logout",
 
+  logoutAll: "/auth/logout-all",
+
   refresh: "/auth/refresh",
 
-  profile: "/auth/profile",
-
-  updateProfile: "/auth/profile",
-
-  changePassword: "/auth/change-password",
+  profile: "/auth/me",
 } as const;

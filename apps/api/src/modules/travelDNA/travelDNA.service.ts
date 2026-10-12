@@ -8,18 +8,11 @@ import { TravelDNARepository } from './travelDNA.repository';
 export class TravelDNAService {
   constructor(private readonly travelDNARepository: TravelDNARepository) {}
 
-  async create(dto: TravelDNADto) {
+  async create(userId: string, dto: Omit<TravelDNADto, 'userId'>) {
     return this.travelDNARepository.create({
       ...dto,
-      userId: toObjectId(dto.userId),
+      userId: toObjectId(userId),
     });
-  }
-
-  async findById(id: string) {
-    return ensureFound(
-      await this.travelDNARepository.findById(id),
-      'Travel DNA',
-    );
   }
 
   async findByUserId(userId: string) {
@@ -29,7 +22,10 @@ export class TravelDNAService {
     );
   }
 
-  async updateByUserId(userId: string, dto: Partial<TravelDNADto>) {
+  async updateByUserId(
+    userId: string,
+    dto: Partial<Omit<TravelDNADto, 'userId'>>,
+  ) {
     const travelDNA = ensureFound(
       await this.travelDNARepository.findByUserId(userId),
       'Travel DNA',
@@ -37,13 +33,17 @@ export class TravelDNAService {
 
     return this.travelDNARepository.updateById(travelDNA._id.toString(), {
       ...dto,
-      ...(dto.userId && { userId: toObjectId(dto.userId) }),
     });
   }
 
-  async delete(id: string) {
+  async deleteByUserId(userId: string) {
+    const travelDNA = ensureFound(
+      await this.travelDNARepository.findByUserId(userId),
+      'Travel DNA',
+    );
+
     return ensureFound(
-      await this.travelDNARepository.softDeleteById(id),
+      await this.travelDNARepository.softDeleteById(travelDNA._id.toString()),
       'Travel DNA',
     );
   }

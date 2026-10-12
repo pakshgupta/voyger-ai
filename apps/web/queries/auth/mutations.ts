@@ -1,7 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { User } from "@/types";
-
 import { LoginDto, SignupDto, authService } from "@/services/auth";
 
 import { invalidate } from "../common/invalidate";
@@ -34,18 +32,6 @@ export function useLogout() {
 
     onSuccess() {
       invalidate(queryClient, authKeys.all);
-    },
-  });
-}
-
-export function useUpdateProfile() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (body: Partial<User>) => authService.updateProfile(body),
-
-    onSuccess() {
-      invalidate(queryClient, authKeys.profile());
     },
   });
 }

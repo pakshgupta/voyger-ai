@@ -1,6 +1,6 @@
-import { Types } from "mongoose";
-import { BaseEntity } from "../../common/database";
-import { DeviceType, SessionStatus } from "./session.enums";
+import { Types } from 'mongoose';
+import { BaseEntity } from '../../common/database';
+import { DeviceType, SessionStatus } from './session.enums';
 
 export interface Session extends BaseEntity {
   userId: Types.ObjectId;
