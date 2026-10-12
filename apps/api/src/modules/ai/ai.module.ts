@@ -6,6 +6,8 @@ import { BudgetModule } from '../budget/budget.module';
 import { MemoryModule } from '../memory/memory.module';
 import { TripModule } from '../trip/trip.module';
 import { WeatherModule } from '../weather/weather.module';
+import { LangChainChatModelFactory } from './langchain/chat-model/langchain-chat-model.factory';
+import { LangChainToolAdapter } from './langchain/tools/langchain-tool.adapter';
 import { CompanionAgent } from './agents/companion/companion.agent';
 import { CompanionService } from './agents/companion/companion.service';
 import { PlannerAgent } from './agents/planner/planner.agent';
@@ -128,6 +130,8 @@ import { WeatherTool } from './tools/weather.tool';
     GooglePlacesProvider,
     FoursquareProvider,
     AIModelRouter,
+    LangChainChatModelFactory,
+    LangChainToolAdapter,
     {
       provide: GOOGLE_PLACES_PROVIDER,
       useExisting: GooglePlacesProvider,
