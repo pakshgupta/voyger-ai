@@ -61,7 +61,8 @@ export class PromptBuilder {
     if (
       agent === AgentType.COMPANION ||
       agent === AgentType.REFLECTION ||
-      agent === AgentType.RECOMMENDATION
+      agent === AgentType.RECOMMENDATION ||
+      agent === AgentType.TRAVEL_DNA
     ) {
       const episodic = await this.memoryService.getEpisodicMemory(userId);
 

@@ -6,7 +6,7 @@ interface Props {
 
 export function ThinkingIndicator({ message }: Props) {
   return (
-    <div className="flex items-center gap-4 rounded-2xl bg-[#F8F5EF] p-5">
+    <div className="flex items-center gap-4 rounded-2xl bg-paper p-5">
       <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
         <Loader2 className="h-5 w-5 animate-spin text-primary" />
       </div>

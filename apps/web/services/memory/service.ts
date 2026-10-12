@@ -1,42 +1,19 @@
-import {
-  InfiniteMemoryResponse,
-  MemoryResponse,
-} from "@/features/memories/types";
-import { request } from "@/services/api";
+import type { CreateMemoryBody, Memory } from "@/features/memories/types";
+
+import { request } from "../api";
+
 import { memoryEndpoints } from "./endpoints";
 
-interface InfiniteParams {
-  cursor?: string | null;
-
-  search?: string;
-
-  filter?: string | null;
-}
-
 export const memoryService = {
-  overview() {
-    return request.get<MemoryResponse>(memoryEndpoints.overview);
+  list() {
+    return request.get<Memory[]>(memoryEndpoints.root);
   },
 
-  infinite(params: InfiniteParams) {
-    const searchParams = new URLSearchParams();
+  create(body: CreateMemoryBody) {
+    return request.post<Memory, CreateMemoryBody>(memoryEndpoints.root, body);
+  },
 
-    searchParams.set("limit", "10");
-
-    if (params.cursor) {
-      searchParams.set("cursor", params.cursor);
-    }
-
-    if (params.search) {
-      searchParams.set("search", params.search);
-    }
-
-    if (params.filter) {
-      searchParams.set("filter", params.filter);
-    }
-
-    return request.get<InfiniteMemoryResponse>(
-      `${memoryEndpoints.overview}?${searchParams.toString()}`,
-    );
+  remove(id: string) {
+    return request.delete<unknown>(memoryEndpoints.details(id));
   },
 };

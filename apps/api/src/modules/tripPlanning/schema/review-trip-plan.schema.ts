@@ -7,8 +7,10 @@ const OBJECT_ID = /^[a-f\d]{24}$/i;
 
 export const ReviewTripPlanSchema = z
   .object({
-    primaryPlaceId: z.string().regex(OBJECT_ID, 'Invalid place id'),
-    googlePlaceId: z.string().trim().min(1),
+    // Optional: there is no Place lookup yet, so the planner works from the
+    // destination text alone. See TripPlanFactory for the fallbacks.
+    primaryPlaceId: z.string().regex(OBJECT_ID, 'Invalid place id').optional(),
+    googlePlaceId: z.string().trim().min(1).optional(),
     startDate: z.coerce.date(),
     endDate: z.coerce.date(),
     travelers: z.number().int().positive().default(1),

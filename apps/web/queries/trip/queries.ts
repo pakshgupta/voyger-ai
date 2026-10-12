@@ -5,36 +5,17 @@ import { tripService } from "@/services/trip";
 import { UUID } from "@/types";
 import { tripKeys } from "./keys";
 
-export function useTrips() {
+export function useItinerary(id: UUID | null) {
   return useQuery({
-    queryKey: tripKeys.lists(),
+    queryKey: tripKeys.itinerary(id ?? ""),
 
-    queryFn: tripService.getAll,
-  });
-}
-
-export function useTrip(id: UUID) {
-  return useQuery({
-    queryKey: tripKeys.detail(id),
-
-    queryFn: () => tripService.getById(id),
+    queryFn: () => tripService.itinerary(id as UUID),
 
     enabled: !!id,
-  });
-}
 
-export function useCurrentTrip() {
-  return useQuery({
-    queryKey: tripKeys.current(),
-
-    queryFn: tripService.getCurrentTrip,
-  });
-}
-
-export function useTodayTrip() {
-  return useQuery({
-    queryKey: tripKeys.today(),
-
-    queryFn: tripService.getTodayTrip,
+    // A missing or foreign trip is a definite answer; don't retry it.
+    retry: (count, error) =>
+      (error as { response?: { status?: number } }).response?.status !== 404 &&
+      count < 1,
   });
 }

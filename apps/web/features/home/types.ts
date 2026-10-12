@@ -1,160 +1,42 @@
-export type JourneyStatus = "planning" | "upcoming" | "traveling" | "completed";
+/** Shapes returned by the API (`GET /trips`, `GET /memories`), JSON-serialised. */
 
-export interface UserGreeting {
-  firstName: string;
-  greeting: string;
-  avatar?: string;
-}
+export type TripStatus =
+  | "draft"
+  | "confirmed"
+  | "upcoming"
+  | "ongoing"
+  | "completed"
+  | "cancelled"
+  | "archived";
 
-export interface Destination {
-  city: string;
-  country: string;
-  countryCode: string;
-  coordinates: {
-    latitude: number;
-    longitude: number;
-  };
-}
-
-export interface WeatherSnapshot {
-  temperature: number;
-  condition: string;
-  icon: string;
-}
-
-export interface BudgetSummary {
-  currency: string;
-  total: number;
-  planned: number;
-  spent: number;
-}
-
-export interface JourneyPlanning {
-  completion: number;
-
-  completedAgents: string[];
-
-  pendingAgents: string[];
-}
-
-export interface Journey {
-  id: string;
-
+export interface TripSummary {
+  _id: string;
   title: string;
-
-  coverImage: string;
-
-  status: JourneyStatus;
-
-  destination: Destination;
-
+  description: string | null;
   startDate: string;
-
   endDate: string;
-
-  duration: number;
-
-  travelers: number;
-
-  travelStyle: string[];
-
-  countdownDays: number;
-
-  weather: WeatherSnapshot;
-
-  planning: JourneyPlanning;
-
-  budget: BudgetSummary;
-
-  itinerary: {
-    totalDays: number;
-    destinations: number;
-    bookingsCompleted: number;
-  };
+  status: TripStatus;
+  totalDays: number;
+  totalTravelers: number;
+  totalStays: number;
+  totalActivities: number;
 }
 
-export interface AIInsight {
-  summary: string;
+export type MemoryType = "semantic" | "episodic" | "procedural" | "emotional";
 
-  recommendationCount: number;
-
-  alertCount: number;
-
-  confidence: number;
+export interface MemorySummary {
+  _id: string;
+  tripId: string | null;
+  type: MemoryType;
+  observation: string;
+  tags: string[];
+  createdAt: string;
 }
 
-export interface TravelStat {
-  id: string;
-
-  label: string;
-
-  value: string;
-
-  icon: string;
-
-  helper: string;
-}
-
-export interface QuickAction {
-  id: string;
-
-  title: string;
-
-  description: string;
-
-  href: string;
-
-  icon: string;
-}
-
-export interface InspirationDestination {
-  id: string;
-
-  city: string;
-
-  country: string;
-
-  image: string;
-
-  match: number;
-
-  reason: string;
-
-  bestSeason: string;
-
-  estimatedBudget: string;
-}
-
-export interface Memory {
-  id: string;
-
-  tripTitle: string;
-
-  location: string;
-
-  image: string;
-
-  date: string;
-
-  highlight: string;
-
-  likes: number;
-
-  aiReflection: string;
-}
-
-export interface DashboardData {
-  user: UserGreeting;
-
-  currentJourney: Journey;
-
-  aiInsight: AIInsight;
-
-  stats: TravelStat[];
-
-  quickActions: QuickAction[];
-
-  inspirations: InspirationDestination[];
-
-  recentMemories: Memory[];
-}
+/** What the trip card and badges show; derived from status plus dates. */
+export type TripDisplayStatus =
+  | "planning"
+  | "upcoming"
+  | "traveling"
+  | "completed"
+  | "cancelled";

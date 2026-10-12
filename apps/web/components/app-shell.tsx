@@ -1,117 +1,229 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
+import { isAxiosError } from "axios";
 import {
-  Bell,
   BookHeart,
   Compass,
+  Dna,
   Home,
+  LogOut,
+  MessageCircle,
   Map,
-  Plane,
-  Search,
   Sparkles,
   User,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { DropdownMenu } from "radix-ui";
+import { useEffect, type ReactNode } from "react";
 
-const nav = [
-  { to: "/home", label: "Home", icon: Home },
-  { to: "/plan", label: "Plan", icon: Sparkles },
-  { to: "/trip", label: "Today", icon: Map },
-  { to: "/memories", label: "Memories", icon: BookHeart },
-  { to: "/discover", label: "Discover", icon: Compass },
-];
+import { Logo } from "@/components/brand/Logo";
+import { cn } from "@/lib/utils";
+import { useLogout, useProfile } from "@/queries/auth";
+
+const HOME = { to: "/home", label: "Home", icon: Home };
+const PLAN = { to: "/plan", label: "Plan", icon: Sparkles };
+const TODAY = { to: "/trip", label: "Today", icon: Map };
+const MEMORIES = { to: "/memories", label: "Memories", icon: BookHeart };
+const DISCOVER = { to: "/discover", label: "Discover", icon: Compass };
+const COMPANION = { to: "/companion", label: "Companion", icon: MessageCircle };
+
+/** Everything, in the top bar from tablet width up. */
+const desktopNav = [HOME, PLAN, TODAY, MEMORIES, DISCOVER, COMPANION];
+
+/** Five thumb-reach items on phones; the rest live in the account menu. */
+const mobileNav = [HOME, PLAN, { ...COMPANION, label: "Ask" }, TODAY, MEMORIES];
+
+const MENU_ITEM =
+  "flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground outline-none data-[highlighted]:bg-paper-deep";
+
+function isActive(pathname: string, to: string) {
+  return pathname === to || (to !== "/home" && pathname.startsWith(to));
+}
+
+function AccountMenu({
+  email,
+  onSignOut,
+}: {
+  email?: string;
+  onSignOut: () => void;
+}) {
+  const initial = email?.[0]?.toUpperCase() ?? "V";
+
+  return (
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger asChild>
+        <button
+          aria-label="Account menu"
+          className="grid size-10 place-items-center rounded-full bg-ocean-700 font-display text-base font-semibold text-white outline-none transition-colors hover:bg-ocean-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          {initial}
+        </button>
+      </DropdownMenu.Trigger>
+
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content
+          align="end"
+          sideOffset={8}
+          className="z-50 min-w-60 rounded-2xl border border-line bg-popover p-1.5 shadow-lift"
+        >
+          {email && (
+            <>
+              <div className="px-3 py-2">
+                <p className="caption">Signed in as</p>
+                <p className="truncate text-sm font-semibold">{email}</p>
+              </div>
+              <DropdownMenu.Separator className="my-1 h-px bg-line" />
+            </>
+          )}
+
+          <DropdownMenu.Item asChild>
+            <Link href="/discover" className={cn(MENU_ITEM, "md:hidden")}>
+              <Compass className="size-4 text-ink-soft" aria-hidden />
+              Discover
+            </Link>
+          </DropdownMenu.Item>
+
+          <DropdownMenu.Item asChild>
+            <Link href="/travel-dna" className={MENU_ITEM}>
+              <Dna className="size-4 text-ink-soft" aria-hidden />
+              Travel DNA
+            </Link>
+          </DropdownMenu.Item>
+
+          <DropdownMenu.Item asChild>
+            <Link href="/profile" className={MENU_ITEM}>
+              <User className="size-4 text-ink-soft" aria-hidden />
+              Profile
+            </Link>
+          </DropdownMenu.Item>
+
+          <DropdownMenu.Item onSelect={onSignOut} className={MENU_ITEM}>
+            <LogOut className="size-4 text-ink-soft" aria-hidden />
+            Sign out
+          </DropdownMenu.Item>
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
+  );
+}
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+
+  const profile = useProfile();
+  const logout = useLogout();
+
+  // A 401 means there is no (refreshable) session: go sign in. Other errors,
+  // like the API being down, must not bounce people out of the app.
+  const unauthenticated =
+    isAxiosError(profile.error) && profile.error.response?.status === 401;
+
+  useEffect(() => {
+    if (unauthenticated) router.replace("/login");
+  }, [unauthenticated, router]);
+
+  useEffect(() => {
+    const onExpired = () => router.replace("/login");
+
+    window.addEventListener("voyager:session-expired", onExpired);
+
+    return () =>
+      window.removeEventListener("voyager:session-expired", onExpired);
+  }, [router]);
+
+  const signOut = () =>
+    logout.mutate(undefined, {
+      onSettled: () => {
+        queryClient.clear();
+        router.replace("/login");
+      },
+    });
 
   return (
-    <div className="min-h-screen paper-grain">
-      {/* Desktop top nav */}
+    <div className="paper-grain min-h-dvh">
+      <a
+        href="#main"
+        className="sr-only z-50 rounded-lg bg-card px-4 py-2 font-semibold text-ocean-700 shadow-lift focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+      >
+        Skip to content
+      </a>
+
+      {/* Phone top bar: brand and account (the bottom bar has the navigation). */}
+      <header className="sticky top-0 z-40 md:hidden">
+        <div className="glass flex h-14 items-center justify-between border-b border-line px-4">
+          <Logo href="/home" />
+          <AccountMenu email={profile.data?.email} onSignOut={signOut} />
+        </div>
+      </header>
+
+      {/* Top nav from tablet width up */}
       <header className="sticky top-0 z-40 hidden md:block">
-        <div className="glass border-b border-border/40">
-          <div className="mx-auto flex h-16 max-w-7xl items-center gap-8 px-6">
-            <Link href="/home" className="flex items-center gap-2">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-ocean text-primary-foreground shadow-soft">
-                <Plane className="h-4 w-4 -rotate-45" />
-              </span>
-              <span className="font-display text-lg font-bold tracking-tight">
-                Voyager<span className="text-primary">.</span>
-              </span>
-            </Link>
-            <nav className="flex items-center gap-1">
-              {nav.map((n) => {
-                const active =
-                  pathname === n.to ||
-                  (n.to !== "/home" && pathname.startsWith(n.to));
+        <div className="glass border-b border-line">
+          <div className="mx-auto flex h-16 max-w-6xl items-center gap-8 px-6 lg:px-10">
+            <Logo href="/home" />
+
+            <nav aria-label="Main" className="flex items-center gap-1">
+              {desktopNav.map((n) => {
+                const active = isActive(pathname, n.to);
+
                 return (
                   <Link
                     key={n.to}
                     href={n.to}
-                    className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors",
                       active
-                        ? "bg-primary/10 text-primary"
-                        : "text-ink-soft hover:bg-paper-deep hover:text-foreground"
-                    }`}
+                        ? "bg-ocean-50 text-ocean-800"
+                        : "text-ink-soft hover:bg-paper-deep hover:text-foreground",
+                    )}
                   >
                     {n.label}
                   </Link>
                 );
               })}
             </nav>
-            <div className="ml-auto flex items-center gap-2">
-              <button className="grid h-10 w-10 place-items-center rounded-full text-ink-soft hover:bg-paper-deep">
-                <Search className="h-4 w-4" />
-              </button>
-              <button className="relative grid h-10 w-10 place-items-center rounded-full text-ink-soft hover:bg-paper-deep">
-                <Bell className="h-4 w-4" />
-                <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-sunset" />
-              </button>
-              <Link
-                href="/profile"
-                className="flex h-10 items-center gap-2 rounded-full bg-paper-deep pl-1 pr-3 hover:bg-paper-deep/70"
-              >
-                <span className="grid h-8 w-8 place-items-center rounded-full bg-gradient-sunset font-display text-sm font-bold text-white">
-                  M
-                </span>
-                <span className="text-sm font-medium">Maya</span>
-              </Link>
+
+            <div className="ml-auto">
+              <AccountMenu email={profile.data?.email} onSignOut={signOut} />
             </div>
           </div>
         </div>
       </header>
 
-      <main className="pb-24 md:pb-12">{children}</main>
+      <main id="main" className="pb-28 md:pb-12">
+        {children}
+      </main>
 
-      {/* Mobile bottom nav */}
-      <nav className="fixed inset-x-3 bottom-3 z-40 md:hidden">
-        <div className="glass flex items-center justify-around rounded-full px-2 py-2 shadow-lift">
-          {nav.map((n) => {
+      {/* Phone bottom nav */}
+      <nav
+        aria-label="Main"
+        className="fixed inset-x-3 bottom-3 z-40 md:hidden"
+      >
+        <div className="glass flex items-center justify-around rounded-2xl border border-line px-1.5 py-1.5 shadow-lift">
+          {mobileNav.map((n) => {
             const Icon = n.icon;
-            const active =
-              pathname === n.to ||
-              (n.to !== "/home" && pathname.startsWith(n.to));
+            const active = isActive(pathname, n.to);
+
             return (
               <Link
                 key={n.to}
                 href={n.to}
-                className={`flex flex-col items-center gap-0.5 rounded-full px-3 py-1.5 text-[10px] font-medium ${
-                  active ? "text-primary" : "text-ink-soft"
-                }`}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "flex min-w-14 flex-col items-center gap-0.5 rounded-xl px-2 py-1.5 text-[0.6875rem] font-semibold transition-colors",
+                  active ? "bg-ocean-50 text-ocean-800" : "text-ink-soft",
+                )}
               >
-                <Icon className="h-5 w-5" />
+                <Icon className="size-5" aria-hidden />
                 {n.label}
               </Link>
             );
           })}
-          <Link
-            href="/profile"
-            className="flex flex-col items-center gap-0.5 rounded-full px-3 py-1.5 text-[10px] font-medium text-ink-soft"
-          >
-            <User className="h-5 w-5" />
-            You
-          </Link>
         </div>
       </nav>
     </div>

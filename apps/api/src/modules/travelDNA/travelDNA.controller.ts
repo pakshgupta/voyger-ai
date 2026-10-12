@@ -5,6 +5,7 @@ import {
   Get,
   Patch,
   Post,
+  Put,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
@@ -12,7 +13,13 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt.auth.guard';
 import type { AuthUser } from '../auth/interfaces/auth-user.interface';
-import { TravelDNASchema, type TravelDNADto } from './dto/travelDNA.dto';
+import { ZodValidationPipe } from 'src/common/pipes/zod-validation.pipe';
+import {
+  TravelDNASchema,
+  UpsertTravelDNASchema,
+  type TravelDNADto,
+  type UpsertTravelDNADto,
+} from './dto/travelDNA.dto';
 import { TravelDNAService } from './travelDNA.service';
 
 @ApiTags('Travel DNA')
@@ -34,6 +41,15 @@ export class TravelDNAController {
   @Get('me')
   findMine(@CurrentUser() user: AuthUser) {
     return this.travelDNAService.findByUserId(user.id);
+  }
+
+  @Put('me')
+  upsert(
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodValidationPipe(UpsertTravelDNASchema))
+    body: UpsertTravelDNADto,
+  ) {
+    return this.travelDNAService.upsert(user.id, body);
   }
 
   @Patch('me')

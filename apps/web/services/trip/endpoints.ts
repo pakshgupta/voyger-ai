@@ -5,11 +5,5 @@ export const tripEndpoints = {
 
   details: (id: UUID) => `/trips/${id}`,
 
-  today: "/trips/today",
-
-  current: "/trips/current",
-
-  start: (id: UUID) => `/trips/${id}/start`,
-
-  finish: (id: UUID) => `/trips/${id}/finish`,
+  itinerary: (id: UUID) => `/trips/${id}/itinerary`,
 } as const;

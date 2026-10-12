@@ -6,11 +6,11 @@ import Image from "next/image";
 
 const badges = [
   { name: "First flight", year: "2019", color: "bg-primary/10 text-primary" },
-  { name: "Sunset chaser", year: "x47", color: "bg-sunset/15 text-sunset" },
+  { name: "Sunset chaser", year: "x47", color: "bg-sunset/15 text-sunset-700" },
   { name: "Slow traveler", year: "Lvl 4", color: "bg-nature/10 text-nature" },
   { name: "Coastal soul", year: "★", color: "bg-gold/30 text-gold-foreground" },
   { name: "Aurora witness", year: "2025", color: "bg-primary/10 text-primary" },
-  { name: "100 cafés", year: "127", color: "bg-sunset/15 text-sunset" },
+  { name: "100 cafés", year: "127", color: "bg-sunset/15 text-sunset-700" },
 ];
 
 export default function Profile() {
@@ -118,7 +118,7 @@ export default function Profile() {
                     className="flex items-center justify-between rounded-2xl bg-paper-deep px-4 py-3"
                   >
                     <span>{p}</span>
-                    <Heart className="h-4 w-4 text-sunset" />
+                    <Heart className="h-4 w-4 text-sunset-700" />
                   </li>
                 ))}
               </ul>

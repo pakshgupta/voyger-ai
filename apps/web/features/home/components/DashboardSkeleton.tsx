@@ -1,45 +1,35 @@
 import { Skeleton } from "@/components/core/Skeleton";
 
+/** Mirrors the loaded layout so nothing jumps when data arrives. */
 export function DashboardSkeleton() {
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-10 px-6 py-8 lg:px-10">
-      {/* Hero */}
-      <div className="grid gap-8 lg:grid-cols-[1.35fr_420px]">
-        <Skeleton className="h-[520px] rounded-[32px]" />
+    <div aria-busy className="space-y-12">
+      <span className="sr-only" role="status">
+        Loading your dashboard
+      </span>
 
-        <Skeleton className="h-[520px] rounded-[32px]" />
+      <div className="space-y-3">
+        <Skeleton className="h-3 w-40" />
+        <Skeleton className="h-12 w-72 max-w-full" />
+        <Skeleton className="h-5 w-96 max-w-full" />
       </div>
 
-      {/* AI Insight */}
-      <Skeleton className="h-44 rounded-[32px]" />
+      <Skeleton className="h-80 rounded-3xl lg:h-72" />
 
-      {/* Stats */}
-      <div className="grid gap-5 md:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, index) => (
-          <Skeleton key={index} className="h-36 rounded-3xl" />
+      <div className="grid grid-cols-3 gap-3 sm:gap-4">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <Skeleton key={i} className="h-32 rounded-2xl" />
         ))}
       </div>
 
-      {/* Quick Actions */}
-      <div className="grid gap-6 md:grid-cols-3">
-        {Array.from({ length: 3 }).map((_, index) => (
-          <Skeleton key={index} className="h-44 rounded-3xl" />
-        ))}
+      <div className="space-y-6">
+        <Skeleton className="h-8 w-48" />
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Skeleton key={i} className="h-52 rounded-2xl" />
+          ))}
+        </div>
       </div>
-
-      {/* Recommendations */}
-      <div className="grid gap-6 lg:grid-cols-3">
-        {Array.from({ length: 3 }).map((_, index) => (
-          <Skeleton key={index} className="h-[420px] rounded-[32px]" />
-        ))}
-      </div>
-
-      {/* Memories */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        {Array.from({ length: 2 }).map((_, index) => (
-          <Skeleton key={index} className="h-[380px] rounded-[32px]" />
-        ))}
-      </div>
-    </main>
+    </div>
   );
 }

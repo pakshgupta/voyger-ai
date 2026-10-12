@@ -18,6 +18,15 @@ export interface SignupDto {
   confirmPassword: string;
 }
 
+/** What `/auth/me` returns: the session identity, not the full profile. */
+export interface SessionUser {
+  id: string;
+
+  email: string;
+
+  role: string;
+}
+
 /** Tokens live in HTTP-only cookies; the body only carries the user. */
 export interface AuthResponse {
   user: User;
@@ -41,6 +50,6 @@ export const authService = {
   },
 
   profile() {
-    return request.get<User>(authEndpoints.profile);
+    return request.get<SessionUser>(authEndpoints.profile);
   },
 };

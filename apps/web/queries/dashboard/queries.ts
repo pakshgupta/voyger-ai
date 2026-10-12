@@ -1,12 +1,21 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { dashboardService } from "@/services/dashboard/service";
+
 import { dashboardKeys } from "./keys";
 
-export function useDashboard() {
+export function useDashboardTrips() {
   return useQuery({
-    queryKey: dashboardKeys.home(),
+    queryKey: dashboardKeys.trips(),
 
-    queryFn: dashboardService.getDashboard,
+    queryFn: dashboardService.trips,
+  });
+}
+
+export function useDashboardMemories() {
+  return useQuery({
+    queryKey: dashboardKeys.memories(),
+
+    queryFn: dashboardService.memories,
   });
 }

@@ -1,3 +1,5 @@
 export const dashboardEndpoints = {
-  home: "/dashboard",
+  trips: "/trips",
+
+  memories: "/memories",
 } as const;

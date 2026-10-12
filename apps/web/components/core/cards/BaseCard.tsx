@@ -20,13 +20,13 @@ const padding = {
 };
 
 const variants = {
-  default: "bg-white border border-black/5 shadow-sm",
+  default: "bg-card border border-line shadow-card",
 
-  paper: "bg-paper border border-black/5 shadow-sm",
+  paper: "bg-paper-deep/70 border border-line",
 
-  glass: "bg-white/20 backdrop-blur-xl border border-white/20",
+  glass: "bg-white/20 backdrop-blur-xl border border-white/30",
 
-  outline: "border bg-transparent",
+  outline: "border border-line-strong bg-transparent",
 };
 
 export function BaseCard({
@@ -41,14 +41,14 @@ export function BaseCard({
   return (
     <div
       className={cn(
-        "rounded-[28px]",
-        "transition-all duration-300",
+        "rounded-2xl",
+        "transition-[transform,box-shadow] duration-300 ease-out-soft",
 
         padding[size],
 
         variants[variant],
 
-        hover && "hover:-translate-y-1 hover:shadow-xl",
+        hover && "hover:-translate-y-0.5 hover:shadow-lift motion-reduce:hover:translate-y-0",
 
         interactive && "cursor-pointer active:scale-[0.98]",
 

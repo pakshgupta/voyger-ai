@@ -1,12 +1,12 @@
-import MemoryPage from "@/features/memories";
+import MemoriesPage from "@/features/memories/memories-page";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Memories — Voyager AI",
+  title: "Memories",
   description:
-    "A timeline of your favorite moments, journal entries, and the places that changed you.",
+    "The moments, feelings and habits you want to remember, and reflections on your trips.",
 };
 
 export default function Page() {
-  return <MemoryPage />;
+  return <MemoriesPage />;
 }

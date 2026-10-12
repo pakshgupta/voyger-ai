@@ -6,7 +6,7 @@ import {
   ReviewTripPlanSchema,
   type ReviewTripPlanInput,
 } from './schema/review-trip-plan.schema';
-import { TripPlanFactory } from './tripPlan.factory';
+import { TripPlanFactory, UNRESOLVED_PLACE_ID } from './tripPlan.factory';
 
 function makeInput(
   overrides: Record<string, unknown> = {},
@@ -97,6 +97,22 @@ describe('TripPlanFactory', () => {
     expect(wander.startTime?.toISOString()).toBe('2027-03-10T11:00:00.000Z');
     expect(wander.type).toBe(ActivityType.CUSTOM);
     expect(activities.every((a) => a.endTime! > a.startTime!)).toBe(true);
+  });
+
+  it('works without place ids, using stand-ins', () => {
+    const input = makeInput({
+      primaryPlaceId: undefined,
+      googlePlaceId: undefined,
+    });
+    const { trip, stays, activities } = factory.build(userId, input);
+
+    expect(Types.ObjectId.isValid(trip.primaryPlaceId as Types.ObjectId)).toBe(
+      true,
+    );
+    expect(stays[0].googlePlaceId).toBe(UNRESOLVED_PLACE_ID);
+    expect(
+      activities.every((a) => a.googlePlaceId === UNRESOLVED_PLACE_ID),
+    ).toBe(true);
   });
 
   it('marks the trip confirmed when requested', () => {

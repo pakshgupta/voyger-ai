@@ -1,149 +1,34 @@
-import { StaticImageData } from "next/image";
+export type TravelDNACategory =
+  | "adventure"
+  | "luxury"
+  | "nature"
+  | "photography"
+  | "food"
+  | "history"
+  | "culture"
+  | "nightlife"
+  | "shopping"
+  | "wellness"
+  | "family"
+  | "budget";
 
-export interface DNAHero {
-  title: string;
-
-  subtitle: string;
-
-  image: StaticImageData;
-}
-
-export interface DNATrait {
-  id: string;
-
-  title: string;
-
-  percentage: number;
-
-  description: string;
-
-  color: string;
-}
-
-export interface TravelStyle {
-  title: string;
-
+export interface TravelDNATrait {
+  category: TravelDNACategory;
+  /** 0-100 */
   score: number;
 }
 
-export interface DestinationPreference {
-  id: string;
-
-  title: string;
-
-  image: StaticImageData;
-
-  description: string;
+export interface TravelDNA {
+  traits: TravelDNATrait[];
+  version: number;
+  lastCalculatedAt: string;
 }
 
-export interface FoodPreference {
-  cuisine: string;
-
-  percentage: number;
+/** A proposed trait carries the reason Voyager gave for the score. */
+export interface ProposedTrait extends TravelDNATrait {
+  evidence: string;
 }
 
-export interface BudgetInsight {
-  averageBudget: string;
-
-  luxury: number;
-
-  comfort: number;
-
-  backpacking: number;
-}
-
-export interface AIInsight {
-  id: string;
-
-  title: string;
-
-  description: string;
-}
-
-export interface FuturePrediction {
-  id: string;
-
-  title: string;
-
-  description: string;
-}
-
-export interface TasteProfileData {
-  cuisine: string;
-
-  percentage: number;
-
-  color: string;
-}
-
-export interface TravelRhythmData {
-  averageBudget: string;
-
-  luxury: number;
-
-  comfort: number;
-
-  backpacking: number;
-}
-
-export interface VoyagerObservation {
-  id: string;
-
-  title: string;
-
-  description: string;
-}
-
-export interface NextChapter {
-  id: string;
-
-  destination: string;
-
-  image: StaticImageData;
-
-  reason: string;
-}
-
-export interface DNAEvolutionStep {
-  id: string;
-
-  year: string;
-
-  title: string;
-
-  subtitle: string;
-
-  description: string;
-
-  dominantTrait: string;
-
-  percentage: number;
-}
-
-export interface TravelDNAResponse {
-  hero: DNAHero;
-
-  traits: DNATrait[];
-
-  style: TravelStyle[];
-
-  destinations: DestinationPreference[];
-
-  food: FoodPreference[];
-
-  budget: BudgetInsight;
-
-  insights: AIInsight[];
-
-  predictions: FuturePrediction[];
-
-  taste: TasteProfileData[];
-
-  rhythm: TravelRhythmData;
-
-  observations: VoyagerObservation[];
-
-  nextChapters: NextChapter[];
-
-  evolution: DNAEvolutionStep[];
+export interface TravelDNAProposal {
+  traits: ProposedTrait[];
 }

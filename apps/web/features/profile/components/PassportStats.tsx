@@ -25,7 +25,7 @@ export function PassportStats({ stats }: PassportStatsProps) {
               key={item.label}
               className="rounded-[36px] bg-white p-8 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
             >
-              <Icon className="h-8 w-8 text-[#D97A54]" />
+              <Icon className="h-8 w-8 text-sunset-700" />
 
               <div className="mt-8 text-5xl font-black">{item.value}</div>
 

@@ -16,7 +16,7 @@ export function AIReflection({
   return (
     <BaseCard
       variant="paper"
-      className={cn("bg-[#F8F5EF]", className)}
+      className={cn("bg-paper", className)}
       {...props}
     >
       <div className="flex items-center gap-2 text-primary">

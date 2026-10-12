@@ -1,13 +1,18 @@
-import { dashboardMock } from "@/mock/dashboard/dashboard-mock";
+import type { MemorySummary, TripSummary } from "@/features/home/types";
+import { request } from "@/services/api";
 
-// export const dashboardService = {
-//   getDashboard() {
-//     return request.get<DashboardResponse>(dashboardEndpoints.home);
-//   },
-// };
+import { dashboardEndpoints } from "./endpoints";
 
+/**
+ * The dashboard is composed from the trips and memories endpoints; there is
+ * no aggregate `/dashboard` route, so each section loads (and fails) on its own.
+ */
 export const dashboardService = {
-  async getDashboard() {
-    return Promise.resolve(dashboardMock);
+  trips() {
+    return request.get<TripSummary[]>(dashboardEndpoints.trips);
+  },
+
+  memories() {
+    return request.get<MemorySummary[]>(dashboardEndpoints.memories);
   },
 };

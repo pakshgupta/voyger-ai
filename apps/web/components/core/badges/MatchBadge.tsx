@@ -5,21 +5,21 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 const matchBadgeVariants = cva(
-  "inline-flex items-center rounded-full border font-medium transition-colors",
+  "inline-flex items-center rounded-full font-semibold transition-colors",
   {
     variants: {
       size: {
         sm: "gap-1 px-2.5 py-1 text-xs",
-        md: "gap-2 px-3 py-1.5 text-sm",
+        md: "gap-1.5 px-3 py-1.5 text-sm",
         lg: "gap-2 px-4 py-2 text-base",
       },
 
       tone: {
-        default: "border-amber-200 bg-amber-50 text-amber-700",
+        default: "bg-ocean-50 text-ocean-800",
 
-        success: "border-green-200 bg-green-50 text-green-700",
+        success: "bg-moss-50 text-moss-700",
 
-        premium: "border-[#FBBF24]/30 bg-[#FBBF24]/15 text-[#B45309]",
+        premium: "bg-gold-100 text-gold-foreground",
       },
     },
 
@@ -34,28 +34,25 @@ export interface MatchBadgeProps
   extends
     React.HTMLAttributes<HTMLDivElement>,
     VariantProps<typeof matchBadgeVariants> {
+  /** 0-100 */
   score: number;
 }
 
-export const MatchBadge = React.forwardRef<HTMLDivElement, MatchBadgeProps>(
-  ({ score, size, tone, className, ...props }, ref) => {
-    return (
-      <div
-        ref={ref}
-        className={cn(
-          matchBadgeVariants({
-            size,
-            tone,
-          }),
-          className,
-        )}
-        {...props}
-      >
-        <Sparkles className="h-3.5 w-3.5" />
-        {score}% Match
-      </div>
-    );
-  },
-);
-
-MatchBadge.displayName = "MatchBadge";
+/** How well something fits this traveler. */
+export function MatchBadge({
+  score,
+  size,
+  tone,
+  className,
+  ...props
+}: MatchBadgeProps) {
+  return (
+    <div
+      className={cn(matchBadgeVariants({ size, tone }), className)}
+      {...props}
+    >
+      <Sparkles className="size-3.5" aria-hidden />
+      {score}% match
+    </div>
+  );
+}

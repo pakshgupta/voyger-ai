@@ -25,7 +25,7 @@ export function RhythmStep() {
             key={option}
             onClick={() => setRhythm(option)}
             className={`block w-full rounded-[28px] border p-8 text-2xl capitalize ${
-              rhythm === option ? "border-[#D97A54] bg-[#F8F1E8]" : "bg-white"
+              rhythm === option ? "border-sunset-500 bg-paper" : "bg-white"
             }`}
           >
             {option}

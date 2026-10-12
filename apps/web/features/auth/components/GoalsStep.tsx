@@ -18,7 +18,7 @@ export function GoalsStep() {
             key={goal.id}
             onClick={() => toggleGoal(goal.id)}
             className={`rounded-full px-8 py-4 text-lg transition ${
-              goals.includes(goal.id) ? "bg-[#D97A54] text-white" : "bg-white"
+              goals.includes(goal.id) ? "bg-sunset-500 text-white" : "bg-white"
             }`}
           >
             {goal.title}

@@ -13,6 +13,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt.auth.guard';
 import type { AuthUser } from '../auth/interfaces/auth-user.interface';
+import { MemorySource } from '../../models/memory/memory.enums';
 import { MemoryService } from './memory.service';
 import type { CreateMemoryInput } from './schema/create-memory.schema';
 import { CreateMemorySchema } from './schema/create-memory.schema';
@@ -33,7 +34,13 @@ export class MemoryController {
   create(@CurrentUser() user: AuthUser, @Body() body: CreateMemoryInput) {
     const payload = CreateMemorySchema.parse(body);
 
-    return this.memoryService.create(user.id, payload);
+    // Created through the API means created by the traveler; AI-written
+    // memories are saved by the server, never claimed by a client.
+    return this.memoryService.create(user.id, {
+      ...payload,
+      source: MemorySource.USER,
+      confidence: undefined,
+    });
   }
 
   @Get()

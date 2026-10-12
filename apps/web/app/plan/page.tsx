@@ -1,12 +1,18 @@
 import PlannerPage from "@/features/planner/planner-page";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
 export const metadata: Metadata = {
-  title: "Plan a trip — Voyager AI",
+  title: "Plan a trip",
   description:
-    "Have a calm conversation with Voyager. Answer a few simple questions and watch your trip take shape.",
+    "Tell Voyager where and when. Review the day-by-day plan it drafts, and save it only when you're happy.",
 };
 
 export default function Page() {
-  return <PlannerPage />;
+  // The page reads ?destination= on the client, which needs a Suspense boundary.
+  return (
+    <Suspense>
+      <PlannerPage />
+    </Suspense>
+  );
 }

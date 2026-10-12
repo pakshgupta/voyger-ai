@@ -5,7 +5,7 @@ import { Loader2 } from "lucide-react";
 export function DNALoaderStep() {
   return (
     <div className="py-40 text-center">
-      <Loader2 className="mx-auto h-14 w-14 animate-spin text-[#D97A54]" />
+      <Loader2 className="mx-auto h-14 w-14 animate-spin text-sunset-700" />
 
       <h2 className="mt-10 text-5xl font-black">Creating your Travel DNA</h2>
 

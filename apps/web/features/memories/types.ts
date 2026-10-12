@@ -1,181 +1,60 @@
-import { StaticImageData } from "next/image";
+import type { MemorySummary, MemoryType } from "@/features/home/types";
 
-export type MemoryView = "timeline" | "gallery" | "map" | "collections";
+export type { MemoryType };
 
-export type TripMood = "joy" | "comfort" | "wonder" | "adventure" | "peaceful";
-
-export interface MemoryOverviewStats {
-  trips: number;
-
-  memories: number;
-
-  countries: number;
+export interface Memory extends MemorySummary {
+  source: "user" | "ai" | "vision" | "trip" | "reflection";
+  importance: "low" | "medium" | "high" | "very_high";
 }
 
-export interface TripCard {
-  id: string;
-
-  title: string;
-
-  city: string;
-
-  country: string;
-
-  startDate: string;
-
-  endDate: string;
-
-  coverImage: StaticImageData;
-
-  memoryCount: number;
-
-  favorite: boolean;
-
-  summary: string;
-
-  mood: TripMood;
-
-  aiSummary: string;
-
+export interface CreateMemoryBody {
+  type: MemoryType;
+  /** The API forces `user` for anything created here; sent for the schema. */
+  source: "user";
+  observation: string;
   tags: string[];
+  tripId?: string;
 }
 
-export interface MemoryYearGroup {
-  year: number;
+export type ReflectionMood =
+  | "RELAXED"
+  | "ADVENTUROUS"
+  | "CULTURAL"
+  | "ROMANTIC"
+  | "LUXURY"
+  | "FAMILY"
+  | "BUSINESS"
+  | "SPIRITUAL"
+  | "NATURE"
+  | "FOOD"
+  | "UNKNOWN";
 
-  trips: TripCard[];
-}
-
-export interface MemoryResponse {
-  stats: MemoryOverviewStats;
-
-  years: MemoryYearGroup[];
-}
-
-export interface InfiniteMemoryResponse {
-  items: MemoryYearGroup[];
-
-  nextCursor: string | null;
-
-  hasNextPage: boolean;
-}
-
-export interface MemoryBookPlace {
-  id: string;
-
-  name: string;
-
-  category: string;
-
-  image: StaticImageData;
-
-  description: string;
-}
-
-export interface MemoryBookRestaurant {
-  id: string;
-
-  name: string;
-
-  cuisine: string;
-
-  image: StaticImageData;
-
-  rating: number;
-}
-
-export interface MemoryBookJournal {
-  id: string;
-
-  date: string;
-
+/** A reflection draft from Voyager, or the fields of one being saved. */
+export interface ReflectionDraft {
   title: string;
-
-  content: string;
+  summary: string;
+  mood: ReflectionMood;
+  highlights: string[];
+  recommendations: string[];
+  observations: string[];
 }
 
-export interface MemoryBookPerson {
-  id: string;
-
-  name: string;
-
-  avatar: StaticImageData;
-
-  relationship: string;
+export interface Reflection extends ReflectionDraft {
+  _id: string;
+  tripId: string;
+  rating: number | null;
+  generatedBy: "user" | "ai";
+  createdAt: string;
 }
 
-export interface MemoryBookGalleryImage {
-  id: string;
-
-  image: StaticImageData;
-
-  caption: string;
+export interface DraftReflectionBody {
+  tripId: string;
+  notes: string;
+  rating?: number;
 }
 
-export interface MemoryBookTimelineItem {
-  id: string;
-
-  time: string;
-
-  title: string;
-
-  description: string;
-
-  image: StaticImageData;
-}
-
-export interface MemoryBook {
-  id: string;
-
-  title: string;
-
-  city: string;
-
-  country: string;
-
-  coverImage: StaticImageData;
-
-  startDate: string;
-
-  endDate: string;
-
-  mood: string;
-
-  memoryCount: number;
-
-  placeCount: number;
-
-  restaurantCount: number;
-
-  distance: string;
-
-  aiReflection: string;
-
-  timeline: MemoryBookTimelineItem[];
-
-  gallery: MemoryBookGalleryImage[];
-
-  places: MemoryBookPlace[];
-
-  restaurants: MemoryBookRestaurant[];
-
-  journal: MemoryBookJournal[];
-
-  people: MemoryBookPerson[];
-
-  route: MemoryRouteStop[];
-}
-
-export interface MemoryRouteStop {
-  id: string;
-
-  title: string;
-
-  subtitle: string;
-
-  image: StaticImageData;
-
-  latitude: number;
-
-  longitude: number;
+export interface SaveReflectionBody extends ReflectionDraft {
+  tripId: string;
+  rating?: number;
+  generatedBy: "user" | "ai";
 }

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 
 import { MemoryService } from '../../../memory/memory.service';
 import { ReflectionService } from '../../../reflection/reflection.service';
@@ -26,7 +26,14 @@ export class MongoDBMemoryProvider implements MemoryProvider {
   }
 
   async getSemanticMemory(userId: string): Promise<SemanticMemory> {
-    const travelDNA = await this.travelDNAService.findByUserId(userId);
+    // A traveler who has no Travel DNA yet is normal, not an error.
+    const travelDNA = await this.travelDNAService
+      .findByUserId(userId)
+      .catch((error: unknown) => {
+        if (error instanceof NotFoundException) return null;
+
+        throw error;
+      });
 
     return {
       travelDNA,

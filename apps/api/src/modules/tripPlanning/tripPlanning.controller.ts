@@ -1,9 +1,25 @@
-import { Body, Controller, HttpCode, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ZodValidationPipe } from 'src/common/pipes/zod-validation.pipe';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt.auth.guard';
 import type { AuthUser } from '../auth/interfaces/auth-user.interface';
+import { PlannerGraphService } from './graph/plannerGraph.service';
+import {
+  PlanDecisionSchema,
+  PlanRunIdSchema,
+  StartPlanRunSchema,
+  type PlanDecision,
+  type StartPlanRunInput,
+} from './graph/plannerGraph.schema';
 import {
   DraftTripPlanSchema,
   type DraftTripPlanInput,
@@ -19,7 +35,10 @@ import { TripPlanningService } from './tripPlanning.service';
 @UseGuards(JwtAuthGuard)
 @Controller('planner')
 export class TripPlanningController {
-  constructor(private readonly tripPlanningService: TripPlanningService) {}
+  constructor(
+    private readonly tripPlanningService: TripPlanningService,
+    private readonly plannerGraphService: PlannerGraphService,
+  ) {}
 
   @Post('draft')
   @HttpCode(200)
@@ -43,5 +62,38 @@ export class TripPlanningController {
     body: ReviewTripPlanInput,
   ) {
     return this.tripPlanningService.review(user.id, body);
+  }
+
+  @Post('runs')
+  @ApiOperation({
+    summary: 'Start a planner run: generate, validate, then pause for approval',
+  })
+  startRun(
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodValidationPipe(StartPlanRunSchema)) body: StartPlanRunInput,
+  ) {
+    return this.plannerGraphService.start(user.id, body);
+  }
+
+  @Get('runs/:runId')
+  @ApiOperation({ summary: 'Get a planner run awaiting a decision' })
+  getRun(
+    @CurrentUser() user: AuthUser,
+    @Param('runId', new ZodValidationPipe(PlanRunIdSchema)) runId: string,
+  ) {
+    return this.plannerGraphService.get(user.id, runId);
+  }
+
+  @Post('runs/:runId/decision')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Approve (optionally with edits) or reject a planner run',
+  })
+  decide(
+    @CurrentUser() user: AuthUser,
+    @Param('runId', new ZodValidationPipe(PlanRunIdSchema)) runId: string,
+    @Body(new ZodValidationPipe(PlanDecisionSchema)) body: PlanDecision,
+  ) {
+    return this.plannerGraphService.decide(user.id, runId, body);
   }
 }

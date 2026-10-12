@@ -1,9 +1,15 @@
-import { HumanMessage, SystemMessage } from '@langchain/core/messages';
+import {
+  AIMessage,
+  HumanMessage,
+  SystemMessage,
+  type BaseMessage,
+} from '@langchain/core/messages';
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 
+import type { ChatTurn } from '../../../conversation/conversation.service';
 import { CompanionDto } from '../../dto/companion.dto';
-import { runToolCallingLoop } from '../../langchain/agent/tool-calling-loop';
+import { runCompanionGraph } from '../../langgraph/companion/companion.graph';
 import { LangChainChatModelFactory } from '../../langchain/chat-model/langchain-chat-model.factory';
 import { LangChainToolAdapter } from '../../langchain/tools/langchain-tool.adapter';
 import { COMPANION_SYSTEM_PROMPT } from '../../prompts/companion.prompt';
@@ -12,6 +18,12 @@ import { AgentType } from '../../types/agent.type';
 import { AITask } from '../../types/ai-task.types';
 import { AIAgent } from '../interfaces/ai-agent.interface';
 import { CompanionResponseSchema } from './companion.schema';
+
+function toMessage(turn: ChatTurn): BaseMessage {
+  return turn.role === 'user'
+    ? new HumanMessage(turn.content)
+    : new AIMessage(turn.content);
+}
 
 const EMPTY_ANSWER_FALLBACK =
   "I wasn't able to put together an answer for that just now. Could you try rephrasing or give me a bit more detail?";
@@ -27,7 +39,11 @@ export class CompanionAgent implements AIAgent<
     private readonly toolAdapter: LangChainToolAdapter,
   ) {}
 
-  async execute(userId: string, dto: CompanionDto) {
+  /**
+   * `history` is the saved conversation so far (oldest first), so follow-ups
+   * like "and what about Tuesday?" make sense.
+   */
+  async execute(userId: string, dto: CompanionDto, history: ChatTurn[] = []) {
     const prompt = await this.promptBuilder.build({
       agent: AgentType.COMPANION,
       userId,
@@ -35,7 +51,6 @@ export class CompanionAgent implements AIAgent<
       context: {
         conversationId: dto.conversationId,
         tripId: dto.tripId,
-        ...dto.context,
       },
     });
 
@@ -45,13 +60,14 @@ export class CompanionAgent implements AIAgent<
       requestId: dto.conversationId,
     });
 
-    const { text } = await runToolCallingLoop({
+    const { text } = await runCompanionGraph({
       model,
       tools: this.toolAdapter.createTools(userId),
       messages: [
         new SystemMessage(
           [prompt.systemPrompt, COMPANION_SYSTEM_PROMPT].join('\n\n'),
         ),
+        ...history.map(toMessage),
         new HumanMessage(prompt.userPrompt),
       ],
     });

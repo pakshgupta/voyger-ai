@@ -4,19 +4,19 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 const statusVariants = cva(
-  "inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold",
+  "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold capitalize",
   {
     variants: {
       status: {
-        planning: "bg-blue-100 text-blue-700",
+        planning: "bg-ocean-50 text-ocean-800",
 
-        upcoming: "bg-violet-100 text-violet-700",
+        upcoming: "bg-gold-100 text-gold-foreground",
 
-        traveling: "bg-green-100 text-green-700",
+        traveling: "bg-moss-50 text-moss-700",
 
-        completed: "bg-slate-100 text-slate-700",
+        completed: "bg-paper-deep text-ink-soft",
 
-        cancelled: "bg-red-100 text-red-700",
+        cancelled: "bg-brick-50 text-brick-700",
       },
     },
 
@@ -31,23 +31,12 @@ interface StatusBadgeProps
     React.HTMLAttributes<HTMLDivElement>,
     VariantProps<typeof statusVariants> {}
 
-export const StatusBadge = React.forwardRef<HTMLDivElement, StatusBadgeProps>(
-  ({ status, className, ...props }, ref) => {
-    return (
-      <div
-        ref={ref}
-        className={cn(
-          statusVariants({
-            status,
-          }),
-          className,
-        )}
-        {...props}
-      >
-        {status}
-      </div>
-    );
-  },
-);
-
-StatusBadge.displayName = "StatusBadge";
+/** Trip lifecycle state. The text label carries the meaning; color supports it. */
+export function StatusBadge({ status, className, ...props }: StatusBadgeProps) {
+  return (
+    <div className={cn(statusVariants({ status }), className)} {...props}>
+      <span aria-hidden className="size-1.5 rounded-full bg-current" />
+      {status}
+    </div>
+  );
+}

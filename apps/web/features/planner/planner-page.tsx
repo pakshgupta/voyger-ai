@@ -1,51 +1,112 @@
 "use client";
 
-import { AppShell } from "@/components/app-shell";
+import { useSearchParams } from "next/navigation";
 
-import { AIIntroduction } from "./components/AIIntroduction";
-import { BudgetStory } from "./components/BudgetStory";
-import { DreamDestination } from "./components/DreamDestination";
-import { Experiences } from "./components/Experiences";
-import { FlightTicket } from "./components/FlightTicket";
-import { InspirationBoard } from "./components/InspirationBoard";
-import { JourneyBuilder } from "./components/JourneyBuilder";
-import { PackingGuide } from "./components/PackingGuide";
-import { PlannerEnding } from "./components/PlannerEnding";
-import { PlannerHero } from "./components/PlannerHero";
-import { StayHero } from "./components/StayHero";
-import { TravelDNASection } from "./components/TravelDNASection";
-import { plannerMock } from "./data/planner.mock";
+import { AppShell } from "@/components/app-shell";
+import { Skeleton } from "@/components/core/Skeleton";
+
+import { HowItWorks } from "./components/HowItWorks";
+import { PlanProblem, SavedCard } from "./components/Outcomes";
+import { PlanReview } from "./components/PlanReview";
+import { PlannerForm } from "./components/PlannerForm";
+import { PlanningProgress, SavingProgress } from "./components/PlanningProgress";
+import { usePlannerFlow } from "./hooks/usePlannerFlow";
+import { defaultFormValues } from "./schema";
 
 export default function PlannerPage() {
-  const planner = plannerMock;
+  const flow = usePlannerFlow();
+  const { phase, form, run } = flow;
+
+  // Links like /plan?destination=Kyoto pre-fill the form.
+  const preset = useSearchParams().get("destination")?.trim().slice(0, 120);
+  const initial =
+    form ?? (preset ? { ...defaultFormValues, destination: preset } : null);
+
+  const body = (() => {
+    switch (phase) {
+      case "restoring":
+        return <Skeleton className="mx-auto h-64 max-w-xl rounded-3xl" />;
+
+      case "planning":
+        return (
+          <PlanningProgress
+            destination={form?.destination}
+            revising={Boolean(run)}
+          />
+        );
+
+      case "saving":
+        return <SavingProgress />;
+
+      case "review":
+        if (!run?.plan || !form) return null;
+
+        return (
+          <PlanReview
+            plan={run.plan}
+            form={form}
+            generations={run.generations}
+            busy={false}
+            onApprove={flow.approve}
+            onRequestChanges={flow.requestChanges}
+            onDiscard={flow.discard}
+          />
+        );
+
+      case "saved":
+        return run?.result ? (
+          <SavedCard trip={run.result} onPlanAnother={flow.reset} />
+        ) : null;
+
+      case "failed":
+        return (
+          <PlanProblem
+            title="Voyager couldn't build a plan that fit"
+            message="Here is what it ran into:"
+            issues={run?.issues ?? []}
+            onRetry={flow.retry}
+            onEdit={flow.editDetails}
+          />
+        );
+
+      case "error":
+        return (
+          <PlanProblem
+            title="That didn't work"
+            message={flow.errorMessage ?? undefined}
+            onRetry={flow.retry}
+            onEdit={flow.editDetails}
+          />
+        );
+
+      case "form":
+        return (
+          <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
+            <PlannerForm initial={initial} onSubmit={flow.submit} />
+            <HowItWorks />
+          </div>
+        );
+    }
+  })();
+
+  const showIntro = phase === "form";
 
   return (
     <AppShell>
-      <main className="bg-[#FAF7F2]">
-        <PlannerHero hero={planner.hero} />
+      <div className="mx-auto w-full max-w-6xl px-6 py-8 md:py-12 lg:px-10">
+        {showIntro && (
+          <header className="mb-8 max-w-2xl space-y-3 md:mb-10">
+            <p className="eyebrow text-sunset-700">Plan with Voyager</p>
+            <h1 className="heading-display">Where to next?</h1>
+            <p className="lead">
+              Tell Voyager the basics and it will draft a day-by-day plan for you
+              to review.
+            </p>
+          </header>
+        )}
 
-        <DreamDestination destination={planner.destination} />
-
-        <AIIntroduction ai={planner.ai} />
-
-        <InspirationBoard images={planner.inspiration} />
-
-        <TravelDNASection insights={planner.travelDNA} />
-
-        <BudgetStory budget={planner.budget} />
-
-        <JourneyBuilder journey={planner.journey} />
-
-        <Experiences experiences={planner.experiences} />
-
-        <StayHero stay={planner.stay} />
-
-        <FlightTicket flight={planner.flight} />
-
-        <PackingGuide packing={planner.packing} />
-
-        <PlannerEnding ending={planner.ending} />
-      </main>
+        {body}
+      </div>
     </AppShell>
   );
 }

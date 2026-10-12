@@ -1,65 +1,151 @@
 "use client";
 
-import { AppShell } from "@/components/app-shell";
-import { AICompanionCard } from "./components/AICompanionCard";
-import { BottomActionBar } from "./components/BottomActionBar";
-import { BudgetCard } from "./components/BudgetCard";
-import { CurrentWeather } from "./components/CurrentWeather";
-import { DailyReflection } from "./components/DailyReflection";
-import { EmergencyCard } from "./components/EmergencyCard";
-import { LiveRoute } from "./components/LiveRoute";
-import { QuickActions } from "./components/QuickActions";
-import { ReservationList } from "./components/ReservationList";
-import { TodayTimeline } from "./components/TodayTimeline";
-import { TravelTips } from "./components/TravelTips";
-import { TripHero } from "./components/TripHero";
-import { TripNavigation } from "./components/TripNavigation";
-import { TripProgress } from "./components/TripProgress";
-import { TripStats } from "./components/TripStats";
-import { tripMock } from "./data/trip.mock";
+import { isAxiosError } from "axios";
+import { ArrowLeft, MapPinOff, MessageCircle, Plane } from "lucide-react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useMemo } from "react";
 
+import { AppShell } from "@/components/app-shell";
+import { EmptyState } from "@/components/core/EmptyState";
+import { ErrorState } from "@/components/core/ErrorState";
+import { Button } from "@/components/ui/button";
+import { ROUTES } from "@/constants/routes";
+import { selectNextTrip } from "@/features/home/lib/trips";
+import { useDashboardTrips } from "@/queries/dashboard";
+import { useItinerary } from "@/queries/trip";
+
+import { ItineraryView } from "./components/ItineraryView";
+import { TripBanner } from "./components/TripBanner";
+import { PlannerNotes, TripSummaryCard } from "./components/TripSidebar";
+import { TripSkeleton } from "./components/TripSkeleton";
+import { flattenDays } from "./lib/itinerary";
+
+function BackLink({ tripId }: { tripId?: string }) {
+  return (
+    <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <Link
+        href={ROUTES.DASHBOARD}
+        className="inline-flex items-center gap-1.5 rounded-sm text-sm font-semibold text-ocean-700 underline-offset-4 hover:underline"
+      >
+        <ArrowLeft className="size-4" aria-hidden /> Home
+      </Link>
+
+      {tripId && (
+        <Button asChild variant="outline" size="sm">
+          <Link href={`${ROUTES.COMPANION}?trip=${tripId}`}>
+            <MessageCircle /> Ask Voyager about this trip
+          </Link>
+        </Button>
+      )}
+    </div>
+  );
+}
+
+/**
+ * `/trip?id=…` shows that trip. With no id (the "Today" nav item) it opens
+ * the trip you are on, or the next one coming up.
+ */
 export default function TripPage() {
-  const trip = tripMock;
+  const router = useRouter();
+  const id = useSearchParams().get("id");
+
+  const trips = useDashboardTrips();
+  const featured = useMemo(
+    () => (trips.data ? selectNextTrip(trips.data) : null),
+    [trips.data],
+  );
+
+  useEffect(() => {
+    if (!id && featured) router.replace(`${ROUTES.TRIP}?id=${featured._id}`);
+  }, [id, featured, router]);
+
+  const itinerary = useItinerary(id);
+  const days = useMemo(
+    () => (itinerary.data ? flattenDays(itinerary.data) : []),
+    [itinerary.data],
+  );
+
+  const body = (() => {
+    // No id: waiting on the trips list to pick one.
+    if (!id) {
+      if (trips.isLoading || featured) return <TripSkeleton />;
+
+      if (trips.isError) {
+        return (
+          <ErrorState
+            title="We couldn't load your trips"
+            onRetry={() => void trips.refetch()}
+          />
+        );
+      }
+
+      return (
+        <EmptyState
+          icon={<Plane />}
+          title="No trip to show yet"
+          description="When you plan a trip, its day-by-day itinerary will live here."
+          action={
+            <Button asChild variant="accent">
+              <Link href={ROUTES.PLANNER}>Plan with Voyager</Link>
+            </Button>
+          }
+        />
+      );
+    }
+
+    if (itinerary.isLoading) return <TripSkeleton />;
+
+    if (itinerary.isError) {
+      const notFound =
+        isAxiosError(itinerary.error) &&
+        itinerary.error.response?.status === 404;
+
+      return notFound ? (
+        <EmptyState
+          icon={<MapPinOff />}
+          title="We couldn't find that trip"
+          description="It may have been deleted, or it belongs to a different account."
+          action={
+            <Button asChild variant="outline">
+              <Link href={ROUTES.DASHBOARD}>Back to home</Link>
+            </Button>
+          }
+        />
+      ) : (
+        <ErrorState
+          title="We couldn't load this trip"
+          onRetry={() => void itinerary.refetch()}
+        />
+      );
+    }
+
+    if (!itinerary.data) return null;
+
+    const stayNotes = itinerary.data.stays.find((s) => s.planningNotes);
+
+    return (
+      <div className="space-y-8">
+        <TripBanner trip={itinerary.data.trip} />
+
+        <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <ItineraryView itinerary={itinerary.data} />
+
+          <aside className="space-y-4 lg:sticky lg:top-24">
+            <TripSummaryCard itinerary={itinerary.data} days={days} />
+            <PlannerNotes notes={stayNotes?.planningNotes ?? null} />
+          </aside>
+        </div>
+      </div>
+    );
+  })();
 
   return (
     <AppShell>
-      <main className="mx-auto flex w-full max-w-7xl flex-col gap-10 px-6 py-10 lg:px-10">
-        <TripHero trip={trip} />
-
-        <TripNavigation />
-
-        <TripProgress currentDay={trip.currentDay} totalDays={trip.totalDays} />
-
-        <TripStats trip={trip} />
-
-        <AICompanionCard insight={trip.ai} />
-
-        <TodayTimeline events={trip.timeline} />
-
-        <div className="grid gap-8 lg:grid-cols-[380px_1fr]">
-          <div className="space-y-8">
-            <CurrentWeather weather={trip.weather} />
-
-            <BudgetCard budget={trip.budget} />
-
-            <EmergencyCard emergency={trip.emergency} />
-          </div>
-
-          <ReservationList reservations={trip.reservations} />
-        </div>
-
-        <QuickActions actions={trip.actions} />
-
-        <div className="grid gap-8 lg:grid-cols-[1.4fr_420px]">
-          <LiveRoute events={trip.timeline} />
-
-          <TravelTips tips={trip.tips} />
-        </div>
-
-        <DailyReflection reflection={trip.reflection} />
-
-        <BottomActionBar />
-      </main>
+      <div className="mx-auto w-full max-w-6xl px-6 py-8 md:py-10 lg:px-10">
+        <BackLink tripId={itinerary.data?.trip._id} />
+        {body}
+      </div>
     </AppShell>
   );
 }

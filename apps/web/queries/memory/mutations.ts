@@ -1,21 +1,38 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { UUID } from "@/types";
-
+import type { CreateMemoryBody } from "@/features/memories/types";
 import { memoryService } from "@/services/memory";
+
+import { dashboardKeys } from "../dashboard";
 
 import { memoryKeys } from "./keys";
 
-import { invalidate } from "../common/invalidate";
-
-export function useFavoriteMemory() {
+/** The dashboard shows recent memories, so it must refresh with this list. */
+function useRefreshMemories() {
   const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (id: UUID) => memoryService.favorite(id),
+  return () => {
+    void queryClient.invalidateQueries({ queryKey: memoryKeys.all });
+    void queryClient.invalidateQueries({ queryKey: dashboardKeys.memories() });
+  };
+}
 
-    onSuccess() {
-      invalidate(queryClient, memoryKeys.all);
-    },
+export function useCreateMemory() {
+  const refresh = useRefreshMemories();
+
+  return useMutation({
+    mutationFn: (body: CreateMemoryBody) => memoryService.create(body),
+
+    onSuccess: refresh,
+  });
+}
+
+export function useDeleteMemory() {
+  const refresh = useRefreshMemories();
+
+  return useMutation({
+    mutationFn: (id: string) => memoryService.remove(id),
+
+    onSuccess: refresh,
   });
 }

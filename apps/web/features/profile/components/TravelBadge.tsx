@@ -19,8 +19,8 @@ export function TravelBadge({ badge }: TravelBadgeProps) {
 
   return (
     <div className="rounded-[36px] bg-white p-8 shadow-sm transition-all hover:-translate-y-1 hover:shadow-xl">
-      <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-[#F6EEE4]">
-        <Icon className="h-8 w-8 text-[#D97A54]" />
+      <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-paper-deep">
+        <Icon className="h-8 w-8 text-sunset-700" />
       </div>
 
       <h3 className="mt-8 text-2xl font-bold">{badge.title}</h3>
@@ -29,7 +29,7 @@ export function TravelBadge({ badge }: TravelBadgeProps) {
         {badge.description}
       </p>
 
-      <div className="mt-8 inline-flex rounded-full bg-[#EEF6F0] px-4 py-2 text-sm font-semibold text-green-700">
+      <div className="mt-8 inline-flex rounded-full bg-moss-50 px-4 py-2 text-sm font-semibold text-green-700">
         Unlocked
       </div>
     </div>

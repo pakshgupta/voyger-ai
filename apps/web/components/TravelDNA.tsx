@@ -128,7 +128,7 @@ export default function TravelDNA() {
               detail="9 of your last 10 trips ended near water."
             />
             <Insight
-              color="bg-sunset/15 text-sunset"
+              color="bg-sunset/15 text-sunset-700"
               title="Signature hour"
               value="6:47 PM"
               detail="Most photos taken right before sunset."

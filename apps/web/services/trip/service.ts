@@ -1,31 +1,13 @@
-import { Journey, UUID } from "@/types";
+import type { Itinerary } from "@/features/trip/types";
+import { UUID } from "@/types";
 
-import { createCrudService, request } from "../api";
+import { request } from "../api";
 
 import { tripEndpoints } from "./endpoints";
 
-const crud = createCrudService<Journey>({
-  root: tripEndpoints.root,
-
-  details: tripEndpoints.details,
-});
-
 export const tripService = {
-  ...crud,
-
-  getCurrentTrip() {
-    return request.get<Journey>(tripEndpoints.current);
-  },
-
-  getTodayTrip() {
-    return request.get<Journey>(tripEndpoints.today);
-  },
-
-  startJourney(id: UUID) {
-    return request.post<Journey>(tripEndpoints.start(id));
-  },
-
-  finishJourney(id: UUID) {
-    return request.post<Journey>(tripEndpoints.finish(id));
+  /** A trip with its stays, days and activities, in one request. */
+  itinerary(id: UUID) {
+    return request.get<Itinerary>(tripEndpoints.itinerary(id));
   },
 };

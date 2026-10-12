@@ -1,66 +1,123 @@
 "use client";
 
-import { AppShell } from "@/components/app-shell";
+import { format } from "date-fns";
+import { Sparkles } from "lucide-react";
+import Link from "next/link";
+import { useMemo } from "react";
 
-import { useDashboard } from "@/queries/dashboard";
-import { AIInsight } from "./components/AIInsightCard";
+import { AppShell } from "@/components/app-shell";
+import { ErrorState } from "@/components/core/ErrorState";
+import { Button } from "@/components/ui/button";
+import { ROUTES } from "@/constants/routes";
+import { useDashboardMemories, useDashboardTrips } from "@/queries/dashboard";
+
 import { DashboardSkeleton } from "./components/DashboardSkeleton";
-import { DestinationGrid } from "./components/DestinationGrid";
-import { Hero } from "./components/Hero";
-import { MemoryGrid } from "./components/MemoryGrid";
-import { QuickActions } from "./components/QuickActions";
-import { StatsGrid } from "./components/StatsGrid";
+import { MemoriesSection } from "./components/MemoriesSection";
+import { NextUpCard } from "./components/NextUpCard";
+import { StatsRow } from "./components/StatsRow";
+import { TripsSection } from "./components/TripsSection";
+import { WelcomeCard } from "./components/WelcomeCard";
+import {
+  getCountdown,
+  greetingFor,
+  isHappeningNow,
+  plural,
+  selectNextTrip,
+} from "./lib/trips";
+import type { TripSummary } from "./types";
+
+/** One calm line that reflects where the traveler is right now. */
+function subtitleFor(next: TripSummary | null, hasTrips: boolean): string {
+  if (!next) {
+    return hasTrips
+      ? "Nothing on the horizon yet. Where to next?"
+      : "Let's plan something worth remembering.";
+  }
+
+  if (isHappeningNow(next)) return "You're on your trip. Enjoy every bit of it.";
+
+  const countdown = getCountdown(next);
+
+  return countdown.kind === "future"
+    ? `${next.title} is ${countdown.days === 1 ? "tomorrow" : `${plural(countdown.days, "day")} away`}.`
+    : "Your trip begins today.";
+}
 
 export default function HomePage() {
-  const { data: dashboard, isLoading, isError, error } = useDashboard();
+  const trips = useDashboardTrips();
+  const memories = useDashboardMemories();
 
-  if (isLoading) {
-    return (
-      <AppShell>
-        <DashboardSkeleton />
-      </AppShell>
-    );
-  }
-
-  if (isError) {
-    return (
-      <AppShell>
-        <main className="mx-auto flex min-h-[70vh] max-w-3xl items-center justify-center px-6">
-          <div className="rounded-3xl border bg-card p-10 text-center shadow-sm">
-            <h2 className="text-2xl font-bold">
-              Unable to load your dashboard
-            </h2>
-
-            <p className="mt-3 text-muted-foreground">
-              {error instanceof Error
-                ? error.message
-                : "Something went wrong while loading Voyager."}
-            </p>
-          </div>
-        </main>
-      </AppShell>
-    );
-  }
-
-  if (!dashboard) {
-    return null;
-  }
+  const now = useMemo(() => new Date(), []);
+  const nextTrip = useMemo(
+    () => (trips.data ? selectNextTrip(trips.data) : null),
+    [trips.data],
+  );
+  const otherTrips = useMemo(
+    () => (trips.data ?? []).filter((t) => t._id !== nextTrip?._id),
+    [trips.data, nextTrip],
+  );
 
   return (
     <AppShell>
-      <main className="mx-auto flex w-full max-w-7xl flex-col gap-10 px-6 py-8 lg:px-10">
-        <Hero user={dashboard.user} journey={dashboard.currentJourney} />
+      <div className="mx-auto w-full max-w-6xl px-6 py-8 md:py-12 lg:px-10">
+        {trips.isLoading ? (
+          <DashboardSkeleton />
+        ) : trips.isError ? (
+          <ErrorState
+            title="We couldn't load your trips"
+            onRetry={() => void trips.refetch()}
+          />
+        ) : (
+          <div className="space-y-12">
+            <header className="flex flex-wrap items-end justify-between gap-6">
+              <div className="space-y-3">
+                <p className="eyebrow text-ink-soft">
+                  {format(now, "EEEE, d MMMM")}
+                </p>
 
-        <AIInsight insight={dashboard.aiInsight} />
+                <h1 className="heading-display">{greetingFor(now)}</h1>
 
-        <StatsGrid stats={dashboard.stats} />
+                <p className="lead max-w-xl">
+                  {subtitleFor(nextTrip, (trips.data?.length ?? 0) > 0)}
+                </p>
+              </div>
 
-        <QuickActions actions={dashboard.quickActions} />
+              {/* The one sunset moment on this screen. First-run has its own. */}
+              {nextTrip && (
+                <Button asChild size="lg" variant="accent">
+                  <Link href={ROUTES.PLANNER}>
+                    <Sparkles /> Plan with Voyager
+                  </Link>
+                </Button>
+              )}
+            </header>
 
-        <DestinationGrid destinations={dashboard.inspirations} />
+            {nextTrip ? (
+              <NextUpCard trip={nextTrip} />
+            ) : (
+              <WelcomeCard hasTrips={(trips.data?.length ?? 0) > 0} />
+            )}
 
-        <MemoryGrid memories={dashboard.recentMemories} />
-      </main>
+            {/* A row of zeros says nothing; show stats once there is something to count. */}
+            {((trips.data?.length ?? 0) > 0 ||
+              (memories.data?.length ?? 0) > 0) && (
+              <StatsRow trips={trips.data ?? []} memories={memories.data} />
+            )}
+
+            <TripsSection
+              trips={otherTrips}
+              title={nextTrip ? "More trips" : "Your trips"}
+            />
+
+            <MemoriesSection
+              memories={memories.data}
+              isLoading={memories.isLoading}
+              isError={memories.isError}
+              onRetry={() => void memories.refetch()}
+            />
+          </div>
+        )}
+      </div>
     </AppShell>
   );
 }

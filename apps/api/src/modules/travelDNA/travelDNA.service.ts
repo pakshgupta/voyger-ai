@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
 import { ensureFound, toObjectId } from '../../common/utils';
-import { TravelDNADto } from './dto/travelDNA.dto';
+import { TravelDNADto, type UpsertTravelDNADto } from './dto/travelDNA.dto';
 import { TravelDNARepository } from './travelDNA.repository';
 
 @Injectable()
@@ -13,6 +13,27 @@ export class TravelDNAService {
       ...dto,
       userId: toObjectId(userId),
     });
+  }
+
+  /**
+   * Saves a newly calculated set of traits: creates the user's Travel DNA the
+   * first time, and afterwards replaces the traits and bumps the version.
+   */
+  async upsert(userId: string, { traits }: UpsertTravelDNADto) {
+    const existing = await this.travelDNARepository.findByUserId(userId);
+
+    if (!existing) {
+      return this.create(userId, { traits });
+    }
+
+    return ensureFound(
+      await this.travelDNARepository.updateById(existing._id.toString(), {
+        traits,
+        lastCalculatedAt: new Date(),
+        version: existing.version + 1,
+      }),
+      'Travel DNA',
+    );
   }
 
   async findByUserId(userId: string) {

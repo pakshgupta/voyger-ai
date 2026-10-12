@@ -9,7 +9,7 @@ interface Props {
 export function JourneyEnding({ ending }: Props) {
   return (
     <section className="mx-auto max-w-5xl px-6 py-40 text-center">
-      <Compass className="mx-auto h-16 w-16 text-[#D97A54]" />
+      <Compass className="mx-auto h-16 w-16 text-sunset-700" />
 
       <h2 className="mt-10 text-6xl font-bold">{ending.title}</h2>
 

@@ -16,3 +16,16 @@ export const TravelDNASchema = z.object({
 export type TravelDNADto = z.infer<typeof TravelDNASchema>;
 
 export type TravelDNATraitDto = z.infer<typeof TravelDNATraitSchema>;
+
+/** Replace the whole set of traits; each category may appear once. */
+export const UpsertTravelDNASchema = z.object({
+  traits: z
+    .array(TravelDNATraitSchema)
+    .max(Object.values(TravelDNACategory).length)
+    .refine(
+      (traits) => new Set(traits.map((t) => t.category)).size === traits.length,
+      'Each category can only appear once.',
+    ),
+});
+
+export type UpsertTravelDNADto = z.infer<typeof UpsertTravelDNASchema>;

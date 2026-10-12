@@ -1,9 +1,7 @@
 export const plannerEndpoints = {
-  generate: "/planner/generate",
+  runs: "/planner/runs",
 
-  progress: "/planner/progress",
+  run: (id: string) => `/planner/runs/${id}`,
 
-  optimize: "/planner/optimize",
-
-  budget: "/planner/budget",
+  decision: (id: string) => `/planner/runs/${id}/decision`,
 } as const;

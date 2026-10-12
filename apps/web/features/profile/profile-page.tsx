@@ -17,7 +17,7 @@ export default function ProfilePage() {
 
   return (
     <AppShell>
-      <main className="bg-[#FAF7F2]">
+      <main className="bg-paper">
         <PassportHero hero={profile.hero} />
 
         <PassportStats stats={profile.stats} />

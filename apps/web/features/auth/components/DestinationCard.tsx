@@ -17,7 +17,7 @@ export function DestinationCard({ destination, selected, onClick }: Props) {
     <button
       onClick={onClick}
       className={`group relative overflow-hidden rounded-[32px] transition-all ${
-        selected ? "ring-4 ring-[#D97A54]" : ""
+        selected ? "ring-4 ring-sunset-500" : ""
       }`}
     >
       <div className="relative h-72">

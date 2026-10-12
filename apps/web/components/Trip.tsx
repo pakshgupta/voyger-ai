@@ -181,7 +181,7 @@ export default function Trip() {
             {/* Notifications */}
             <div className="rounded-3xl bg-paper p-6 shadow-soft">
               <div className="flex items-center gap-2 text-sm font-semibold">
-                <Bell className="h-4 w-4 text-sunset" />
+                <Bell className="h-4 w-4 text-sunset-700" />
                 Gentle reminders
               </div>
               <ul className="mt-4 space-y-3 text-sm text-ink-soft">
@@ -190,7 +190,7 @@ export default function Trip() {
                   after 19:00 — bring a layer.
                 </li>
                 <li className="flex gap-2">
-                  <Coffee className="mt-0.5 h-4 w-4 text-sunset" /> Manteigaria
+                  <Coffee className="mt-0.5 h-4 w-4 text-sunset-700" /> Manteigaria
                   closes early on Sundays.
                 </li>
                 <li className="flex gap-2">

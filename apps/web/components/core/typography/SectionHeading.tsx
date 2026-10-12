@@ -3,18 +3,17 @@ import { cn } from "@/lib/utils";
 interface Props {
   children: React.ReactNode;
 
+  /** Small uppercase label above the heading. */
+  eyebrow?: string;
+
   className?: string;
 }
 
-export function PageHeading({ children, className }: Props) {
+export function SectionHeading({ children, eyebrow, className }: Props) {
   return (
-    <h1
-      className={cn(
-        "font-display text-4xl font-extrabold tracking-tight sm:text-5xl",
-        className,
-      )}
-    >
-      {children}
-    </h1>
+    <div className={cn("space-y-2", className)}>
+      {eyebrow && <p className="eyebrow text-sunset-700">{eyebrow}</p>}
+      <h2 className="heading-2 text-foreground">{children}</h2>
+    </div>
   );
 }

@@ -1,12 +1,18 @@
 import TripPage from "@/features/trip/trip-page";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
 export const metadata: Metadata = {
-  title: "Today on Trip — Voyager AI",
+  title: "Trip",
   description:
-    "Your live travel companion: today's plan, weather updates, route adjustments, and gentle reminders.",
+    "Your trip, day by day: activities, timing and notes from Voyager.",
 };
 
 export default function Page() {
-  return <TripPage />;
+  // The page reads ?id= on the client, which needs a Suspense boundary.
+  return (
+    <Suspense>
+      <TripPage />
+    </Suspense>
+  );
 }

@@ -101,7 +101,7 @@ export function RecommendationCard({
 
         <Button asChild className="w-full rounded-full">
           <Link
-            href={`/planner?destination=${recommendation.destination.city}`}
+            href={`/plan?destination=${encodeURIComponent(recommendation.destination.city)}`}
           >
             Start Planning
             <ArrowRight className="ml-2 h-4 w-4" />
@@ -120,8 +120,8 @@ interface InfoCardProps {
 
 function InfoCard({ icon, label, value }: InfoCardProps) {
   return (
-    <div className="rounded-2xl bg-[#F8F5EF] p-4">
-      <div className="mb-2 text-[#2563EB]">{icon}</div>
+    <div className="rounded-2xl bg-paper p-4">
+      <div className="mb-2 text-ocean-600">{icon}</div>
 
       <div className="text-xs uppercase tracking-wide text-muted-foreground">
         {label}

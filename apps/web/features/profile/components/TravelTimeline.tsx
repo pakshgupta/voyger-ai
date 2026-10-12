@@ -18,7 +18,7 @@ export function TravelTimeline({ timeline }: Props) {
       <div className="space-y-14">
         {timeline.map((item) => (
           <div key={item.id} className="flex gap-8">
-            <div className="w-24 font-bold text-[#D97A54]">{item.year}</div>
+            <div className="w-24 font-bold text-sunset-700">{item.year}</div>
 
             <div>
               <h3 className="text-3xl font-bold">{item.title}</h3>

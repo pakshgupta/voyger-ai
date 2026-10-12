@@ -1,4 +1,4 @@
-import { Bot } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
@@ -7,26 +7,20 @@ interface AIBadgeProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
 }
 
-export const AIBadge = React.forwardRef<HTMLDivElement, AIBadgeProps>(
-  ({ className, children, ...props }, ref) => {
-    return (
-      <div
-        ref={ref}
-        className={cn(
-          "inline-flex items-center gap-2 rounded-full",
-          "bg-primary/10",
-          "px-4 py-2",
-          "text-sm font-medium text-primary",
-          className,
-        )}
-        {...props}
-      >
-        <Bot className="h-4 w-4" />
+/** Marks content that Voyager's AI produced or suggested. */
+export function AIBadge({ className, children, ...props }: AIBadgeProps) {
+  return (
+    <div
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full bg-sunset-50 px-3 py-1.5",
+        "text-sm font-semibold text-sunset-700",
+        className,
+      )}
+      {...props}
+    >
+      <Sparkles className="size-4" aria-hidden />
 
-        {children}
-      </div>
-    );
-  },
-);
-
-AIBadge.displayName = "AIBadge";
+      {children}
+    </div>
+  );
+}

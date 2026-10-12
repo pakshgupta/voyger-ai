@@ -1,6 +1,9 @@
 export const ROUTES = {
   HOME: "/",
 
+  /** The signed-in dashboard. `HOME` is the marketing landing page. */
+  DASHBOARD: "/home",
+
   DISCOVER: "/discover",
 
   PLANNER: "/plan",
@@ -9,9 +12,9 @@ export const ROUTES = {
 
   MEMORIES: "/memories",
 
-  MEMORY_BOOK: "/memory-book",
-
   TRAVEL_DNA: "/travel-dna",
+
+  COMPANION: "/companion",
 
   PROFILE: "/profile",
 

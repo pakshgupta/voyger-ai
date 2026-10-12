@@ -10,63 +10,68 @@ import {
 } from '@nestjs/common';
 
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ZodValidationPipe } from 'src/common/pipes/zod-validation.pipe';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt.auth.guard';
-import type { ReflectionDto } from './dto/reflection.dto';
+import type { AuthUser } from '../auth/interfaces/auth-user.interface';
 import { ReflectionService } from './reflection.service';
+import {
+  CreateReflectionSchema,
+  UpdateReflectionSchema,
+  type CreateReflectionInput,
+  type UpdateReflectionInput,
+} from './schema/reflection.schema';
 
+/** All routes act on the signed-in user's own reflections only. */
 @ApiTags('Reflection')
-@ApiBearerAuth()
+@ApiBearerAuth('JWT')
 @UseGuards(JwtAuthGuard)
 @Controller('reflection')
 export class ReflectionController {
   constructor(private readonly reflectionService: ReflectionService) {}
 
   @Post()
-  @ApiOperation({
-    summary: 'Create reflection',
-  })
-  create(@Body() dto: ReflectionDto) {
-    return this.reflectionService.create(dto);
+  @ApiOperation({ summary: 'Save a reflection on one of my trips' })
+  create(
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodValidationPipe(CreateReflectionSchema))
+    body: CreateReflectionInput,
+  ) {
+    return this.reflectionService.create(user.id, body);
   }
 
-  @Get(':id')
-  @ApiOperation({
-    summary: 'Get reflection',
-  })
-  findById(@Param('id') id: string) {
-    return this.reflectionService.findById(id);
+  @Get()
+  @ApiOperation({ summary: 'List my reflections' })
+  findMine(@CurrentUser() user: AuthUser) {
+    return this.reflectionService.findByUser(user.id);
   }
 
   @Get('trip/:tripId')
-  findByTrip(@Param('tripId') tripId: string) {
-    return this.reflectionService.findByTrip(tripId);
+  @ApiOperation({ summary: 'List my reflections for a trip' })
+  findByTrip(@CurrentUser() user: AuthUser, @Param('tripId') tripId: string) {
+    return this.reflectionService.findByTrip(user.id, tripId);
   }
 
-  @Get('trip-day/:tripDayId')
-  findByTripDay(
-    @Param('tripDayId')
-    tripDayId: string,
-  ) {
-    return this.reflectionService.findByTripDay(tripDayId);
-  }
-
-  @Get('user/:userId')
-  findByUser(@Param('userId') userId: string) {
-    return this.reflectionService.findByUser(userId);
+  @Get(':id')
+  @ApiOperation({ summary: 'Get one of my reflections' })
+  findById(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.reflectionService.findOwned(user.id, id);
   }
 
   @Patch(':id')
+  @ApiOperation({ summary: 'Edit one of my reflections' })
   update(
+    @CurrentUser() user: AuthUser,
     @Param('id') id: string,
-
-    @Body()
-    dto: Partial<ReflectionDto>,
+    @Body(new ZodValidationPipe(UpdateReflectionSchema))
+    body: UpdateReflectionInput,
   ) {
-    return this.reflectionService.update(id, dto);
+    return this.reflectionService.update(user.id, id, body);
   }
 
   @Delete(':id')
-  delete(@Param('id') id: string) {
-    return this.reflectionService.delete(id);
+  @ApiOperation({ summary: 'Delete one of my reflections' })
+  delete(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.reflectionService.delete(user.id, id);
   }
 }

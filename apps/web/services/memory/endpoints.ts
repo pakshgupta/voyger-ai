@@ -1,9 +1,5 @@
 export const memoryEndpoints = {
-  overview: "/memories",
+  root: "/memories",
 
-  search: "/memories/search",
-
-  collections: "/memories/collections",
-
-  book: (tripId: string) => `/memories/${tripId}`,
-};
+  details: (id: string) => `/memories/${id}`,
+} as const;

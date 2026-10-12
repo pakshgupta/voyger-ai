@@ -1,161 +1,62 @@
-import { StaticImageData } from "next/image";
+import type { TripStatus, TripSummary } from "@/features/home/types";
 
-export interface Weather {
-  temperature: number;
+/** Response of `GET /trips/:id/itinerary`. */
 
-  condition: string;
+export type ActivityCategory =
+  | "food"
+  | "culture"
+  | "nature"
+  | "adventure"
+  | "shopping"
+  | "transport"
+  | "relaxation"
+  | "nightlife"
+  | "accommodation"
+  | "other";
 
-  icon: string;
-
-  humidity: number;
-
-  wind: number;
-}
-
-export interface TripBudget {
-  total: number;
-
-  spent: number;
-
-  remaining: number;
-
-  currency: string;
-}
-
-export interface Reservation {
-  id: string;
-
-  type: "hotel" | "flight" | "restaurant" | "activity";
-
+export interface ItineraryActivity {
+  _id: string;
+  tripDayId: string;
   title: string;
-
-  subtitle: string;
-
-  time: string;
-
-  status: "upcoming" | "completed";
-
-  image: StaticImageData;
+  description: string | null;
+  category: ActivityCategory;
+  type: string;
+  status: string;
+  /** Wall-clock time at the destination, stored as UTC. See lib/dates. */
+  startTime: string;
+  endTime: string;
+  /** Minutes. */
+  estimatedDuration: number;
+  estimatedCost: { amount: number; currency: string };
+  isCompleted: boolean;
+  sortOrder: number;
 }
 
-export interface AIInsight {
-  title: string;
-
-  message: string;
-}
-
-export interface TravelTip {
-  id: string;
-
-  title: string;
-
-  description: string;
-}
-
-export interface DailyReflection {
-  title: string;
-
-  description: string;
-
-  mood: "amazing" | "good" | "okay" | "tired";
-
-  aiSummary: string;
-}
-
-export interface EmergencyInfo {
-  police: string;
-
-  ambulance: string;
-
-  embassy: string;
-}
-
-export interface TimelineEvent {
-  id: string;
-
-  time: string;
-
-  title: string;
-
-  description: string;
-
-  image: StaticImageData;
-
-  completed: boolean;
-
-  current: boolean;
-
-  category: "transport" | "hotel" | "food" | "activity" | "shopping";
-
-  latitude: number;
-
-  longitude: number;
-}
-
-export interface Reservation {
-  id: string;
-
-  type: "hotel" | "flight" | "restaurant" | "activity";
-
-  title: string;
-
-  subtitle: string;
-
-  image: StaticImageData;
-
-  time: string;
-
+export interface ItineraryDay {
+  _id: string;
+  stayId: string;
+  /** Calendar date, UTC midnight. */
   date: string;
-
-  address: string;
-
-  confirmationCode: string;
-
-  status: "upcoming" | "completed";
-
-  latitude: number;
-
-  longitude: number;
+  dayNumber: number;
+  title: string | null;
+  summary: string | null;
+  totalActivities: number;
+  sortOrder: number;
+  activities: ItineraryActivity[];
 }
 
-export interface ActionButton {
-  id: string;
-
+export interface ItineraryStay {
+  _id: string;
   title: string;
-
-  icon: string;
-
-  color: string;
+  description: string | null;
+  arrivalDate: string;
+  departureDate: string;
+  planningNotes: string | null;
+  sortOrder: number;
+  days: ItineraryDay[];
 }
 
-export interface TripResponse {
-  title: string;
-
-  city: string;
-
-  country: string;
-
-  coverImage: StaticImageData;
-
-  currentDay: number;
-
-  totalDays: number;
-
-  weather: Weather;
-
-  budget: TripBudget;
-
-  timeline: TimelineEvent[];
-
-  reservations: Reservation[];
-
-  ai: AIInsight;
-
-  tips: TravelTip[];
-
-  emergency: EmergencyInfo;
-
-  reflection: DailyReflection;
-
-  actions: ActionButton[];
+export interface Itinerary {
+  trip: TripSummary & { visibility: string; status: TripStatus };
+  stays: ItineraryStay[];
 }

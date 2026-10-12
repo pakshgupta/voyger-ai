@@ -27,7 +27,7 @@ export function PersonalityStep() {
             onClick={() => togglePersonality(item.id)}
             className={`rounded-[32px] border p-10 text-left transition ${
               personality.includes(item.id)
-                ? "border-[#D97A54] bg-[#F8F1E8]"
+                ? "border-sunset-500 bg-paper"
                 : "bg-white"
             }`}
           >

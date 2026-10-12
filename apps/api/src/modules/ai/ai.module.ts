@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 
 import { GoogleRoutesProvider } from 'src/config/providers/routes/google-routes.provider';
 import { ActivityModule } from '../activity/activity.module';
+import { ConversationModule } from '../conversation/conversation.module';
 import { BudgetModule } from '../budget/budget.module';
 import { MemoryModule } from '../memory/memory.module';
 import { TripModule } from '../trip/trip.module';
@@ -11,6 +12,9 @@ import { LangChainToolAdapter } from './langchain/tools/langchain-tool.adapter';
 import { CompanionAgent } from './agents/companion/companion.agent';
 import { CompanionService } from './agents/companion/companion.service';
 import { PlannerAgent } from './agents/planner/planner.agent';
+import { RecommendationAgent } from './agents/recommendation/recommendation.agent';
+import { ReflectionAgent } from './agents/reflection/reflection.agent';
+import { TravelDNAAgent } from './agents/travelDna/travelDna.agent';
 import { AIController } from './ai.controller';
 import { AIService } from './ai.service';
 import { AIMemoryModule } from './memory/memory.module';
@@ -88,6 +92,7 @@ import { WeatherTool } from './tools/weather.tool';
 @Module({
   imports: [
     AIMemoryModule,
+    ConversationModule,
     MemoryModule,
     TripModule,
     ActivityModule,
@@ -100,6 +105,9 @@ import { WeatherTool } from './tools/weather.tool';
     CompanionService,
     PlannerAgent,
     CompanionAgent,
+    ReflectionAgent,
+    TravelDNAAgent,
+    RecommendationAgent,
     OpenAIProvider,
     AIFailureClassifierService,
     AIFailurePolicyService,
@@ -235,6 +243,9 @@ import { WeatherTool } from './tools/weather.tool';
     CompanionService,
     PromptBuilder,
     PlannerAgent,
+    ReflectionAgent,
+    TravelDNAAgent,
+    RecommendationAgent,
     AgentRegistry,
     ToolRegistry,
     MultiToolExecutionService,

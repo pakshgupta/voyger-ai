@@ -18,6 +18,9 @@ const DEFAULT_DAY_START_MINUTES = 9 * 60;
 const DEFAULT_SLOT_MINUTES = 120;
 const DEFAULT_DURATION_MINUTES = 60;
 
+/** Stored when the caller has no Google place id for the destination. */
+export const UNRESOLVED_PLACE_ID = 'unresolved';
+
 const TITLE_MAX = 120;
 const TEXT_MAX = 1000;
 
@@ -113,6 +116,7 @@ export class TripPlanFactory {
 
     const tripId = new Types.ObjectId();
     const stayId = new Types.ObjectId();
+    const googlePlaceId = input.googlePlaceId ?? UNRESOLVED_PLACE_ID;
 
     const days: TripPlanDocuments['days'] = [];
     const activities: TripPlanDocuments['activities'] = [];
@@ -141,7 +145,7 @@ export class TripPlanFactory {
           _id: new Types.ObjectId(),
           tripDayId: dayId,
           // The planner has no place lookup yet; clients can resolve later.
-          googlePlaceId: input.googlePlaceId,
+          googlePlaceId,
           bookingId: null,
           title: clip(planActivity.title, TITLE_MAX),
           description: clip(planActivity.description, TEXT_MAX),
@@ -182,7 +186,7 @@ export class TripPlanFactory {
     const stay = {
       _id: stayId,
       tripId,
-      googlePlaceId: input.googlePlaceId,
+      googlePlaceId,
       stayLocationId: null,
       title: clip(plan.destination, TITLE_MAX),
       description: clip(plan.summary, TEXT_MAX),
@@ -203,6 +207,7 @@ export class TripPlanFactory {
       ownerUserId: new Types.ObjectId(ownerUserId),
       title: clip(plan.tripTitle, TITLE_MAX),
       description: clip(plan.summary, TEXT_MAX),
+      // No Place collection exists yet; without one, mint a stand-in id.
       primaryPlaceId: new Types.ObjectId(input.primaryPlaceId),
       startDate: input.startDate,
       endDate: input.endDate,

@@ -6,15 +6,9 @@ interface Props {
   className?: string;
 }
 
+/** The single h1 of a page. */
 export function PageHeading({ children, className }: Props) {
   return (
-    <h1
-      className={cn(
-        "font-display text-4xl font-extrabold tracking-tight sm:text-5xl",
-        className,
-      )}
-    >
-      {children}
-    </h1>
+    <h1 className={cn("heading-1 text-foreground", className)}>{children}</h1>
   );
 }
