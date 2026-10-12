@@ -1,0 +1,47 @@
+import { Body, Controller, HttpCode, Post, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ZodValidationPipe } from 'src/common/pipes/zod-validation.pipe';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { JwtAuthGuard } from '../auth/guards/jwt.auth.guard';
+import type { AuthUser } from '../auth/interfaces/auth-user.interface';
+import {
+  DraftTripPlanSchema,
+  type DraftTripPlanInput,
+} from './schema/draft-trip-plan.schema';
+import {
+  ReviewTripPlanSchema,
+  type ReviewTripPlanInput,
+} from './schema/review-trip-plan.schema';
+import { TripPlanningService } from './tripPlanning.service';
+
+@ApiTags('Planner')
+@ApiBearerAuth('JWT')
+@UseGuards(JwtAuthGuard)
+@Controller('planner')
+export class TripPlanningController {
+  constructor(private readonly tripPlanningService: TripPlanningService) {}
+
+  @Post('draft')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Generate an AI itinerary draft (not saved)',
+  })
+  draft(
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodValidationPipe(DraftTripPlanSchema)) body: DraftTripPlanInput,
+  ) {
+    return this.tripPlanningService.draft(user.id, body);
+  }
+
+  @Post('review')
+  @ApiOperation({
+    summary: 'Save a reviewed itinerary as a trip (draft, or confirmed)',
+  })
+  review(
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodValidationPipe(ReviewTripPlanSchema))
+    body: ReviewTripPlanInput,
+  ) {
+    return this.tripPlanningService.review(user.id, body);
+  }
+}

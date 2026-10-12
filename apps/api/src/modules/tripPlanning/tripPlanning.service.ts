@@ -1,0 +1,36 @@
+import { Injectable } from '@nestjs/common';
+import { PlannerAgent } from '../ai/agents/planner/planner.agent';
+import type { DraftTripPlanInput } from './schema/draft-trip-plan.schema';
+import type { ReviewTripPlanInput } from './schema/review-trip-plan.schema';
+import { TripPlanFactory } from './tripPlan.factory';
+import { TripPlanPersistence } from './tripPlan.persistence';
+
+@Injectable()
+export class TripPlanningService {
+  constructor(
+    private readonly plannerAgent: PlannerAgent,
+    private readonly tripPlanFactory: TripPlanFactory,
+    private readonly tripPlanPersistence: TripPlanPersistence,
+  ) {}
+
+  /** Generates an itinerary for the user to review. Nothing is persisted. */
+  async draft(userId: string, input: DraftTripPlanInput) {
+    const plan = await this.plannerAgent.execute(userId, input);
+    return { request: input, plan };
+  }
+
+  /** Persists the reviewed (possibly edited) plan as a trip graph. */
+  async review(userId: string, input: ReviewTripPlanInput) {
+    const documents = this.tripPlanFactory.build(userId, input);
+    await this.tripPlanPersistence.save(documents);
+
+    const { trip, stays, days, activities } = documents;
+    return {
+      tripId: trip._id.toString(),
+      stayId: stays[0]._id.toString(),
+      status: trip.status,
+      totalDays: days.length,
+      totalActivities: activities.length,
+    };
+  }
+}
