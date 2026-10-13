@@ -31,13 +31,20 @@ import { AviationstackProvider } from './providers/flights/aviationstack.provide
 import { FlightProviderRouter } from './providers/flights/flight-provider.routes';
 import { AmadeusHotelProvider } from './providers/hotels/amadeus.provider';
 import { HotelProviderRouter } from './providers/hotels/hotel-provider.routes';
-import { StayApiHotelProvider } from './providers/hotels/stayapi.provider';
 import { OpenAIProvider } from './providers/openai.provider';
 import { FoursquareProvider } from './providers/places/foursquare.provider';
 import { GooglePlacesProvider } from './providers/places/google-places.provider';
 import { PlacesProviderRouter } from './providers/places/places-provider.routes';
+import { TripadvisorClient } from './providers/tripadvisor/tripadvisor.client';
+import {
+  TripadvisorAirportResolver,
+  TripadvisorHotelProvider,
+  TripadvisorPlacesProvider,
+  TripadvisorRestaurantProvider,
+} from './providers/tripadvisor/tripadvisor.providers';
 import {
   AI_PROVIDER_TOKEN,
+  AIRPORT_RESOLVER,
   AMADEUS_FLIGHT_PROVIDER,
   AMADEUS_HOTEL_PROVIDER,
   ANTHROPIC_AI_PROVIDER,
@@ -55,7 +62,9 @@ import {
   PLACES_PROVIDER,
   RESTAURANT_PROVIDER,
   ROUTES_PROVIDER,
-  STAYAPI_HOTEL_PROVIDER,
+  TRIPADVISOR_HOTEL_PROVIDER,
+  TRIPADVISOR_PLACES_PROVIDER,
+  TRIPADVISOR_RESTAURANT_PROVIDER,
 } from './providers/provider.tokens';
 import { FoursquareRestaurantProvider } from './providers/restaurants/foursquare-restaurant.provider';
 import { GoogleRestaurantProvider } from './providers/restaurants/google-restaurant.provider';
@@ -163,6 +172,10 @@ import { WeatherTool } from './tools/weather.tool';
       provide: AVIATIONSTACK_FLIGHT_PROVIDER,
       useExisting: AviationstackProvider,
     },
+    {
+      provide: AIRPORT_RESOLVER,
+      useExisting: TripadvisorAirportResolver,
+    },
     FlightProviderRouter,
     {
       provide: FLIGHT_PROVIDER,
@@ -194,14 +207,26 @@ import { WeatherTool } from './tools/weather.tool';
     },
     RoutesTool,
     AmadeusHotelProvider,
-    StayApiHotelProvider,
+    TripadvisorClient,
+    TripadvisorHotelProvider,
+    TripadvisorRestaurantProvider,
+    TripadvisorPlacesProvider,
+    TripadvisorAirportResolver,
     {
       provide: AMADEUS_HOTEL_PROVIDER,
       useExisting: AmadeusHotelProvider,
     },
     {
-      provide: STAYAPI_HOTEL_PROVIDER,
-      useExisting: StayApiHotelProvider,
+      provide: TRIPADVISOR_HOTEL_PROVIDER,
+      useExisting: TripadvisorHotelProvider,
+    },
+    {
+      provide: TRIPADVISOR_RESTAURANT_PROVIDER,
+      useExisting: TripadvisorRestaurantProvider,
+    },
+    {
+      provide: TRIPADVISOR_PLACES_PROVIDER,
+      useExisting: TripadvisorPlacesProvider,
     },
     HotelProviderRouter,
     {
@@ -250,6 +275,12 @@ import { WeatherTool } from './tools/weather.tool';
     ToolRegistry,
     MultiToolExecutionService,
     AIProviderRouter,
+    // Live travel data, used to ground and complement trip plans.
+    HOTEL_PROVIDER,
+    RESTAURANT_PROVIDER,
+    PLACES_PROVIDER,
+    FLIGHT_PROVIDER,
+    AIRPORT_RESOLVER,
   ],
 })
 export class AIModule {}

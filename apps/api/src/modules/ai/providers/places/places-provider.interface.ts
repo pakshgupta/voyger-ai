@@ -19,6 +19,8 @@ export interface PlaceResult {
   priceLevel?: string;
   types?: string[];
   businessStatus?: string;
+  /** A key-free image URL, safe to send to browsers. */
+  photoUrl?: string;
   source: string;
   raw?: unknown;
 }

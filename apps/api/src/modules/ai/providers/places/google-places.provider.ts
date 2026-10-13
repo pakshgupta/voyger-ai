@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unsafe-call */
 /* eslint-disable @typescript-eslint/no-unsafe-assignment */
 /* eslint-disable @typescript-eslint/no-unsafe-member-access */
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
@@ -10,6 +9,7 @@ import {
   PlaceSearchResponse,
   PlacesProvider,
 } from './places-provider.interface';
+import { resolveFirstPhotos } from './google-photo';
 
 @Injectable()
 export class GooglePlacesProvider implements PlacesProvider {
@@ -75,14 +75,19 @@ export class GooglePlacesProvider implements PlacesProvider {
               'places.priceLevel',
               'places.types',
               'places.businessStatus',
+              'places.photos',
             ].join(','),
           },
         },
       );
 
+      const places: { photos?: { name?: string }[] }[] =
+        response.data.places ?? [];
+      const photos = await resolveFirstPhotos(places, this.apiKey);
+
       return {
         provider: 'google_places',
-        places: (response.data.places ?? []).map((place: any) => ({
+        places: places.map((place: any, index: number) => ({
           id: place.id,
           name: place.displayName?.text ?? 'Unknown place',
           formattedAddress: place.formattedAddress,
@@ -93,6 +98,7 @@ export class GooglePlacesProvider implements PlacesProvider {
           priceLevel: place.priceLevel,
           types: place.types,
           businessStatus: place.businessStatus,
+          photoUrl: photos[index],
           source: 'google_places',
 
           raw: place,

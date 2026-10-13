@@ -52,7 +52,10 @@ export function PlannerForm({ initial, onSubmit }: PlannerFormProps) {
       noValidate
       className="space-y-6 rounded-3xl border border-line bg-card p-6 shadow-card sm:p-8"
     >
-      <Field label="Where would you like to go?" error={errors.destination?.message}>
+      <Field
+        label="Where would you like to go?"
+        error={errors.destination?.message}
+      >
         {(control) => (
           <Input
             {...control}
@@ -60,6 +63,21 @@ export function PlannerForm({ initial, onSubmit }: PlannerFormProps) {
             placeholder="Lisbon, Kyoto, the Amalfi Coast…"
             autoComplete="off"
             autoFocus
+          />
+        )}
+      </Field>
+
+      <Field
+        label="Flying from (optional)"
+        error={errors.origin?.message}
+        hint="A city or airport, like Delhi or DEL. Adds flight options to your plan."
+      >
+        {(control) => (
+          <Input
+            {...control}
+            {...register("origin")}
+            placeholder="Delhi"
+            autoComplete="off"
           />
         )}
       </Field>
@@ -98,7 +116,10 @@ export function PlannerForm({ initial, onSubmit }: PlannerFormProps) {
           name="travelers"
           render={({ field }) => (
             <div className="space-y-1.5">
-              <span id="travelers-label" className="block text-sm font-semibold">
+              <span
+                id="travelers-label"
+                className="block text-sm font-semibold"
+              >
                 Travelers
               </span>
               <div
@@ -171,7 +192,8 @@ export function PlannerForm({ initial, onSubmit }: PlannerFormProps) {
         render={({ field }) => (
           <fieldset className="space-y-2">
             <legend className="text-sm font-semibold">
-              What do you enjoy? <span className="font-normal text-ink-soft">Pick any</span>
+              What do you enjoy?{" "}
+              <span className="font-normal text-ink-soft">Pick any</span>
             </legend>
 
             <div className="flex flex-wrap gap-2">

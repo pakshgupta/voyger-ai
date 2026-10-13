@@ -1,8 +1,10 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 
+import { firstSuccessful } from '../provider-chain';
 import {
   FOURSQUARE_PROVIDER,
   GOOGLE_PLACES_PROVIDER,
+  TRIPADVISOR_PLACES_PROVIDER,
 } from '../provider.tokens';
 
 import {
@@ -11,21 +13,27 @@ import {
   type PlacesProvider,
 } from './places-provider.interface';
 
+/** Google, then Foursquare, then Tripadvisor. */
 @Injectable()
 export class PlacesProviderRouter implements PlacesProvider {
+  private readonly logger = new Logger(PlacesProviderRouter.name);
+
   constructor(
     @Inject(GOOGLE_PLACES_PROVIDER)
     private readonly primary: PlacesProvider,
 
     @Inject(FOURSQUARE_PROVIDER)
     private readonly fallback: PlacesProvider,
+
+    @Inject(TRIPADVISOR_PLACES_PROVIDER)
+    private readonly lastResort: PlacesProvider,
   ) {}
 
-  async search(request: PlaceSearchRequest): Promise<PlaceSearchResponse> {
-    try {
-      return await this.primary.search(request);
-    } catch {
-      return this.fallback.search(request);
-    }
+  search(request: PlaceSearchRequest): Promise<PlaceSearchResponse> {
+    return firstSuccessful(
+      [this.primary, this.fallback, this.lastResort],
+      (provider) => provider.search(request),
+      this.logger,
+    );
   }
 }

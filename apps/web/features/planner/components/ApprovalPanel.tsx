@@ -56,7 +56,8 @@ export function ApprovalPanel({
     >
       <h2 className="heading-3">Happy with this plan?</h2>
       <p className="mt-1 text-sm text-ink-soft">
-        Nothing is saved yet. Save it to your trips, or ask Voyager to change it.
+        Nothing is saved yet. Save it to your trips, or ask Voyager to change
+        it.
       </p>
 
       <Button

@@ -1,7 +1,11 @@
 import { z } from 'zod';
 import { PlannerSchema } from 'src/modules/ai/dto/planner.dto';
 
-export const MAX_TRIP_DAYS = 60;
+/**
+ * Longest trip Voyager plans in one go. A plan is a single model response
+ * (about 70 tokens per activity), so longer trips would be cut off.
+ */
+export const MAX_TRIP_DAYS = 14;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

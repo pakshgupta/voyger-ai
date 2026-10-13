@@ -1,0 +1,160 @@
+import type { WeatherDay, WeatherOutlook } from './trip-options.types';
+
+/**
+ * Weather for a trip's dates from Open-Meteo (free, no key).
+ *
+ * Real forecasts only reach ~16 days ahead. For trips further out we show what
+ * the same dates were like last year, clearly labelled, which is still useful
+ * for packing and pacing and is never presented as a forecast.
+ */
+
+const FORECAST_HORIZON_DAYS = 15;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const TIMEOUT_MS = 8000;
+
+interface DailyBlock {
+  time?: string[];
+  weather_code?: (number | null)[];
+  temperature_2m_max?: (number | null)[];
+  temperature_2m_min?: (number | null)[];
+  precipitation_sum?: (number | null)[];
+  precipitation_probability_max?: (number | null)[];
+}
+
+async function getJson<T>(url: URL): Promise<T> {
+  const response = await fetch(url, {
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+
+  if (!response.ok) throw new Error(`Open-Meteo HTTP ${response.status}`);
+
+  return (await response.json()) as T;
+}
+
+/** "Kyoto, Japan" -> coordinates of the best match for "Kyoto". */
+async function geocode(
+  destination: string,
+): Promise<{ latitude: number; longitude: number } | null> {
+  const url = new URL('https://geocoding-api.open-meteo.com/v1/search');
+  url.searchParams.set('name', destination.split(',')[0].trim());
+  url.searchParams.set('count', '1');
+  url.searchParams.set('language', 'en');
+
+  const body = await getJson<{
+    results?: { latitude: number; longitude: number }[];
+  }>(url);
+
+  return body.results?.[0] ?? null;
+}
+
+/** WMO weather code in words, for the planner prompt. */
+export function describeWeatherCode(code: number): string {
+  if (code === 0) return 'clear';
+  if (code <= 2) return 'partly cloudy';
+  if (code === 3) return 'cloudy';
+  if (code <= 48) return 'fog';
+  if (code <= 57) return 'drizzle';
+  if (code <= 67 || (code >= 80 && code <= 82)) return 'rain';
+  if (code <= 77 || code === 85 || code === 86) return 'snow';
+
+  return 'thunderstorms';
+}
+
+/**
+ * A day worth planning indoors. Forecasts carry a rain chance; last year's
+ * data only has the amount. (Same rule as the web app's weather strip.)
+ */
+export function isWetDay(day: WeatherDay): boolean {
+  return day.precipitationChance !== undefined
+    ? day.precipitationChance >= 40 || (day.precipitation ?? 0) >= 5
+    : (day.precipitation ?? 0) >= 2;
+}
+
+const shiftYear = (date: string, years: number) =>
+  `${Number(date.slice(0, 4)) + years}${date.slice(4)}`;
+
+export function toWeatherDays(daily: DailyBlock, yearShift = 0): WeatherDay[] {
+  return (daily.time ?? []).flatMap((date, i) => {
+    const tempMax = daily.temperature_2m_max?.[i];
+    const tempMin = daily.temperature_2m_min?.[i];
+    const code = daily.weather_code?.[i];
+
+    if (tempMax == null || tempMin == null || code == null) return [];
+
+    return [
+      {
+        date: shiftYear(date, yearShift),
+        tempMax: Math.round(tempMax),
+        tempMin: Math.round(tempMin),
+        precipitation: daily.precipitation_sum?.[i] ?? undefined,
+        precipitationChance:
+          daily.precipitation_probability_max?.[i] ?? undefined,
+        code,
+      },
+    ];
+  });
+}
+
+export async function tripWeather(
+  destination: string,
+  startDate: string,
+  endDate: string,
+  now = new Date(),
+): Promise<WeatherOutlook> {
+  const place = await geocode(destination);
+
+  if (!place) {
+    return {
+      status: 'empty',
+      items: [],
+      note: `We couldn't find weather for ${destination}.`,
+    };
+  }
+
+  const daysAhead = (new Date(endDate).getTime() - now.getTime()) / DAY_MS;
+  const forecast = daysAhead <= FORECAST_HORIZON_DAYS;
+
+  const url = new URL(
+    forecast
+      ? 'https://api.open-meteo.com/v1/forecast'
+      : 'https://archive-api.open-meteo.com/v1/archive',
+  );
+  url.searchParams.set('latitude', String(place.latitude));
+  url.searchParams.set('longitude', String(place.longitude));
+  url.searchParams.set('timezone', 'auto');
+  url.searchParams.set(
+    'daily',
+    [
+      'weather_code',
+      'temperature_2m_max',
+      'temperature_2m_min',
+      'precipitation_sum',
+      ...(forecast ? ['precipitation_probability_max'] : []),
+    ].join(','),
+  );
+  url.searchParams.set(
+    'start_date',
+    forecast ? startDate : shiftYear(startDate, -1),
+  );
+  url.searchParams.set('end_date', forecast ? endDate : shiftYear(endDate, -1));
+
+  const body = await getJson<{ daily?: DailyBlock }>(url);
+  const items = toWeatherDays(body.daily ?? {}, forecast ? 0 : 1);
+
+  if (!items.length) {
+    return {
+      status: 'empty',
+      items,
+      note: 'No weather data for these dates yet.',
+    };
+  }
+
+  return {
+    status: 'ok',
+    items,
+    basis: forecast ? 'forecast' : 'last_year',
+    note: forecast
+      ? 'Forecast for your dates. It can change, so check again before you go.'
+      : 'Your trip is beyond the forecast range, so this is what the same dates were like last year.',
+  };
+}

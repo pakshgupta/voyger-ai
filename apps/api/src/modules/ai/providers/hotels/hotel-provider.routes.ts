@@ -1,8 +1,9 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 
+import { firstSuccessful } from '../provider-chain';
 import {
   AMADEUS_HOTEL_PROVIDER,
-  STAYAPI_HOTEL_PROVIDER,
+  TRIPADVISOR_HOTEL_PROVIDER,
 } from '../provider.tokens';
 
 import {
@@ -11,20 +12,28 @@ import {
   HotelSearchResult,
 } from './hotel-provider.interface';
 
+/**
+ * Tripadvisor listings first. Amadeus (bookable offers) is kept as a backup
+ * for when working Amadeus credentials exist; its self-service test host
+ * (test.api.amadeus.com) no longer resolves, so trying it first only added a
+ * failed call to every search.
+ */
 @Injectable()
 export class HotelProviderRouter implements HotelProvider {
+  private readonly logger = new Logger(HotelProviderRouter.name);
+
   constructor(
-    @Inject(AMADEUS_HOTEL_PROVIDER)
+    @Inject(TRIPADVISOR_HOTEL_PROVIDER)
     private readonly primary: HotelProvider,
-    @Inject(STAYAPI_HOTEL_PROVIDER)
+    @Inject(AMADEUS_HOTEL_PROVIDER)
     private readonly fallback: HotelProvider,
   ) {}
 
-  async searchHotels(input: HotelSearchInput): Promise<HotelSearchResult> {
-    try {
-      return await this.primary.searchHotels(input);
-    } catch {
-      return this.fallback.searchHotels(input);
-    }
+  searchHotels(input: HotelSearchInput): Promise<HotelSearchResult> {
+    return firstSuccessful(
+      [this.primary, this.fallback],
+      (provider) => provider.searchHotels(input),
+      this.logger,
+    );
   }
 }

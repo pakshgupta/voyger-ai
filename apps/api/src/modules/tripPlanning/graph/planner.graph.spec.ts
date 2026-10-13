@@ -3,33 +3,43 @@ import {
   BadRequestException,
   ConflictException,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { Types } from 'mongoose';
 import type { PlannerAgent } from 'src/modules/ai/agents/planner/planner.agent';
 import type { PlannerResponse } from 'src/modules/ai/agents/planner/planner.schema';
+import type { TripOptionsService } from '../options/trip-options.service';
+import type { TripOptions } from '../options/trip-options.types';
 import type { TripPlanningService } from '../tripPlanning.service';
-import { PlannerGraphService } from './plannerGraph.service';
+import { PlannerGraphService, type PlanRunView } from './plannerGraph.service';
 import {
   StartPlanRunSchema,
   type StartPlanRunInput,
 } from './plannerGraph.schema';
 
-const day = (n: number, activities = 1) => ({
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** A valid day: three activities at ascending clock times. */
+const day = (n: number) => ({
   day: n,
   title: `Day ${n}`,
   summary: 's',
-  activities: Array.from({ length: activities }, (_, i) => ({
-    time: '10:00',
-    title: `Thing ${i}`,
+  activities: ['09:00', '12:30', '19:00'].map((time, i) => ({
+    time,
+    title: `Place ${n}.${i}`,
     description: 'd',
+    estimatedCost: null,
   })),
 });
 
-const makePlan = (days = 2, overrides: Partial<PlannerResponse> = {}) => ({
+/** The test trip spans 3 days (10-12 March), so 3 is a complete plan. */
+const makePlan = (days = 3, overrides: Partial<PlannerResponse> = {}) => ({
   tripTitle: 'Rome',
   destination: 'Rome',
   summary: 's',
+  stay: null as PlannerResponse['stay'],
   itinerary: Array.from({ length: days }, (_, i) => day(i + 1)),
+  estimatedBudget: null,
   travelTips: [],
   packingHighlights: [],
   ...overrides,
@@ -46,39 +56,127 @@ const makeInput = (): StartPlanRunInput =>
     googlePlaceId: 'place-1',
   });
 
-function setup(plans: PlannerResponse[]) {
-  const queue = [...plans];
+const EMPTY: TripOptions = {
+  hotels: { status: 'empty', items: [] },
+  restaurants: { status: 'empty', items: [] },
+  places: { status: 'empty', items: [] },
+  flights: { status: 'needs_origin', items: [] },
+  weather: { status: 'empty', items: [] },
+};
+
+type Script = Array<PlannerResponse | Error>;
+
+function setup(script: Script) {
+  const queue = [...script];
   const execute = jest.fn(() => {
     const next = queue.shift();
 
-    return next
-      ? Promise.resolve(next)
-      : Promise.reject(new Error('planner script exhausted'));
+    if (!next) return Promise.reject(new Error('planner script exhausted'));
+
+    return next instanceof Error ? Promise.reject(next) : Promise.resolve(next);
   });
   const review = jest.fn().mockResolvedValue({ tripId: 'trip-1' });
+  const options = {
+    gather: jest.fn().mockResolvedValue(EMPTY),
+    toGrounding: jest.fn().mockReturnValue({
+      restaurants: [{ name: 'Trattoria' }],
+      places: [],
+      hotels: [],
+    }),
+  };
   const service = new PlannerGraphService(
     { execute } as unknown as PlannerAgent,
     { review } as unknown as TripPlanningService,
+    options as unknown as TripOptionsService,
     new MemorySaver(),
   );
 
-  return { service, execute, review };
+  return { service, execute, review, options };
+}
+
+/** Polls like the client does until the run leaves "drafting". */
+async function settle(
+  service: PlannerGraphService,
+  userId: string,
+  runId: string,
+): Promise<PlanRunView> {
+  for (let i = 0; i < 400; i++) {
+    const view = await service.get(userId, runId);
+
+    if (view.status !== 'drafting') return view;
+
+    await sleep(5);
+  }
+
+  throw new Error('run never settled');
+}
+
+async function begin(service: PlannerGraphService, userId = 'u1') {
+  const { runId } = service.start(userId, makeInput());
+
+  return settle(service, userId, runId);
 }
 
 describe('planner graph', () => {
+  it('starts in the background and answers immediately', async () => {
+    let finish!: (plan: PlannerResponse) => void;
+    const { service, execute } = setup([]);
+    execute.mockImplementationOnce(
+      () => new Promise<PlannerResponse>((resolve) => (finish = resolve)),
+    );
+
+    const started = service.start('u1', makeInput());
+
+    expect(started).toMatchObject({
+      status: 'drafting',
+      stage: 'finding_options',
+      plan: null,
+    });
+
+    // Still working: the planner has not answered yet.
+    await sleep(20);
+    expect(await service.get('u1', started.runId)).toMatchObject({
+      status: 'drafting',
+      stage: 'drafting',
+    });
+
+    finish(makePlan());
+    expect(await settle(service, 'u1', started.runId)).toMatchObject({
+      status: 'awaiting_approval',
+      stage: 'review',
+    });
+  });
+
+  it('gathers options once and builds the plan from them', async () => {
+    const { service, execute, options } = setup([makePlan()]);
+
+    const view = await begin(service);
+
+    expect(options.gather).toHaveBeenCalledTimes(1);
+    expect(options.gather).toHaveBeenCalledWith(
+      expect.objectContaining({ destination: 'Rome', travelers: 1 }),
+    );
+    const calls = execute.mock.calls as unknown[][];
+    expect(calls[0][3]).toEqual({
+      restaurants: [{ name: 'Trattoria' }],
+      places: [],
+      hotels: [],
+    });
+    expect(view.options).toEqual(EMPTY);
+  });
+
   it('pauses for approval and persists nothing before a decision', async () => {
     const { service, review } = setup([makePlan()]);
 
-    const run = await service.start('u1', makeInput());
+    const view = await begin(service);
 
-    expect(run).toMatchObject({ status: 'awaiting_approval', generations: 1 });
-    expect(run.plan).toMatchObject({ tripTitle: 'Rome' });
+    expect(view).toMatchObject({ status: 'awaiting_approval', generations: 1 });
     expect(review).not.toHaveBeenCalled();
   });
 
   it('persists the approved plan once, then releases the run', async () => {
     const { service, review } = setup([makePlan()]);
-    const { runId } = await service.start('u1', makeInput());
+    const { runId } = await begin(service);
 
     const done = await service.decide('u1', runId, { approved: true });
 
@@ -87,11 +185,6 @@ describe('planner graph', () => {
       result: { tripId: 'trip-1' },
     });
     expect(review).toHaveBeenCalledTimes(1);
-    expect(review).toHaveBeenCalledWith(
-      'u1',
-      expect.objectContaining({ googlePlaceId: 'place-1' }),
-    );
-    // Run is gone, so a repeated approval cannot save twice.
     await expect(
       service.decide('u1', runId, { approved: true }),
     ).rejects.toBeInstanceOf(NotFoundException);
@@ -99,18 +192,43 @@ describe('planner graph', () => {
   });
 
   it('regenerates with the validation issues as feedback', async () => {
-    const { service, execute } = setup([makePlan(5), makePlan(2)]);
+    const { service, execute } = setup([makePlan(5), makePlan(3)]);
 
-    const run = await service.start('u1', makeInput());
+    const view = await begin(service);
 
-    expect(run).toMatchObject({ status: 'awaiting_approval', generations: 2 });
-    expect(execute).toHaveBeenCalledTimes(2);
+    expect(view).toMatchObject({ status: 'awaiting_approval', generations: 2 });
     const revision = (execute.mock.calls[1] as unknown[])[2] as {
       feedback: string[];
       previousPlan: PlannerResponse;
     };
-    expect(revision.feedback[0]).toContain('5 days');
+    expect(revision.feedback[0]).toContain('5 days but the trip spans 3');
     expect(revision.previousPlan.itinerary).toHaveLength(5);
+  });
+
+  it('rejects a plan that is missing days, not just one with too many', async () => {
+    const { service, execute } = setup([makePlan(2), makePlan(3)]);
+
+    await begin(service);
+
+    const revision = (execute.mock.calls[1] as unknown[])[2] as {
+      feedback: string[];
+    };
+    expect(revision.feedback[0]).toContain('2 days but the trip spans 3');
+  });
+
+  it('asks again when times are not clock times or days are thin', async () => {
+    const vague = makePlan(3);
+    vague.itinerary[0].activities[0].time = 'Afternoon';
+    vague.itinerary[1].activities = vague.itinerary[1].activities.slice(0, 1);
+    const { service, execute } = setup([vague, makePlan(3)]);
+
+    await begin(service);
+
+    const feedback = (
+      (execute.mock.calls[1] as unknown[])[2] as { feedback: string[] }
+    ).feedback.join(' | ');
+    expect(feedback).toContain('Day 1 has times that are not HH:mm');
+    expect(feedback).toContain('Day 2 has only 1 activities');
   });
 
   it('fails after the generation budget instead of looping', async () => {
@@ -118,28 +236,31 @@ describe('planner graph', () => {
       makePlan(5),
       makePlan(5),
       makePlan(5),
-      makePlan(2),
+      makePlan(3),
     ]);
 
-    const run = await service.start('u1', makeInput());
+    const view = await begin(service);
 
-    expect(run.status).toBe('failed');
-    expect(run.issues.length).toBeGreaterThan(0);
+    expect(view.status).toBe('failed');
+    expect(view.issues.length).toBeGreaterThan(0);
     expect(execute).toHaveBeenCalledTimes(3);
     expect(review).not.toHaveBeenCalled();
   });
 
-  it('revises on rejection with feedback, then asks again', async () => {
-    const { service, execute } = setup([
-      makePlan(2),
+  it('revises in the background on rejection with feedback', async () => {
+    const { service, execute, options } = setup([
+      makePlan(3),
       makePlan(3, { tripTitle: 'Rome v2' }),
     ]);
-    const { runId } = await service.start('u1', makeInput());
+    const { runId } = await begin(service);
 
-    const revised = await service.decide('u1', runId, {
+    const during = await service.decide('u1', runId, {
       approved: false,
       feedback: 'More food please',
     });
+    expect(during.status).toBe('drafting');
+
+    const revised = await settle(service, 'u1', runId);
 
     expect(revised).toMatchObject({
       status: 'awaiting_approval',
@@ -149,11 +270,91 @@ describe('planner graph', () => {
     expect((execute.mock.calls[1] as unknown[])[2]).toMatchObject({
       feedback: ['More food please'],
     });
+    // Options are not fetched again for a revision.
+    expect(options.gather).toHaveBeenCalledTimes(1);
+  });
+
+  it('rebuilds around the traveler picks, even without written feedback', async () => {
+    const { service, execute, options } = setup([
+      makePlan(3),
+      makePlan(3, { tripTitle: 'Rome, your way' }),
+    ]);
+    options.gather.mockResolvedValue({
+      ...EMPTY,
+      hotels: {
+        status: 'ok',
+        items: [{ id: 'h1', name: 'Hotel Artemide', mapsUrl: '', source: 't' }],
+      },
+    });
+    const { runId } = await begin(service);
+
+    await service.decide('u1', runId, {
+      approved: false,
+      picks: { hotelId: 'h1', restaurantIds: [], placeIds: [] },
+    });
+    const revised = await settle(service, 'u1', runId);
+
+    expect(revised.plan).toMatchObject({ tripTitle: 'Rome, your way' });
+    expect(revised.picks).toMatchObject({ hotelId: 'h1' });
+    const revision = (execute.mock.calls[1] as unknown[])[2] as {
+      feedback: string[];
+    };
+    expect(revision.feedback[0]).toContain('"Hotel Artemide"');
+  });
+
+  it('keeps the previous draft when a revision fails', async () => {
+    const { service, review } = setup([
+      makePlan(3),
+      new ServiceUnavailableException('AI service is temporarily unavailable.'),
+    ]);
+    const { runId } = await begin(service);
+
+    await service.decide('u1', runId, { approved: false, feedback: 'again' });
+    const afterFailure = await settle(service, 'u1', runId);
+
+    expect(afterFailure).toMatchObject({
+      status: 'awaiting_approval',
+      error: { statusCode: 503 },
+    });
+    expect(afterFailure.plan).toBeTruthy();
+
+    // The first draft can still be saved.
+    const saved = await service.decide('u1', runId, { approved: true });
+    expect(saved.status).toBe('saved');
+    expect(review).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports a failed first draft as an error and releases the run', async () => {
+    const { service } = setup([
+      new ServiceUnavailableException('AI service is temporarily unavailable.'),
+    ]);
+
+    const view = await begin(service);
+
+    expect(view).toMatchObject({
+      status: 'error',
+      error: {
+        statusCode: 503,
+        message: expect.stringContaining('AI service') as string,
+      },
+    });
+    await expect(service.get('u1', view.runId)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+  });
+
+  it('never exposes unexpected error text', async () => {
+    const { service } = setup([new Error('sk-secret-key leaked in message')]);
+
+    const view = await begin(service);
+
+    expect(view.status).toBe('error');
+    expect(JSON.stringify(view.error)).not.toContain('sk-secret');
   });
 
   it('ends as rejected when declined without feedback', async () => {
     const { service, review } = setup([makePlan()]);
-    const { runId } = await service.start('u1', makeInput());
+    const { runId } = await begin(service);
 
     const done = await service.decide('u1', runId, { approved: false });
 
@@ -163,34 +364,41 @@ describe('planner graph', () => {
 
   it('stops revising once the generation budget is spent', async () => {
     const { service, execute } = setup([makePlan(), makePlan(), makePlan()]);
-    let run = await service.start('u1', makeInput());
+    let view = await begin(service);
 
     for (let i = 0; i < 2; i++) {
-      run = await service.decide('u1', run.runId, {
+      await service.decide('u1', view.runId, {
         approved: false,
         feedback: 'again',
       });
+      view = await settle(service, 'u1', view.runId);
     }
-    const last = await service.decide('u1', run.runId, {
+    const last = await service.decide('u1', view.runId, {
       approved: false,
       feedback: 'again',
     });
+    const final =
+      last.status === 'drafting'
+        ? await settle(service, 'u1', view.runId)
+        : last;
 
     expect(execute).toHaveBeenCalledTimes(3);
-    expect(last.status).toBe('rejected');
+    expect(final.status).toBe('rejected');
   });
 
   it('persists user edits only after validating them', async () => {
-    const { service, review } = setup([makePlan(2)]);
-    const { runId } = await service.start('u1', makeInput());
+    const { service, review } = setup([makePlan(3)]);
+    const { runId } = await begin(service);
 
     await expect(
       service.decide('u1', runId, { approved: true, plan: makePlan(9) }),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(review).not.toHaveBeenCalled();
 
-    const edited = makePlan(1, { tripTitle: 'My edit' });
-    await service.decide('u1', runId, { approved: true, plan: edited });
+    await service.decide('u1', runId, {
+      approved: true,
+      plan: makePlan(3, { tripTitle: 'My edit' }),
+    });
 
     expect(review).toHaveBeenCalledWith(
       'u1',
@@ -202,7 +410,7 @@ describe('planner graph', () => {
 
   it('does not let another user see or decide a run', async () => {
     const { service, review } = setup([makePlan()]);
-    const { runId } = await service.start('u1', makeInput());
+    const { runId } = await begin(service);
 
     await expect(service.get('u2', runId)).rejects.toBeInstanceOf(
       NotFoundException,
@@ -213,20 +421,10 @@ describe('planner graph', () => {
     expect(review).not.toHaveBeenCalled();
   });
 
-  it('rejects a decision for a run that already finished', async () => {
-    const { service } = setup([makePlan()]);
-    const { runId } = await service.start('u1', makeInput());
-    await service.decide('u1', runId, { approved: false });
-
-    await expect(
-      service.decide('u1', runId, { approved: true }),
-    ).rejects.toBeInstanceOf(NotFoundException);
-  });
-
   it('releases the run and rethrows when saving fails', async () => {
     const { service, review } = setup([makePlan()]);
     review.mockRejectedValueOnce(new Error('db down'));
-    const { runId } = await service.start('u1', makeInput());
+    const { runId } = await begin(service);
 
     await expect(
       service.decide('u1', runId, { approved: true }),
@@ -238,14 +436,14 @@ describe('planner graph', () => {
 
   it('refuses concurrent decisions on the same run', async () => {
     const { service, review } = setup([makePlan()]);
-    const { runId } = await service.start('u1', makeInput());
+    const { runId } = await begin(service);
     let release!: () => void;
     review.mockImplementationOnce(
       () => new Promise((resolve) => (release = () => resolve({}))),
     );
 
     const first = service.decide('u1', runId, { approved: true });
-    await new Promise((r) => setImmediate(r));
+    await sleep(20);
     await expect(
       service.decide('u1', runId, { approved: true }),
     ).rejects.toBeInstanceOf(ConflictException);

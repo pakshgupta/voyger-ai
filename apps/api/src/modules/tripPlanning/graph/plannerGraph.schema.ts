@@ -1,4 +1,4 @@
-import { PlannerResponseSchema } from 'src/modules/ai/agents/planner/planner.schema';
+import { PlannerPlanInputSchema } from 'src/modules/ai/agents/planner/planner.schema';
 import { TripVisibility } from 'src/models/trip/trip.enums';
 import { z } from 'zod';
 import { DraftTripPlanSchema } from '../schema/draft-trip-plan.schema';
@@ -20,17 +20,30 @@ export const StartPlanRunSchema = z.object({
 
 export type StartPlanRunInput = z.infer<typeof StartPlanRunSchema>;
 
+const OPTION_ID = z.string().trim().min(1).max(200);
+
+/** Venues the traveler chose from the run's options, for a rebuild. */
+export const PlanPicksSchema = z.object({
+  hotelId: OPTION_ID.nullish(),
+  restaurantIds: z.array(OPTION_ID).max(12).default([]),
+  placeIds: z.array(OPTION_ID).max(12).default([]),
+});
+
+export type PlanPicks = z.infer<typeof PlanPicksSchema>;
+
 /** What the human decides at the approval step. */
 export const PlanDecisionSchema = z.union([
   z.object({
     approved: z.literal(true),
     /** Optional edits; re-validated before the run resumes. */
-    plan: PlannerResponseSchema.optional(),
+    plan: PlannerPlanInputSchema.optional(),
   }),
   z.object({
     approved: z.literal(false),
     /** With feedback the planner revises (bounded); without, the run ends. */
     feedback: z.string().trim().min(1).max(1000).optional(),
+    /** Venues to rebuild the plan around; also triggers a revision. */
+    picks: PlanPicksSchema.optional(),
   }),
 ]);
 

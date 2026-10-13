@@ -121,9 +121,13 @@ export class AIProviderRouter implements AIProvider {
     this.acquire(request);
 
     try {
+      let primaryReason = '';
+
       try {
         return await this.attempt(route.primary, request, call, usageOf);
       } catch (error) {
+        primaryReason = describeFailure(error);
+
         if (
           !this.aiFailurePolicyService.shouldFallback(
             error,
@@ -134,14 +138,16 @@ export class AIProviderRouter implements AIProvider {
         }
 
         this.logger.warn(
-          `Primary AI provider "${route.primary.provider}" failed. Falling back to "${route.fallback.provider}".`,
+          `Primary AI provider "${route.primary.provider}" failed (${primaryReason}). Falling back to "${route.fallback.provider}".`,
         );
       }
 
       try {
         return await this.attempt(route.fallback, request, call, usageOf);
-      } catch {
-        this.logger.error('Primary and fallback AI providers failed.');
+      } catch (error) {
+        this.logger.error(
+          `Primary and fallback AI providers failed. ${route.primary.provider}: ${primaryReason}; ${route.fallback.provider}: ${describeFailure(error)}`,
+        );
 
         throw new AIProviderUnavailableException();
       }
@@ -239,4 +245,12 @@ export class AIProviderRouter implements AIProvider {
 
     await this.aiCacheService.set(key, result, ttl);
   }
+}
+
+/** Status and message of a provider failure, trimmed for one log line. */
+function describeFailure(error: unknown): string {
+  const status = (error as { status?: number })?.status;
+  const message = error instanceof Error ? error.message : String(error);
+
+  return `${status ? `HTTP ${status}: ` : ''}${message}`.slice(0, 240);
 }

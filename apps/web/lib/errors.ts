@@ -14,6 +14,8 @@ export function requestErrorMessage(error: unknown): string {
   switch (status) {
     case 404:
       return "We couldn't find that. It may have been removed.";
+    case 503:
+      return "Voyager's AI service isn't available right now. Please try again in a few minutes.";
     case 429:
       return "You've reached the limit for now. Please wait a minute and try again.";
     case 400:

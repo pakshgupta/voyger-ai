@@ -1,42 +1,38 @@
 "use client";
 
 import { Check, Sparkles } from "lucide-react";
-import { useEffect, useState } from "react";
 
 import { cn } from "@/lib/utils";
 
+import type { PlanStage } from "../types";
+
 /**
- * What the planner genuinely does, in order: read what Voyager remembers about
- * you, draft the days, then check the draft against your dates and budget.
- * The timings are a guess at pacing, not a real progress signal, so the copy
- * never claims a percentage.
+ * The steps Voyager really takes, in order. The active one comes from the
+ * server (`stage`), so this shows what is actually happening: no timers, no
+ * percentages.
  */
-const STAGES = [
-  { label: "Reading your preferences", after: 0 },
-  { label: "Drafting your days", after: 6_000 },
-  { label: "Checking it fits your dates and budget", after: 22_000 },
-] as const;
+const STEPS: { stage: PlanStage; label: string }[] = [
+  {
+    stage: "finding_options",
+    label: "Finding hotels, restaurants and things to do",
+  },
+  { stage: "drafting", label: "Drafting your days" },
+  { stage: "checking", label: "Checking every day is complete and realistic" },
+];
 
 export function PlanningProgress({
   destination,
+  stage = "finding_options",
   revising = false,
 }: {
   destination?: string;
+  stage?: PlanStage;
   revising?: boolean;
 }) {
-  const [elapsed, setElapsed] = useState(0);
-
-  useEffect(() => {
-    const started = Date.now();
-    const timer = setInterval(() => setElapsed(Date.now() - started), 1_000);
-
-    return () => clearInterval(timer);
-  }, []);
-
-  const current = STAGES.reduce(
-    (index, stage, i) => (elapsed >= stage.after ? i : index),
-    0,
-  );
+  // A revision reuses the options found the first time, so it starts at drafting.
+  const steps = revising ? STEPS.slice(1) : STEPS;
+  const found = steps.findIndex((s) => s.stage === stage);
+  const current = found === -1 ? steps.length - 1 : found;
 
   return (
     <div
@@ -57,17 +53,18 @@ export function PlanningProgress({
       </h2>
 
       <p className="mt-2 text-ink-soft">
-        This can take up to a minute. Feel free to stay on this page.
+        This usually takes under a minute. You can stay on this page; it will
+        pick up where it left off if you refresh.
       </p>
 
       <ol className="mx-auto mt-8 max-w-sm space-y-3 text-left">
-        {STAGES.map((stage, i) => {
+        {steps.map((step, i) => {
           const done = i < current;
           const active = i === current;
 
           return (
             <li
-              key={stage.label}
+              key={step.stage}
               className={cn(
                 "flex items-center gap-3 text-[0.9375rem]",
                 done || active ? "text-foreground" : "text-ink-mute",
@@ -85,11 +82,11 @@ export function PlanningProgress({
                 {done ? (
                   <Check className="size-3.5" />
                 ) : active ? (
-                  <span className="size-2 rounded-full bg-sunset-500 animate-pulse-soft motion-reduce:animate-none" />
+                  <span className="size-2 animate-pulse-soft rounded-full bg-sunset-500 motion-reduce:animate-none" />
                 ) : null}
               </span>
               <span>
-                {stage.label}
+                {step.label}
                 {done && <span className="sr-only"> (done)</span>}
                 {active && <span className="sr-only"> (in progress)</span>}
               </span>

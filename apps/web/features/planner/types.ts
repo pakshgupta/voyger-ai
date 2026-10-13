@@ -5,7 +5,8 @@ export interface PlanActivity {
   time: string;
   title: string;
   description: string;
-  estimatedCost?: number;
+  /** Null when Voyager has no estimate. */
+  estimatedCost?: number | null;
 }
 
 export interface PlanDay {
@@ -15,12 +16,20 @@ export interface PlanDay {
   activities: PlanActivity[];
 }
 
+export interface PlanStay {
+  /** Exactly a hotel name from the options. */
+  name: string;
+  reason: string;
+}
+
 export interface Plan {
   tripTitle: string;
   destination: string;
   summary: string;
+  /** The hotel Voyager recommends as the base (null if none were found). */
+  stay?: PlanStay | null;
   itinerary: PlanDay[];
-  estimatedBudget?: number;
+  estimatedBudget?: number | null;
   travelTips: string[];
   packingHighlights: string[];
 }
@@ -31,7 +40,133 @@ export type PlanRunStatus =
   | "approved"
   | "saved"
   | "rejected"
-  | "failed";
+  | "failed"
+  /** No plan could be produced; see `error`. */
+  | "error";
+
+/** What Voyager is doing while status is "drafting". */
+export type PlanStage =
+  "finding_options" | "drafting" | "checking" | "review" | "saving";
+
+export type SectionStatus = "ok" | "empty" | "unavailable" | "needs_origin";
+
+export interface OptionSection<T> {
+  status: SectionStatus;
+  items: T[];
+  note?: string;
+  links?: { label: string; url: string }[];
+}
+
+export interface HotelOption {
+  id: string;
+  name: string;
+  rating?: number;
+  reviewCount?: number;
+  /** A listing price as shown by the provider; not a quote. */
+  priceDisplay?: string;
+  price?: { currency: string; total: string };
+  /** The listed nightly price as a number in the trip currency. */
+  nightlyPrice?: number;
+  /** `nightlyPrice` was converted from the listing's currency. */
+  priceConverted?: boolean;
+  /** A key-free image URL, when the provider has one. */
+  photoUrl?: string;
+  /** Opens the place on Google Maps. */
+  mapsUrl?: string;
+  /** For the trip map; missing when the venue couldn't be located. */
+  latitude?: number;
+  longitude?: number;
+  source: string;
+}
+
+export interface RestaurantOption {
+  id: string;
+  name: string;
+  rating?: number;
+  reviewCount?: number;
+  /** 1 (cheap) to 4 (fine dining). */
+  priceLevel?: number;
+  cuisines?: string[];
+  address?: string;
+  /** A key-free image URL, when the provider has one. */
+  photoUrl?: string;
+  /** Opens the place on Google Maps. */
+  mapsUrl?: string;
+  /** For the trip map; missing when the venue couldn't be located. */
+  latitude?: number;
+  longitude?: number;
+  source: string;
+}
+
+export interface PlaceOption {
+  id: string;
+  name: string;
+  rating?: number;
+  reviewCount?: number;
+  types?: string[];
+  address?: string;
+  /** A key-free image URL, when the provider has one. */
+  photoUrl?: string;
+  /** Opens the place on Google Maps. */
+  mapsUrl?: string;
+  /** For the trip map; missing when the venue couldn't be located. */
+  latitude?: number;
+  longitude?: number;
+  source: string;
+}
+
+export interface FlightOption {
+  id: string;
+  airline?: string;
+  flightNumber?: string;
+  origin: string;
+  destination: string;
+  departureAt?: string;
+  arrivalAt?: string;
+  duration?: string;
+  stops?: number;
+  price?: number;
+  currency?: string;
+  source: string;
+}
+
+export interface WeatherDay {
+  /** yyyy-MM-dd */
+  date: string;
+  /** °C */
+  tempMax: number;
+  tempMin: number;
+  precipitation?: number;
+  precipitationChance?: number;
+  /** WMO weather code. */
+  code: number;
+}
+
+export interface WeatherOutlook extends OptionSection<WeatherDay> {
+  /** A real forecast, or the same dates last year as a guide. */
+  basis?: "forecast" | "last_year";
+}
+
+export interface TripOptions {
+  hotels: OptionSection<HotelOption>;
+  restaurants: OptionSection<RestaurantOption>;
+  places: OptionSection<PlaceOption>;
+  flights: OptionSection<FlightOption>;
+  /** Missing on runs started before weather existed. */
+  weather?: WeatherOutlook;
+}
+
+/** Venues the traveler chose, to compare and rebuild the plan around. */
+export interface PlanPicks {
+  hotelId?: string | null;
+  restaurantIds: string[];
+  placeIds: string[];
+}
+
+export interface PlanRunError {
+  statusCode: number;
+  message: string;
+}
 
 export interface SavedTrip {
   tripId: string;
@@ -44,7 +179,17 @@ export interface SavedTrip {
 export interface PlanRun {
   runId: string;
   status: PlanRunStatus;
+  stage: PlanStage;
   plan: Plan | null;
+  /** Live hotels, restaurants, places and flights for this trip. */
+  options: TripOptions | null;
+  /** What the plan was last rebuilt around. */
+  picks?: PlanPicks | null;
+  /**
+   * The last background step failed. With a draft present this was a failed
+   * revision, and the previous draft can still be saved.
+   */
+  error?: PlanRunError;
   /** Why the plan could not be produced (only when status is "failed"). */
   issues: string[];
   /** How many drafts the planner has produced so far. */
@@ -54,7 +199,7 @@ export interface PlanRun {
 
 export type PlanDecision =
   | { approved: true }
-  | { approved: false; feedback?: string };
+  | { approved: false; feedback?: string; picks?: PlanPicks };
 
 export interface StartPlanBody {
   request: {
@@ -64,6 +209,8 @@ export interface StartPlanBody {
     travelers: number;
     interests: string[];
     budget?: number;
+    /** Where the traveler flies from (city, airport or IATA code). */
+    origin?: string;
   };
   currency: string;
 }

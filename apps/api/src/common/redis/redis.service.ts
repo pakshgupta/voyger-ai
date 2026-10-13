@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
+import { redisOptions } from './redis-options';
 
 @Injectable()
 export class RedisService implements OnModuleDestroy {
@@ -8,22 +9,8 @@ export class RedisService implements OnModuleDestroy {
 
   private readonly client: Redis;
 
-  constructor(private readonly configService: ConfigService) {
-    const host = this.configService.getOrThrow<string>('REDIS_HOST');
-
-    const port = Number(this.configService.getOrThrow<string>('REDIS_PORT'));
-
-    const password = this.configService.get<string>('REDIS_PASSWORD');
-
-    if (!Number.isInteger(port) || port <= 0) {
-      throw new Error('REDIS_PORT must be a valid port number.');
-    }
-
-    this.client = new Redis({
-      host,
-      port,
-      password,
-    });
+  constructor(configService: ConfigService) {
+    this.client = new Redis(redisOptions(configService));
   }
 
   async get(key: string): Promise<string | null> {

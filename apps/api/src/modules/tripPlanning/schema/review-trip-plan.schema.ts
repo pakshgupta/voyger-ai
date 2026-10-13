@@ -1,4 +1,4 @@
-import { PlannerResponseSchema } from 'src/modules/ai/agents/planner/planner.schema';
+import { PlannerPlanInputSchema } from 'src/modules/ai/agents/planner/planner.schema';
 import { TripVisibility } from 'src/models/trip/trip.enums';
 import { z } from 'zod';
 import { MAX_TRIP_DAYS } from './draft-trip-plan.schema';
@@ -22,7 +22,7 @@ export const ReviewTripPlanSchema = z
       .default('USD'),
     visibility: z.nativeEnum(TripVisibility).optional(),
     // The (optionally user-edited) plan returned by the draft endpoint.
-    plan: PlannerResponseSchema,
+    plan: PlannerPlanInputSchema,
     // false keeps the saved trip as a draft; true marks it confirmed.
     confirm: z.boolean().default(false),
   })

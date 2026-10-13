@@ -9,7 +9,10 @@ import { HowItWorks } from "./components/HowItWorks";
 import { PlanProblem, SavedCard } from "./components/Outcomes";
 import { PlanReview } from "./components/PlanReview";
 import { PlannerForm } from "./components/PlannerForm";
-import { PlanningProgress, SavingProgress } from "./components/PlanningProgress";
+import {
+  PlanningProgress,
+  SavingProgress,
+} from "./components/PlanningProgress";
 import { usePlannerFlow } from "./hooks/usePlannerFlow";
 import { defaultFormValues } from "./schema";
 
@@ -31,7 +34,8 @@ export default function PlannerPage() {
         return (
           <PlanningProgress
             destination={form?.destination}
-            revising={Boolean(run)}
+            stage={run?.stage}
+            revising={(run?.generations ?? 0) > 0}
           />
         );
 
@@ -44,11 +48,15 @@ export default function PlannerPage() {
         return (
           <PlanReview
             plan={run.plan}
+            options={run.options}
+            initialPicks={run.picks}
+            revisionError={run.error}
             form={form}
             generations={run.generations}
             busy={false}
             onApprove={flow.approve}
             onRequestChanges={flow.requestChanges}
+            onRebuild={flow.rebuild}
             onDiscard={flow.discard}
           />
         );
@@ -99,8 +107,8 @@ export default function PlannerPage() {
             <p className="eyebrow text-sunset-700">Plan with Voyager</p>
             <h1 className="heading-display">Where to next?</h1>
             <p className="lead">
-              Tell Voyager the basics and it will draft a day-by-day plan for you
-              to review.
+              Tell Voyager the basics and it will draft a day-by-day plan for
+              you to review.
             </p>
           </header>
         )}

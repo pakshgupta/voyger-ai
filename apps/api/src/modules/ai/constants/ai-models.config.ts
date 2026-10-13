@@ -1,3 +1,4 @@
+import { envValue } from '../../../config/env-value';
 import { AITask } from '../types/ai-task.types';
 
 export type AIProviderName = 'openai' | 'anthropic';
@@ -16,7 +17,7 @@ export interface AIModelConfig extends AIModelTarget {
 
 const ANTHROPIC_FALLBACK: AIModelTarget = {
   provider: 'anthropic',
-  model: process.env.ANTHROPIC_MODEL ?? 'claude-sonnet-4-20250514',
+  model: envValue('ANTHROPIC_MODEL') ?? 'claude-sonnet-4-20250514',
 };
 
 export const AI_MODEL_CONFIG: Record<AITask, AIModelConfig> = {
@@ -24,8 +25,8 @@ export const AI_MODEL_CONFIG: Record<AITask, AIModelConfig> = {
     provider: 'openai',
 
     model:
-      process.env.OPENAI_CHEAP_MODEL ??
-      process.env.OPENAI_MODEL ??
+      envValue('OPENAI_CHEAP_MODEL') ??
+      envValue('OPENAI_MODEL') ??
       'gpt-4o-mini',
 
     maxTokens: 1000,
@@ -37,8 +38,8 @@ export const AI_MODEL_CONFIG: Record<AITask, AIModelConfig> = {
     provider: 'openai',
 
     model:
-      process.env.OPENAI_CHEAP_MODEL ??
-      process.env.OPENAI_MODEL ??
+      envValue('OPENAI_CHEAP_MODEL') ??
+      envValue('OPENAI_MODEL') ??
       'gpt-4o-mini',
 
     maxTokens: 800,
@@ -50,11 +51,11 @@ export const AI_MODEL_CONFIG: Record<AITask, AIModelConfig> = {
     provider: 'openai',
 
     model:
-      process.env.OPENAI_REASONING_MODEL ??
-      process.env.OPENAI_MODEL ??
+      envValue('OPENAI_REASONING_MODEL') ??
+      envValue('OPENAI_MODEL') ??
       'gpt-4o',
 
-    maxTokens: 3000,
+    maxTokens: 8000,
     temperature: 0.2,
     fallback: ANTHROPIC_FALLBACK,
   },
@@ -63,8 +64,8 @@ export const AI_MODEL_CONFIG: Record<AITask, AIModelConfig> = {
     provider: 'openai',
 
     model:
-      process.env.OPENAI_CHEAP_MODEL ??
-      process.env.OPENAI_MODEL ??
+      envValue('OPENAI_CHEAP_MODEL') ??
+      envValue('OPENAI_MODEL') ??
       'gpt-4o-mini',
 
     maxTokens: 1500,

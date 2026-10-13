@@ -11,6 +11,7 @@ import type {
   RestaurantSearchInput,
   RestaurantSearchResult,
 } from './restaurant-provider.interface';
+import { resolveFirstPhotos } from '../places/google-photo';
 
 interface GooglePlace {
   id?: string;
@@ -32,6 +33,7 @@ interface GooglePlace {
     openNow?: boolean;
   };
   types?: string[];
+  photos?: { name?: string }[];
 }
 
 interface GooglePlacesResponse {
@@ -98,6 +100,7 @@ export class GoogleRestaurantProvider implements RestaurantProvider {
           'places.googleMapsUri',
           'places.currentOpeningHours',
           'places.types',
+          'places.photos',
         ].join(','),
       },
 
@@ -113,10 +116,14 @@ export class GoogleRestaurantProvider implements RestaurantProvider {
 
     const result = (await response.json()) as GooglePlacesResponse;
 
-    const restaurants = (result.places ?? [])
+    const places = (result.places ?? [])
       .filter((place) => this.isRestaurant(place))
-      .filter((place) => this.matchesFilters(place, input))
-      .map((place) => this.mapRestaurant(place));
+      .filter((place) => this.matchesFilters(place, input));
+    const photos = await resolveFirstPhotos(places, apiKey);
+    const restaurants = places.map((place, index) => ({
+      ...this.mapRestaurant(place),
+      photoUrl: photos[index],
+    }));
 
     return {
       provider: 'google-places',

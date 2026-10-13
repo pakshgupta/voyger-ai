@@ -1,7 +1,8 @@
 import { differenceInCalendarDays, format, parseISO } from "date-fns";
 import { z } from "zod";
 
-export const MAX_TRIP_DAYS = 60;
+/** One plan is a single AI response; longer trips would be cut off. */
+export const MAX_TRIP_DAYS = 14;
 export const MAX_TRAVELERS = 20;
 
 export const INTERESTS = [
@@ -17,7 +18,15 @@ export const INTERESTS = [
   "Family",
 ] as const;
 
-export const CURRENCIES = ["USD", "EUR", "GBP", "INR", "JPY", "AUD", "CAD"] as const;
+export const CURRENCIES = [
+  "USD",
+  "EUR",
+  "GBP",
+  "INR",
+  "JPY",
+  "AUD",
+  "CAD",
+] as const;
 
 /** Today as "yyyy-MM-dd" in the traveler's own calendar. */
 export const todayISO = () => format(new Date(), "yyyy-MM-dd");
@@ -41,6 +50,11 @@ export const plannerSchema = z
         "Enter an amount above zero, or leave it blank.",
       ),
     currency: z.string().length(3),
+    /** Optional: enables flight options. */
+    origin: z
+      .string()
+      .trim()
+      .max(120, "That's a bit long. Try a city or airport."),
     interests: z.array(z.string()).max(10),
   })
   .superRefine((data, ctx) => {
@@ -87,5 +101,6 @@ export const defaultFormValues: PlannerFormValues = {
   travelers: 2,
   budget: "",
   currency: "USD",
+  origin: "",
   interests: [],
 };

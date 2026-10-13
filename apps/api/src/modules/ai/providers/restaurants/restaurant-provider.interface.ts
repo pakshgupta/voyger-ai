@@ -24,6 +24,8 @@ export interface RestaurantOffer {
   website?: string;
   googlePlaceId?: string;
   openNow?: boolean;
+  /** A key-free image URL, safe to send to browsers. */
+  photoUrl?: string;
   source: string;
 }
 

@@ -65,8 +65,9 @@ export class TripPlanningController {
   }
 
   @Post('runs')
+  @HttpCode(202)
   @ApiOperation({
-    summary: 'Start a planner run: generate, validate, then pause for approval',
+    summary: 'Start a planner run in the background; poll the run for progress',
   })
   startRun(
     @CurrentUser() user: AuthUser,

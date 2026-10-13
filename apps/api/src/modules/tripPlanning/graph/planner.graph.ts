@@ -1,3 +1,4 @@
+import { hasPicks, picksToFeedback } from './plan-picks';
 import {
   Annotation,
   type BaseCheckpointSaver,
@@ -6,13 +7,21 @@ import {
   START,
   StateGraph,
 } from '@langchain/langgraph';
-import type { PlannerRevision } from 'src/modules/ai/agents/planner/planner.agent';
+import type {
+  PlannerGrounding,
+  PlannerRevision,
+} from 'src/modules/ai/agents/planner/planner.prompt';
 import type { PlannerResponse } from 'src/modules/ai/agents/planner/planner.schema';
+import type {
+  OptionsRequest,
+  TripOptions,
+} from '../options/trip-options.types';
 import type { DraftTripPlanInput } from '../schema/draft-trip-plan.schema';
 import { ReviewTripPlanSchema } from '../schema/review-trip-plan.schema';
 import { validatePlan } from './plan-validation';
 import {
   PlanDecisionSchema,
+  type PlanPicks,
   type StartPlanRunInput,
 } from './plannerGraph.schema';
 
@@ -27,13 +36,26 @@ export type PlanRunStatus =
   | 'rejected'
   | 'failed';
 
+/**
+ * What the run is doing right now, for the progress display. Each node sets
+ * the stage of the step that comes *next*, because a node's state is only
+ * visible once it finishes.
+ */
+export type PlanStage =
+  'finding_options' | 'drafting' | 'checking' | 'review' | 'saving';
+
 export interface PlannerGraphDeps {
   planner: {
     execute(
       userId: string,
       request: DraftTripPlanInput,
       revision?: PlannerRevision,
+      grounding?: PlannerGrounding,
     ): Promise<PlannerResponse>;
+  };
+  options: {
+    gather(request: OptionsRequest): Promise<TripOptions>;
+    toGrounding(options: TripOptions): PlannerGrounding;
   };
   persist(
     userId: string,
@@ -56,12 +78,17 @@ const last = <T>(initial: () => T) =>
 const PlannerState = Annotation.Root({
   userId: last<string>(() => ''),
   input: last<StartPlanRunInput | null>(() => null),
+  /** Hotels, restaurants, places and flights gathered once per run. */
+  options: last<TripOptions | null>(() => null),
   plan: last<PlannerResponse | null>(() => null),
   /** Problems found by deterministic validation of the current plan. */
   issues: last<string[]>(() => []),
   /** Instructions for the next generation (validation issues or reviewer). */
   feedback: last<string[]>(() => []),
+  /** What the traveler last asked the plan to be rebuilt around. */
+  picks: last<PlanPicks | null>(() => null),
   generations: last<number>(() => 0),
+  stage: last<PlanStage>(() => 'finding_options'),
   status: last<PlanRunStatus>(() => 'drafting'),
   result: last<unknown>(() => null),
 });
@@ -70,19 +97,35 @@ type State = typeof PlannerState.State;
 export type PlannerGraphState = State;
 
 /**
- *   START -> generate -> validate --ok--> approval --approved--> persist -> END
- *               ^           |                 |
- *               |   issues, budget left       +--rejected + feedback, budget left
- *               +-----------+-----------------+
+ *   START -> gather -> generate -> validate --ok--> approval --approved--> persist -> END
+ *                         ^           |                 |
+ *                         |   issues, budget left       +--rejected + feedback, budget left
+ *                         +-----------+-----------------+
  *
  *   validate: issues and budget exhausted -> fail -> END
  *   approval: rejected without feedback / budget exhausted -> END
  *
- * Nothing is persisted until a human approves; generations are capped by
- * `maxGenerations`, so the loop always terminates.
+ * `gather` fetches real options once; the planner builds the itinerary from
+ * them, and the same options are shown to the traveler. Nothing is persisted
+ * until a human approves, and generations are capped, so the loop terminates.
  */
 export function createPlannerGraph(deps: PlannerGraphDeps) {
   const maxGenerations = deps.maxGenerations ?? MAX_PLAN_GENERATIONS;
+
+  const gather = async (state: State) => {
+    const { request, currency } = requireInput(state);
+
+    const options = await deps.options.gather({
+      destination: request.destination,
+      startDate: request.startDate,
+      endDate: request.endDate,
+      travelers: request.travelers,
+      currency,
+      origin: request.origin,
+    });
+
+    return { options, stage: 'drafting' as const };
+  };
 
   const generate = async (state: State) => {
     const input = requireInput(state);
@@ -95,8 +138,9 @@ export function createPlannerGraph(deps: PlannerGraphDeps) {
 
     const plan = await deps.planner.execute(
       state.userId,
-      input.request,
+      { ...input.request, currency: input.currency },
       revision,
+      state.options ? deps.options.toGrounding(state.options) : undefined,
     );
 
     return {
@@ -104,6 +148,7 @@ export function createPlannerGraph(deps: PlannerGraphDeps) {
       feedback: [],
       issues: [],
       generations: state.generations + 1,
+      stage: 'checking' as const,
       status: 'drafting' as const,
     };
   };
@@ -114,7 +159,15 @@ export function createPlannerGraph(deps: PlannerGraphDeps) {
       requireInput(state).request,
     );
 
-    return { issues, feedback: issues };
+    return {
+      issues,
+      feedback: issues,
+      // Another attempt follows only if there are issues and budget left.
+      stage:
+        issues.length > 0 && state.generations < maxGenerations
+          ? ('drafting' as const)
+          : ('review' as const),
+    };
   };
 
   const fail = () => ({ status: 'failed' as const });
@@ -132,13 +185,20 @@ export function createPlannerGraph(deps: PlannerGraphDeps) {
     if (decision.approved) {
       return {
         status: 'approved' as const,
+        stage: 'saving' as const,
         plan: decision.plan ?? state.plan,
       };
     }
 
     return {
       status: 'rejected' as const,
-      feedback: decision.feedback ? [decision.feedback] : [],
+      // A revision starts from drafting; a plain discard ends the run.
+      stage: 'drafting' as const,
+      feedback: [
+        ...picksToFeedback(decision.picks, state.options),
+        ...(decision.feedback ? [decision.feedback] : []),
+      ],
+      picks: hasPicks(decision.picks) ? decision.picks : state.picks,
     };
   };
 
@@ -164,12 +224,14 @@ export function createPlannerGraph(deps: PlannerGraphDeps) {
   };
 
   return new StateGraph(PlannerState)
+    .addNode('gather', gather)
     .addNode('generate', generate)
     .addNode('validate', validate)
     .addNode('fail', fail)
     .addNode('approval', approval)
     .addNode('persist', persist)
-    .addEdge(START, 'generate')
+    .addEdge(START, 'gather')
+    .addEdge('gather', 'generate')
     .addEdge('generate', 'validate')
     .addConditionalEdges(
       'validate',

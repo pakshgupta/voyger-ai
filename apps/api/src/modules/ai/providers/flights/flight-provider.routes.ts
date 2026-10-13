@@ -14,10 +14,10 @@ import {
 @Injectable()
 export class FlightProviderRouter implements FlightProvider {
   constructor(
-    @Inject(AMADEUS_FLIGHT_PROVIDER)
+    @Inject(AVIATIONSTACK_FLIGHT_PROVIDER)
     private readonly primary: FlightProvider,
 
-    @Inject(AVIATIONSTACK_FLIGHT_PROVIDER)
+    @Inject(AMADEUS_FLIGHT_PROVIDER)
     private readonly fallback: FlightProvider,
   ) {}
 

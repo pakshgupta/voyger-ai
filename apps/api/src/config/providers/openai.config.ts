@@ -1,3 +1,4 @@
+import { envValue } from '../env-value';
 import { registerAs } from '@nestjs/config';
 
 export default registerAs('openai', () => ({
@@ -5,8 +6,8 @@ export default registerAs('openai', () => ({
   organization: process.env.OPENAI_ORGANIZATION,
   project: process.env.OPENAI_PROJECT,
   baseUrl: process.env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1',
-  model: process.env.OPENAI_MODEL ?? 'gpt-5',
+  model: envValue('OPENAI_MODEL') ?? 'gpt-5',
   embeddingModel:
     process.env.OPENAI_EMBEDDING_MODEL ?? 'text-embedding-3-large',
-  timeout: Number(process.env.OPENAI_TIMEOUT ?? 60000),
+  timeout: Number(process.env.OPENAI_TIMEOUT ?? 120000),
 }));

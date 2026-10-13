@@ -199,6 +199,7 @@ export class TripPlanFactory {
       planningNotes: formatPlanningNotes(
         plan.travelTips,
         plan.packingHighlights,
+        plan.stay,
       ),
     };
 
@@ -257,8 +258,16 @@ function parseTimeOfDay(value: string): number | null {
   return hours * 60 + minutes;
 }
 
-function formatPlanningNotes(tips: string[], packing: string[]): string | null {
+function formatPlanningNotes(
+  tips: string[],
+  packing: string[],
+  stay?: { name: string; reason: string } | null,
+): string | null {
   const sections = [
+    stay
+      ? `Where you're staying:
+- ${stay.name}: ${stay.reason}`
+      : '',
     tips.length ? `Travel tips:\n${tips.map((t) => `- ${t}`).join('\n')}` : '',
     packing.length
       ? `Packing highlights:\n${packing.map((p) => `- ${p}`).join('\n')}`

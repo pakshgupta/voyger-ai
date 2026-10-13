@@ -7,14 +7,14 @@ import { PromptBuilder } from '../../prompts/prompt.builder';
 import { AgentType } from '../../types/agent.type';
 import { AITask } from '../../types/ai-task.types';
 import { AIAgent } from '../interfaces/ai-agent.interface';
-import { PlannerResponse } from './planner.response';
-import { PlannerResponseSchema } from './planner.schema';
+import {
+  buildPlannerPrompt,
+  type PlannerGrounding,
+  type PlannerRevision,
+} from './planner.prompt';
+import { PlannerResponseSchema, type PlannerResponse } from './planner.schema';
 
-/** Why a previous draft is being redone: what to fix, and the draft itself. */
-export interface PlannerRevision {
-  feedback: string[];
-  previousPlan?: PlannerResponse;
-}
+export type { PlannerGrounding, PlannerRevision };
 
 @Injectable()
 export class PlannerAgent implements AIAgent<PlannerDto, PlannerResponse> {
@@ -23,15 +23,20 @@ export class PlannerAgent implements AIAgent<PlannerDto, PlannerResponse> {
     private readonly chatModelFactory: LangChainChatModelFactory,
   ) {}
 
+  /**
+   * `grounding` is real venue data to build the plan from; `revision` says
+   * what to fix when redoing a draft.
+   */
   async execute(
     userId: string,
     dto: PlannerDto,
     revision?: PlannerRevision,
+    grounding?: PlannerGrounding,
   ): Promise<PlannerResponse> {
     const prompt = await this.promptBuilder.build({
       agent: AgentType.PLANNER,
       userId,
-      userPrompt: JSON.stringify(revision ? { request: dto, revision } : dto),
+      userPrompt: buildPlannerPrompt({ request: dto, grounding, revision }),
     });
 
     return this.chatModelFactory

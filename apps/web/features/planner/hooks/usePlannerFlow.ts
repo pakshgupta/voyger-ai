@@ -1,19 +1,24 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { isAxiosError } from "axios";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-import { plannerService } from "@/services/planner";
 import { useDecidePlan, useStartPlan } from "@/queries/planner";
+import { plannerService } from "@/services/planner";
 
-import { planErrorMessage, toStartBody } from "../lib/plan";
-import type { PlannerFormValues } from "../schema";
-import type { PlanRun } from "../types";
+import { failureMessage, planErrorMessage, toStartBody } from "../lib/plan";
+import { defaultFormValues, type PlannerFormValues } from "../schema";
+import type { PlanPicks, PlanRun } from "../types";
 
 /**
- * Only a pending draft is worth keeping across a refresh (each draft is a
- * paid model run). It lives in sessionStorage, so it never outlives the tab.
+ * A pending draft is worth keeping across a refresh (each one is a paid model
+ * run). It lives in sessionStorage, so it never outlives the tab.
  */
 const STORAGE_KEY = "voyager:planner-run";
+
+const POLL_MS = 2_000;
+/** Give up polling after this many network failures in a row. */
+const MAX_POLL_FAILURES = 5;
 
 interface Stored {
   runId: string;
@@ -23,8 +28,12 @@ interface Stored {
 function readStored(): Stored | null {
   try {
     const raw = sessionStorage.getItem(STORAGE_KEY);
+    const stored = raw ? (JSON.parse(raw) as Stored) : null;
 
-    return raw ? (JSON.parse(raw) as Stored) : null;
+    // Older saves predate newer form fields; fill them in.
+    return (
+      stored && { ...stored, form: { ...defaultFormValues, ...stored.form } }
+    );
   } catch {
     return null;
   }
@@ -52,8 +61,10 @@ export type PlannerPhase =
 /**
  * form -> planning -> review -> (planning -> review)* -> saving -> saved
  *
- * Nothing is saved until `approve()`. `failed` means the planner could not
- * produce a valid plan after its retries; `error` is a request failure.
+ * Drafting runs on the server in the background; this hook polls it, so the
+ * page can show real progress and a refresh doesn't lose the run. Nothing is
+ * saved until `approve()`. `failed` means no valid plan came out after the
+ * planner's retries; `error` is a request or service failure.
  */
 export function usePlannerFlow() {
   const start = useStartPlan();
@@ -64,7 +75,38 @@ export function usePlannerFlow() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [restoring, setRestoring] = useState(true);
 
-  // Pick up a draft that was awaiting approval before a refresh.
+  // Remember the form behind the current run, for storage and "edit details".
+  const formRef = useRef<PlannerFormValues | null>(null);
+  formRef.current = form;
+
+  /** Applies a run update from the server. */
+  const accept = useCallback((next: PlanRun) => {
+    const current = formRef.current;
+
+    if (next.status === "error") {
+      writeStored(null);
+      setRun(null);
+      setErrorMessage(failureMessage(next.error?.statusCode ?? 500));
+      return;
+    }
+
+    setErrorMessage(null);
+
+    if (
+      (next.status === "drafting" || next.status === "awaiting_approval") &&
+      current
+    ) {
+      writeStored({ runId: next.runId, form: current });
+      setRun(next);
+      return;
+    }
+
+    writeStored(null);
+    // A declined plan simply returns to the form, with the details kept.
+    setRun(next.status === "rejected" ? null : next);
+  }, []);
+
+  // Pick up a run that was in progress before a refresh.
   useEffect(() => {
     const stored = readStored();
 
@@ -80,9 +122,13 @@ export function usePlannerFlow() {
       .then((restored) => {
         if (cancelled) return;
 
-        if (restored.status === "awaiting_approval") {
+        if (
+          restored.status === "awaiting_approval" ||
+          restored.status === "drafting"
+        ) {
           setForm(stored.form);
-          setRun(restored);
+          formRef.current = stored.form;
+          accept(restored);
         } else {
           writeStored(null);
         }
@@ -95,34 +141,63 @@ export function usePlannerFlow() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [accept]);
 
-  const accept = useCallback(
-    (next: PlanRun, submitted: PlannerFormValues | null) => {
-      setErrorMessage(null);
+  // While Voyager is working, ask for progress until it stops.
+  const polling = run?.status === "drafting" ? run.runId : null;
 
-      if (next.status === "awaiting_approval" && submitted) {
-        writeStored({ runId: next.runId, form: submitted });
-        setRun(next);
-        return;
+  useEffect(() => {
+    if (!polling) return;
+
+    let cancelled = false;
+    let failures = 0;
+    let timer: ReturnType<typeof setTimeout>;
+
+    const tick = async () => {
+      try {
+        const next = await plannerService.get(polling);
+
+        if (cancelled) return;
+
+        failures = 0;
+        accept(next);
+
+        if (next.status !== "drafting") return;
+      } catch (error) {
+        if (cancelled) return;
+
+        // A missing run is final (it expired); a flaky network is retried.
+        const gone = isAxiosError(error) && error.response?.status === 404;
+
+        if (gone || ++failures >= MAX_POLL_FAILURES) {
+          writeStored(null);
+          setRun(null);
+          setErrorMessage(planErrorMessage(error));
+          return;
+        }
       }
 
-      writeStored(null);
-      // A declined plan simply returns to the form, with the details kept.
-      setRun(next.status === "rejected" ? null : next);
-    },
-    [],
-  );
+      timer = setTimeout(tick, POLL_MS);
+    };
+
+    timer = setTimeout(tick, POLL_MS);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [polling, accept]);
 
   const submit = useCallback(
     (values: PlannerFormValues) => {
       setForm(values);
+      formRef.current = values;
       setRun(null);
       setErrorMessage(null);
       start.reset();
 
       start.mutate(toStartBody(values), {
-        onSuccess: (next) => accept(next, values),
+        onSuccess: (next) => accept(next),
         onError: (error) => setErrorMessage(planErrorMessage(error)),
       });
     },
@@ -138,10 +213,10 @@ export function usePlannerFlow() {
       decide.mutate(
         { runId: run.runId, decision },
         {
-          onSuccess: (next) => accept(next, form),
+          onSuccess: (next) => accept(next),
           onError: (error) => {
-            // The server releases a run whose decision failed, so the draft
-            // cannot be resumed; drop it and say so.
+            // A 409/404 means the run is gone or busy; either way the traveler
+            // starts again from their details.
             writeStored(null);
             setRun(null);
             setErrorMessage(planErrorMessage(error));
@@ -149,7 +224,7 @@ export function usePlannerFlow() {
         },
       );
     },
-    [run, decide, accept, form],
+    [run, decide, accept],
   );
 
   const reset = useCallback(() => {
@@ -177,10 +252,11 @@ export function usePlannerFlow() {
       const { decision } = decide.variables;
 
       if (decision.approved) return "saving";
-      // Asking for changes re-plans; a plain discard just ends the run.
-      if (decision.feedback) return "planning";
+      // A plain discard just ends the run; keep showing the draft meanwhile.
+      if (!decision.feedback && !decision.picks) return "review";
     }
     if (errorMessage) return "error";
+    if (run?.status === "drafting") return "planning";
     if (run?.status === "awaiting_approval") return "review";
     if (run?.status === "saved") return "saved";
     if (run?.status === "failed") return "failed";
@@ -197,6 +273,8 @@ export function usePlannerFlow() {
     approve: () => decideRun({ approved: true }),
     requestChanges: (feedback: string) =>
       decideRun({ approved: false, feedback }),
+    /** Re-plan the days around the venues the traveler picked. */
+    rebuild: (picks: PlanPicks) => decideRun({ approved: false, picks }),
     discard: () => decideRun({ approved: false }),
     reset,
     editDetails,

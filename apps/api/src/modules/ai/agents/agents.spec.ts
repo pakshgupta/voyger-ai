@@ -127,6 +127,7 @@ describe('PlannerAgent', () => {
       destination: 'Rome',
       startDate: '2026-01-01',
       endDate: '2026-01-03',
+      currency: 'USD',
       travelers: 1,
       interests: [],
     });

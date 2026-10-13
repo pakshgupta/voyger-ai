@@ -1,54 +1,87 @@
-import type { PlannerResponse } from 'src/modules/ai/agents/planner/planner.schema';
+import type { PlannerPlanInput } from 'src/modules/ai/agents/planner/planner.schema';
 import type { DraftTripPlanInput } from '../schema/draft-trip-plan.schema';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const BUDGET_TOLERANCE = 1.1;
+export const MIN_ACTIVITIES_PER_DAY = 3;
+const CLOCK_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-/**
- * Deterministic checks on a generated plan. Returns human-readable issues
- * (also used as revision feedback for the planner); empty means acceptable.
- */
-export function validatePlan(
-  plan: PlannerResponse,
-  request: Pick<DraftTripPlanInput, 'startDate' | 'endDate' | 'budget'>,
-): string[] {
-  const issues: string[] = [];
-  const tripDays =
+/** Total days a request spans, both ends included. */
+export function tripDays(
+  request: Pick<DraftTripPlanInput, 'startDate' | 'endDate'>,
+) {
+  return (
     Math.round(
       (new Date(request.endDate).getTime() -
         new Date(request.startDate).getTime()) /
         DAY_MS,
-    ) + 1;
+    ) + 1
+  );
+}
 
-  if (plan.itinerary.length === 0) {
-    issues.push('The itinerary has no days.');
-  }
+/** Sum of every activity's estimated cost (unknown costs count as zero). */
+export function planCost(plan: PlannerPlanInput): number {
+  return plan.itinerary
+    .flatMap((day) => day.activities)
+    .reduce((sum, activity) => sum + (activity.estimatedCost ?? 0), 0);
+}
 
-  if (plan.itinerary.length > tripDays) {
+/**
+ * Deterministic checks on a generated plan. Returns human-readable issues
+ * (also used as revision feedback for the planner); empty means acceptable.
+ *
+ * A plan must cover every day of the trip, each with enough activities at real
+ * clock times in order. Costs are checked from the activities themselves, not
+ * from the model's own "estimated budget", which is just a guess.
+ */
+export function validatePlan(
+  plan: PlannerPlanInput,
+  request: Pick<DraftTripPlanInput, 'startDate' | 'endDate' | 'budget'>,
+): string[] {
+  const issues: string[] = [];
+  const total = tripDays(request);
+
+  if (plan.itinerary.length !== total) {
     issues.push(
-      `The itinerary has ${plan.itinerary.length} days but the trip only spans ${tripDays}.`,
+      `The itinerary has ${plan.itinerary.length} days but the trip spans ${total}. Provide exactly ${total} days, numbered 1 to ${total}.`,
     );
   }
 
-  const seen = new Set<number>();
-  for (const day of plan.itinerary) {
-    if (seen.has(day.day)) {
-      issues.push(`Day ${day.day} appears more than once.`);
-    }
-    seen.add(day.day);
+  const numbers = plan.itinerary.map((day) => day.day).sort((a, b) => a - b);
+  const duplicated = numbers.filter((n, i) => numbers.indexOf(n) !== i);
+  if (duplicated.length) {
+    issues.push(
+      `Day ${[...new Set(duplicated)].join(', ')} appears more than once.`,
+    );
+  } else if (
+    plan.itinerary.length === total &&
+    numbers.some((n, i) => n !== i + 1)
+  ) {
+    issues.push(`Days must be numbered 1 to ${total} with none skipped.`);
+  }
 
-    if (day.activities.length === 0) {
-      issues.push(`Day ${day.day} has no activities.`);
+  for (const day of plan.itinerary) {
+    if (day.activities.length < MIN_ACTIVITIES_PER_DAY) {
+      issues.push(
+        `Day ${day.day} has only ${day.activities.length} activities; plan at least ${MIN_ACTIVITIES_PER_DAY} with named places.`,
+      );
+    }
+
+    const times = day.activities.map((a) => a.time);
+
+    if (times.some((t) => !CLOCK_TIME.test(t))) {
+      issues.push(
+        `Day ${day.day} has times that are not HH:mm on a 24-hour clock (for example "Afternoon"); use values like "14:30".`,
+      );
+    } else if (times.some((t, i) => i > 0 && t < times[i - 1])) {
+      issues.push(`Day ${day.day} activities are not in time order.`);
     }
   }
 
-  if (
-    request.budget &&
-    plan.estimatedBudget &&
-    plan.estimatedBudget > request.budget * BUDGET_TOLERANCE
-  ) {
+  const cost = planCost(plan);
+  if (request.budget && cost > request.budget * BUDGET_TOLERANCE) {
     issues.push(
-      `The estimated budget ${plan.estimatedBudget} exceeds the traveler budget ${request.budget}.`,
+      `The activities add up to about ${Math.round(cost)}, above the traveler's budget of ${request.budget}.`,
     );
   }
 
