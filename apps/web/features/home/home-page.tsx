@@ -10,6 +10,7 @@ import { ErrorState } from "@/components/core/ErrorState";
 import { Button } from "@/components/ui/button";
 import { ROUTES } from "@/constants/routes";
 import { useDashboardMemories, useDashboardTrips } from "@/queries/dashboard";
+import { useProfile } from "@/queries/profile";
 
 import { DashboardSkeleton } from "./components/DashboardSkeleton";
 import { MemoriesSection } from "./components/MemoriesSection";
@@ -34,7 +35,8 @@ function subtitleFor(next: TripSummary | null, hasTrips: boolean): string {
       : "Let's plan something worth remembering.";
   }
 
-  if (isHappeningNow(next)) return "You're on your trip. Enjoy every bit of it.";
+  if (isHappeningNow(next))
+    return "You're on your trip. Enjoy every bit of it.";
 
   const countdown = getCountdown(next);
 
@@ -44,6 +46,9 @@ function subtitleFor(next: TripSummary | null, hasTrips: boolean): string {
 }
 
 export default function HomePage() {
+  const profile = useProfile();
+  const firstName = profile.data?.preferredName?.trim().split(/\s+/)[0];
+
   const trips = useDashboardTrips();
   const memories = useDashboardMemories();
 
@@ -75,7 +80,10 @@ export default function HomePage() {
                   {format(now, "EEEE, d MMMM")}
                 </p>
 
-                <h1 className="heading-display">{greetingFor(now)}</h1>
+                <h1 className="heading-display">
+                  {greetingFor(now)}
+                  {firstName ? `, ${firstName}` : ""}
+                </h1>
 
                 <p className="lead max-w-xl">
                   {subtitleFor(nextTrip, (trips.data?.length ?? 0) > 0)}

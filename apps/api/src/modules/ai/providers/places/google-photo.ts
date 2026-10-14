@@ -41,3 +41,41 @@ export function resolveFirstPhotos(
     places.map((place) => resolveGooglePhoto(place.photos?.[0]?.name, apiKey)),
   );
 }
+
+/**
+ * A key-free photo of a named place (a destination like "Kanazawa, Japan"):
+ * one text search for its photos, then the first photo resolved.
+ */
+export async function placePhoto(
+  query: string,
+  apiKey: string,
+): Promise<string | undefined> {
+  try {
+    const response = await fetch(
+      'https://places.googleapis.com/v1/places:searchText',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Goog-Api-Key': apiKey,
+          'X-Goog-FieldMask': 'places.photos',
+        },
+        body: JSON.stringify({ textQuery: query, pageSize: 1 }),
+        signal: AbortSignal.timeout(5000),
+      },
+    );
+
+    if (!response.ok) return undefined;
+
+    const body = (await response.json()) as {
+      places?: { photos?: { name?: string }[] }[];
+    };
+
+    return await resolveGooglePhoto(
+      body.places?.[0]?.photos?.[0]?.name,
+      apiKey,
+    );
+  } catch {
+    return undefined;
+  }
+}

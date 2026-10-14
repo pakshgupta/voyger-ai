@@ -1,5 +1,5 @@
 export const discoverKeys = {
   all: ["discover"] as const,
 
-  home: () => [...discoverKeys.all, "home"] as const,
+  home: (currency: string) => [...discoverKeys.all, "home", currency] as const,
 };

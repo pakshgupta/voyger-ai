@@ -27,32 +27,32 @@ export default function Welcome() {
           </h1>
 
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-soft">
-            Voyager is your quiet, thoughtful travel companion. It plans every
-            detail, adapts as your trip unfolds, and gathers your moments into a
-            memory book you'll keep for a lifetime.
+            Voyager is your quiet, thoughtful travel companion. It plans your
+            days from real places, checks the weather, lets you compare and
+            choose, and keeps the moments you want to remember.
           </p>
 
           <div className="mt-10 flex flex-wrap items-center gap-3">
             <Link
-              href="/onboarding"
+              href="/signup"
               className="group inline-flex items-center gap-2 rounded-full bg-foreground px-6 py-3.5 text-sm font-semibold text-background shadow-lift transition-transform hover:-translate-y-0.5"
             >
               Begin your journey
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </Link>
             <Link
-              href="/home"
+              href="/login"
               className="inline-flex items-center gap-2 rounded-full border border-border bg-paper px-6 py-3.5 text-sm font-semibold text-foreground hover:bg-paper-deep"
             >
-              Explore the app
+              I have an account
             </Link>
           </div>
 
           <div className="mt-14 grid grid-cols-3 gap-6 border-t border-border pt-8">
             {[
-              { icon: Sparkles, k: "AI Planning", v: "8 specialist agents" },
-              { icon: Compass, k: "Live guidance", v: "Adapts as you go" },
-              { icon: BookHeart, k: "Memory book", v: "Stories that last" },
+              { icon: Sparkles, k: "AI planning", v: "Real places, checked" },
+              { icon: Compass, k: "Your choices", v: "Compare and rebuild" },
+              { icon: BookHeart, k: "Memories", v: "Moments that last" },
             ].map(({ icon: Icon, k, v }) => (
               <div key={k}>
                 <div className="grid h-10 w-10 place-items-center rounded-xl bg-paper-deep text-primary">

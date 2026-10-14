@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DiscoverOutputSchema } from './discover/discover.schema';
 import { RecommendationOutputSchema } from './recommendation/recommendation.schema';
 import { ReflectionOutputSchema } from './reflection/reflection.schema';
 import { TravelDNAOutputSchema } from './travelDna/travelDna.schema';
@@ -38,6 +39,7 @@ describe('schemas sent to the AI as structured output', () => {
     ReflectionOutputSchema,
     TravelDNAOutputSchema,
     RecommendationOutputSchema,
+    DiscoverOutputSchema,
   };
 
   it.each(Object.entries(schemas))(

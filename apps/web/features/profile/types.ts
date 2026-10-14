@@ -1,103 +1,37 @@
-import { StaticImageData } from "next/image";
+/** Shapes of the profile API (`/profile/me`). Every number is real. */
 
-export interface PassportHero {
-  name: string;
+export interface Milestone {
+  id: string;
+  title: string;
+  description: string;
+  earned: boolean;
+  progress: { current: number; target: number };
+}
 
-  username: string;
-
-  avatar: StaticImageData;
-
-  passportNumber: string;
-
+export interface Profile {
+  email: string;
+  preferredName: string | null;
+  bio: string | null;
+  homeCity: string | null;
+  currency: string | null;
   memberSince: string;
-
-  bio: string;
+  stats: {
+    trips: number;
+    upcomingTrips: number;
+    pastTrips: number;
+    daysPlanned: number;
+    places: number;
+    memories: number;
+    reflections: number;
+    hasTravelDna: boolean;
+  };
+  places: { name: string; trips: number }[];
+  milestones: Milestone[];
 }
 
-export interface PassportStat {
-  label: string;
-
-  value: string;
-
-  icon: string;
-}
-
-export interface Achievement {
-  id: string;
-
-  title: string;
-
-  description: string;
-
-  unlocked: boolean;
-
-  icon: string;
-}
-
-export interface CountryStamp {
-  id: string;
-
-  country: string;
-
-  image: StaticImageData;
-
-  trips: number;
-}
-
-export interface TravelMilestone {
-  id: string;
-
-  year: string;
-
-  title: string;
-
-  description: string;
-}
-
-export interface ConnectedService {
-  id: string;
-
-  name: string;
-
-  connected: boolean;
-
-  logo: string;
-}
-
-export interface UserPreference {
-  title: string;
-
-  value: string;
-}
-
-export interface ExportOption {
-  title: string;
-
-  description: string;
-}
-
-export interface JourneyEnding {
-  title: string;
-
-  description: string;
-}
-
-export interface ProfileResponse {
-  hero: PassportHero;
-
-  stats: PassportStat[];
-
-  achievements: Achievement[];
-
-  countries: CountryStamp[];
-
-  timeline: TravelMilestone[];
-
-  services: ConnectedService[];
-
-  preferences: UserPreference[];
-
-  exports: ExportOption[];
-
-  ending: JourneyEnding;
+export interface ProfileUpdate {
+  preferredName?: string | null;
+  bio?: string | null;
+  homeCity?: string | null;
+  currency?: string | null;
 }

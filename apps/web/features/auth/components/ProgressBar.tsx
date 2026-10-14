@@ -9,13 +9,18 @@ export function ProgressBar({ current, total }: Props) {
 
   return (
     <div className="mx-auto mb-14 max-w-xl">
-      <div className="mb-4 flex justify-between text-sm text-muted-foreground">
-        <span>Step {current}</span>
+      <p className="mb-4 text-sm text-muted-foreground">
+        Step {current} of {total}
+      </p>
 
-        <span>{total}</span>
-      </div>
-
-      <div className="h-2 rounded-full bg-muted">
+      <div
+        role="progressbar"
+        aria-valuemin={1}
+        aria-valuemax={total}
+        aria-valuenow={current}
+        aria-label="Setup progress"
+        className="h-2 rounded-full bg-muted"
+      >
         <div
           style={{
             width: `${width}%`,
