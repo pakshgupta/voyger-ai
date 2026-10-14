@@ -5,6 +5,10 @@ import type { Activity } from 'src/models/activity/activity.model';
 import type { TripDay } from 'src/models/day/tripDay.model';
 import type { TripStay } from 'src/models/stay/tripStay.model';
 import type { Trip } from 'src/models/trip/trip.model';
+import type { TripPlanContext } from 'src/models/trip/tripPlanContext.model';
+import type { WeatherOutlook } from './options/trip-options.types';
+import { tripWeather } from './options/trip-weather';
+import type { StoredPlanContext } from './tripPlan.types';
 
 /** Only what a client needs to render a trip; no audit or internal fields. */
 const TRIP_FIELDS =
@@ -29,11 +33,12 @@ export class ItineraryService {
     @InjectModel('TripStay') private readonly stayModel: Model<TripStay>,
     @InjectModel('TripDay') private readonly dayModel: Model<TripDay>,
     @InjectModel('Activity') private readonly activityModel: Model<Activity>,
+    @InjectModel('TripPlanContext')
+    private readonly contextModel: Model<TripPlanContext>,
   ) {}
 
-  async get(userId: string, tripId: string) {
-    // Not-found for malformed ids and other people's trips alike, so ids
-    // cannot be probed.
+  /** The owner's trip or a 404 (also for malformed ids and others' trips). */
+  private async ownTrip(userId: string, tripId: string) {
     if (!Types.ObjectId.isValid(tripId)) {
       throw new NotFoundException('Trip not found');
     }
@@ -46,6 +51,57 @@ export class ItineraryService {
     if (!trip) {
       throw new NotFoundException('Trip not found');
     }
+
+    return trip;
+  }
+
+  /**
+   * Current weather for a saved trip's dates: a forecast once the trip is
+   * close, a guide from last year before that. Past trips have none.
+   */
+  async weather(userId: string, tripId: string): Promise<WeatherOutlook> {
+    const trip = await this.ownTrip(userId, tripId);
+    const today = new Date(new Date().toISOString().slice(0, 10));
+
+    if (trip.endDate < today) {
+      return {
+        status: 'empty',
+        items: [],
+        note: 'This trip has already happened.',
+      };
+    }
+
+    const stay = await this.stayModel
+      .findOne({ tripId: trip._id, isDeleted: false })
+      .sort({ sortOrder: 1 })
+      .select('title')
+      .lean<Plain<TripStay>>();
+
+    if (!stay) {
+      return { status: 'empty', items: [], note: 'No destination to check.' };
+    }
+
+    const day = (date: Date) => date.toISOString().slice(0, 10);
+
+    try {
+      return await tripWeather(
+        stay.title,
+        day(trip.startDate),
+        day(trip.endDate),
+      );
+    } catch {
+      return {
+        status: 'unavailable',
+        items: [],
+        note: "Weather isn't available right now.",
+      };
+    }
+  }
+
+  async get(userId: string, tripId: string) {
+    // Not-found for malformed ids and other people's trips alike, so ids
+    // cannot be probed.
+    const trip = await this.ownTrip(userId, tripId);
 
     const stays = await this.stayModel
       .find({ tripId: trip._id, isDeleted: false })
@@ -72,8 +128,22 @@ export class ItineraryService {
           .lean<Plain<Activity>[]>()
       : [];
 
+    const context = await this.contextModel
+      .findOne({ tripId: trip._id, isDeleted: false })
+      .select('currency stay options picks')
+      .lean<StoredPlanContext>();
+
     return {
       trip,
+      // What the plan was built from; null for trips saved before this existed.
+      context: context
+        ? {
+            currency: context.currency,
+            stay: context.stay,
+            options: context.options,
+            picks: context.picks,
+          }
+        : null,
       stays: stays.map((stay) => ({
         ...stay,
         days: days

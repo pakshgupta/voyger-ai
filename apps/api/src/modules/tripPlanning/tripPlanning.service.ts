@@ -4,6 +4,7 @@ import type { DraftTripPlanInput } from './schema/draft-trip-plan.schema';
 import type { ReviewTripPlanInput } from './schema/review-trip-plan.schema';
 import { TripPlanFactory } from './tripPlan.factory';
 import { TripPlanPersistence } from './tripPlan.persistence';
+import type { PlanContextInput } from './tripPlan.types';
 
 @Injectable()
 export class TripPlanningService {
@@ -20,8 +21,12 @@ export class TripPlanningService {
   }
 
   /** Persists the reviewed (possibly edited) plan as a trip graph. */
-  async review(userId: string, input: ReviewTripPlanInput) {
-    const documents = this.tripPlanFactory.build(userId, input);
+  async review(
+    userId: string,
+    input: ReviewTripPlanInput,
+    context?: PlanContextInput,
+  ) {
+    const documents = this.tripPlanFactory.build(userId, input, context);
     await this.tripPlanPersistence.save(documents);
 
     const { trip, stays, days, activities } = documents;

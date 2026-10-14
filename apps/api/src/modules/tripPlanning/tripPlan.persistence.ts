@@ -5,6 +5,7 @@ import type { Activity } from 'src/models/activity/activity.model';
 import type { TripDay } from 'src/models/day/tripDay.model';
 import type { TripStay } from 'src/models/stay/tripStay.model';
 import type { Trip } from 'src/models/trip/trip.model';
+import type { TripPlanContext } from 'src/models/trip/tripPlanContext.model';
 import type { TripPlanDocuments } from './tripPlan.types';
 
 const TRANSACTION_UNSUPPORTED_PATTERNS = [
@@ -45,6 +46,8 @@ export class TripPlanPersistence {
     @InjectModel('TripStay') private readonly stayModel: Model<TripStay>,
     @InjectModel('TripDay') private readonly dayModel: Model<TripDay>,
     @InjectModel('Activity') private readonly activityModel: Model<Activity>,
+    @InjectModel('TripPlanContext')
+    private readonly contextModel: Model<TripPlanContext>,
   ) {}
 
   async save(plan: TripPlanDocuments): Promise<void> {
@@ -68,6 +71,9 @@ export class TripPlanPersistence {
     await this.activityModel.insertMany(plan.activities, options);
     await this.dayModel.insertMany(plan.days, options);
     await this.stayModel.insertMany(plan.stays, options);
+    if (plan.context) {
+      await this.contextModel.insertMany([plan.context], options);
+    }
     await this.tripModel.insertMany([plan.trip], options);
   }
 
@@ -91,6 +97,11 @@ export class TripPlanPersistence {
       ['stays', () => this.stayModel.deleteMany(ids(plan.stays))],
       ['days', () => this.dayModel.deleteMany(ids(plan.days))],
       ['activities', () => this.activityModel.deleteMany(ids(plan.activities))],
+      [
+        'plan context',
+        () =>
+          this.contextModel.deleteMany(ids(plan.context ? [plan.context] : [])),
+      ],
     ];
 
     for (const [label, cleanup] of cleanups) {

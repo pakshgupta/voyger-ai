@@ -19,4 +19,13 @@ export class ItineraryController {
   get(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.itineraryService.get(user.id, id);
   }
+
+  @Get(':id/weather')
+  @ApiOperation({
+    summary:
+      "Current weather for a trip's dates (forecast, or last year's as a guide)",
+  })
+  weather(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.itineraryService.weather(user.id, id);
+  }
 }

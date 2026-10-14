@@ -24,6 +24,8 @@ interface PlanPreviewProps {
   weather?: WeatherOutlook;
   /** Voyager's recommended hotel, the start and end of each day. */
   base?: Venue;
+  /** Day to open on (e.g. today, during a trip); defaults to the first. */
+  initialDay?: number;
 }
 
 /** The day's stops on a map, starting from the hotel. */
@@ -89,6 +91,7 @@ export function PlanPreview({
   venues = [],
   weather,
   base,
+  initialDay,
 }: PlanPreviewProps) {
   const days = [...plan.itinerary].sort((a, b) => a.day - b.day);
   const first = days[0];
@@ -100,7 +103,11 @@ export function PlanPreview({
   if (!first) return null;
 
   return (
-    <Tabs.Root defaultValue={String(first.day)}>
+    <Tabs.Root
+      defaultValue={String(
+        days.some((d) => d.day === initialDay) ? initialDay : first.day,
+      )}
+    >
       <Tabs.List
         aria-label="Days in this plan"
         className="-mx-6 flex gap-2 overflow-x-auto px-6 pb-3 [scrollbar-width:none] lg:mx-0 lg:px-0 [&::-webkit-scrollbar]:hidden"

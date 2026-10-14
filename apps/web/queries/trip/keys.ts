@@ -6,4 +6,6 @@ export const tripKeys = {
   itineraries: () => [...tripKeys.all, "itinerary"] as const,
 
   itinerary: (id: UUID) => [...tripKeys.itineraries(), id] as const,
+
+  weather: (id: UUID) => [...tripKeys.all, "weather", id] as const,
 };

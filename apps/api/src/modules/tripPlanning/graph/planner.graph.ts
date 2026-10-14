@@ -1,3 +1,4 @@
+import type { PlanContextInput } from '../tripPlan.types';
 import { hasPicks, picksToFeedback } from './plan-picks';
 import {
   Annotation,
@@ -60,6 +61,7 @@ export interface PlannerGraphDeps {
   persist(
     userId: string,
     input: ReturnType<typeof ReviewTripPlanSchema.parse>,
+    context: PlanContextInput,
   ): Promise<unknown>;
   checkpointer: BaseCheckpointSaver;
   maxGenerations?: number;
@@ -218,6 +220,8 @@ export function createPlannerGraph(deps: PlannerGraphDeps) {
         travelers: request.travelers,
         plan: state.plan,
       }),
+      // Kept with the trip so it shows what the review showed.
+      { options: state.options, picks: state.picks },
     );
 
     return { status: 'saved' as const, result };

@@ -16,6 +16,7 @@ import { useDashboardTrips } from "@/queries/dashboard";
 import { useItinerary } from "@/queries/trip";
 
 import { ItineraryView } from "./components/ItineraryView";
+import { SavedTripView } from "./components/SavedTripView";
 import { TripBanner } from "./components/TripBanner";
 import { PlannerNotes, TripSummaryCard } from "./components/TripSidebar";
 import { TripSkeleton } from "./components/TripSkeleton";
@@ -123,6 +124,21 @@ export default function TripPage() {
     if (!itinerary.data) return null;
 
     const stayNotes = itinerary.data.stays.find((s) => s.planningNotes);
+    const options = itinerary.data.context?.options;
+
+    // Trips saved with their planning context get the full view; older ones
+    // keep the plain itinerary.
+    if (options) {
+      return (
+        <div className="space-y-10">
+          <SavedTripView itinerary={itinerary.data} options={options} />
+          <div className="grid gap-4 lg:grid-cols-2">
+            <TripSummaryCard itinerary={itinerary.data} days={days} />
+            <PlannerNotes notes={stayNotes?.planningNotes ?? null} />
+          </div>
+        </div>
+      );
+    }
 
     return (
       <div className="space-y-8">

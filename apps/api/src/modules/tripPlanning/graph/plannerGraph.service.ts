@@ -106,7 +106,8 @@ export class PlannerGraphService {
     this.graph = createPlannerGraph({
       planner: plannerAgent,
       options: tripOptionsService,
-      persist: (userId, input) => tripPlanningService.review(userId, input),
+      persist: (userId, input, context) =>
+        tripPlanningService.review(userId, input, context),
       checkpointer,
     });
   }

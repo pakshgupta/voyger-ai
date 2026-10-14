@@ -1,4 +1,9 @@
 import type { TripStatus, TripSummary } from "@/features/home/types";
+import type {
+  PlanPicks,
+  PlanStay,
+  TripOptions,
+} from "@/features/planner/types";
 
 /** Response of `GET /trips/:id/itinerary`. */
 
@@ -56,7 +61,17 @@ export interface ItineraryStay {
   days: ItineraryDay[];
 }
 
+/** What the trip was planned from: kept so it shows what the review showed. */
+export interface PlanContext {
+  currency: string;
+  stay: PlanStay | null;
+  options: TripOptions | null;
+  picks: PlanPicks | null;
+}
+
 export interface Itinerary {
   trip: TripSummary & { visibility: string; status: TripStatus };
   stays: ItineraryStay[];
+  /** Null for trips saved before planning context was kept. */
+  context?: PlanContext | null;
 }

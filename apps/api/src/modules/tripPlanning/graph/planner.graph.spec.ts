@@ -405,6 +405,8 @@ describe('planner graph', () => {
       expect.objectContaining({
         plan: expect.objectContaining({ tripTitle: 'My edit' }) as unknown,
       }),
+      // The run's options and picks are kept with the saved trip.
+      { options: EMPTY, picks: null },
     );
   });
 

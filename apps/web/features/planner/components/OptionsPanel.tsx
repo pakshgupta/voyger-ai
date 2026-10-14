@@ -83,6 +83,8 @@ export interface PickingProps {
   /** Day numbers on which the current plan visits each venue id. */
   days: Map<string, number[]>;
   onToggle: (kind: Venue["kind"], id: string) => void;
+  /** A saved trip: show picks, but nothing can be changed. */
+  readOnly?: boolean;
 }
 
 function VenueCard({
@@ -136,20 +138,29 @@ function VenueCard({
           </h3>
           {meta}
           <div className="mt-auto flex items-center gap-2 pt-4">
-            <Button
-              size="sm"
-              variant={picked ? "default" : "outline"}
-              aria-pressed={picked}
-              onClick={() => picking.onToggle(venue.kind, venue.id)}
-              className="flex-1"
-            >
-              {picked ? <Check /> : <Plus />}
-              {picked
-                ? venue.kind === "hotel"
-                  ? "Your stay"
-                  : "Picked"
-                : pickLabel}
-            </Button>
+            {picking.readOnly ? (
+              picked && (
+                <span className="inline-flex flex-1 items-center gap-1.5 text-sm font-semibold text-ocean-700">
+                  <Check className="size-4" aria-hidden />
+                  {venue.kind === "hotel" ? "Your stay" : "Your pick"}
+                </span>
+              )
+            ) : (
+              <Button
+                size="sm"
+                variant={picked ? "default" : "outline"}
+                aria-pressed={picked}
+                onClick={() => picking.onToggle(venue.kind, venue.id)}
+                className="flex-1"
+              >
+                {picked ? <Check /> : <Plus />}
+                {picked
+                  ? venue.kind === "hotel"
+                    ? "Your stay"
+                    : "Picked"
+                  : pickLabel}
+              </Button>
+            )}
             {venue.mapsUrl && (
               <Button
                 asChild
