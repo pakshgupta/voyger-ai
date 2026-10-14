@@ -21,6 +21,7 @@ import { useEffect, type ReactNode } from "react";
 import { Logo } from "@/components/brand/Logo";
 import { cn } from "@/lib/utils";
 import { useLogout, useProfile } from "@/queries/auth";
+import { useProfile as useTravelerProfile } from "@/queries/profile";
 
 const HOME = { to: "/home", label: "Home", icon: Home };
 const PLAN = { to: "/plan", label: "Plan", icon: Sparkles };
@@ -44,12 +45,14 @@ function isActive(pathname: string, to: string) {
 
 function AccountMenu({
   email,
+  name,
   onSignOut,
 }: {
   email?: string;
+  name?: string | null;
   onSignOut: () => void;
 }) {
-  const initial = email?.[0]?.toUpperCase() ?? "V";
+  const initial = (name?.trim() || email)?.[0]?.toUpperCase() ?? "V";
 
   return (
     <DropdownMenu.Root>
@@ -115,6 +118,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
 
   const profile = useProfile();
+  // The traveler's own profile (name); `profile` above is the auth session.
+  const traveler = useTravelerProfile();
   const logout = useLogout();
 
   // A 401 means there is no (refreshable) session: go sign in. Other errors,
@@ -156,7 +161,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-40 md:hidden">
         <div className="glass flex h-14 items-center justify-between border-b border-line px-4">
           <Logo href="/home" />
-          <AccountMenu email={profile.data?.email} onSignOut={signOut} />
+          <AccountMenu
+            email={profile.data?.email}
+            name={traveler.data?.preferredName}
+            onSignOut={signOut}
+          />
         </div>
       </header>
 
@@ -189,7 +198,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             </nav>
 
             <div className="ml-auto">
-              <AccountMenu email={profile.data?.email} onSignOut={signOut} />
+              <AccountMenu
+                email={profile.data?.email}
+                name={traveler.data?.preferredName}
+                onSignOut={signOut}
+              />
             </div>
           </div>
         </div>

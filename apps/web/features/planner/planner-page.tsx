@@ -13,6 +13,8 @@ import {
   PlanningProgress,
   SavingProgress,
 } from "./components/PlanningProgress";
+import { useProfile } from "@/queries/profile";
+
 import { usePlannerFlow } from "./hooks/usePlannerFlow";
 import { defaultFormValues } from "./schema";
 
@@ -22,8 +24,18 @@ export default function PlannerPage() {
 
   // Links like /plan?destination=Kyoto pre-fill the form.
   const preset = useSearchParams().get("destination")?.trim().slice(0, 120);
+  // New plans start from the traveler's home city and currency.
+  const profile = useProfile().data;
+  const defaults = {
+    ...defaultFormValues,
+    ...(profile?.homeCity && { origin: profile.homeCity }),
+    ...(profile?.currency && { currency: profile.currency }),
+  };
   const initial =
-    form ?? (preset ? { ...defaultFormValues, destination: preset } : null);
+    form ??
+    (preset || profile
+      ? { ...defaults, ...(preset && { destination: preset }) }
+      : null);
 
   const body = (() => {
     switch (phase) {
@@ -90,7 +102,12 @@ export default function PlannerPage() {
       case "form":
         return (
           <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
-            <PlannerForm initial={initial} onSubmit={flow.submit} />
+            {/* Remounts once the profile arrives, so its defaults apply. */}
+            <PlannerForm
+              key={profile ? "profile" : "default"}
+              initial={initial}
+              onSubmit={flow.submit}
+            />
             <HowItWorks />
           </div>
         );
