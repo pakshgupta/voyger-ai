@@ -19,3 +19,18 @@ export function useItinerary(id: UUID | null) {
       count < 1,
   });
 }
+
+/** Live weather for a saved trip; changes slowly, so it is kept for an hour. */
+export function useTripWeather(id: UUID | null, enabled = true) {
+  return useQuery({
+    queryKey: tripKeys.weather(id ?? ""),
+
+    queryFn: () => tripService.weather(id as UUID),
+
+    enabled: !!id && enabled,
+
+    staleTime: 60 * 60 * 1000,
+
+    retry: false,
+  });
+}

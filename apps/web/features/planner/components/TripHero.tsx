@@ -21,6 +21,8 @@ interface TripHeroProps {
   weather?: WeatherOutlook;
   generations: number;
   maxGenerations: number;
+  /** Replaces the "Draft N of M" line, e.g. for a saved trip. */
+  eyebrow?: string;
 }
 
 /** The trip at a glance, over a photo of the destination when we have one. */
@@ -36,6 +38,7 @@ export function TripHero({
   weather,
   generations,
   maxGenerations,
+  eyebrow,
 }: TripHeroProps) {
   const [failed, setFailed] = useState(false);
   const outlook =
@@ -85,7 +88,8 @@ export function TripHero({
 
       <div className="relative flex min-h-[19rem] flex-col justify-end gap-4 px-6 pb-7 pt-20 sm:min-h-[22rem] lg:px-10 lg:pb-9">
         <p className="eyebrow text-sunset-200">
-          Draft {generations} of {maxGenerations} · planned by Voyager
+          {eyebrow ??
+            `Draft ${generations} of ${maxGenerations} · planned by Voyager`}
         </p>
         <h1 className="heading-display max-w-3xl text-white">
           {plan.tripTitle}
