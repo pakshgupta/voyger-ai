@@ -12,6 +12,8 @@ import { LangChainToolAdapter } from './langchain/tools/langchain-tool.adapter';
 import { CompanionAgent } from './agents/companion/companion.agent';
 import { CompanionService } from './agents/companion/companion.service';
 import { PlannerAgent } from './agents/planner/planner.agent';
+import { DiscoverAgent } from './agents/discover/discover.agent';
+import { DiscoverController } from './discover.controller';
 import { RecommendationAgent } from './agents/recommendation/recommendation.agent';
 import { ReflectionAgent } from './agents/reflection/reflection.agent';
 import { TravelDNAAgent } from './agents/travelDna/travelDna.agent';
@@ -108,7 +110,7 @@ import { WeatherTool } from './tools/weather.tool';
     BudgetModule,
     WeatherModule,
   ],
-  controllers: [AIController],
+  controllers: [AIController, DiscoverController],
   providers: [
     AIService,
     CompanionService,
@@ -117,6 +119,7 @@ import { WeatherTool } from './tools/weather.tool';
     ReflectionAgent,
     TravelDNAAgent,
     RecommendationAgent,
+    DiscoverAgent,
     OpenAIProvider,
     AIFailureClassifierService,
     AIFailurePolicyService,
