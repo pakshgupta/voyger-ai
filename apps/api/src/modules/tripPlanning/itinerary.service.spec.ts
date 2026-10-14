@@ -20,18 +20,27 @@ function setup(data: {
   stays?: unknown[];
   days?: unknown[];
   activities?: unknown[];
+  context?: unknown;
+  stay?: unknown;
 }) {
   const models = {
     trip: { findOne: jest.fn().mockReturnValue(query(data.trip)) },
-    stay: { find: jest.fn().mockReturnValue(query(data.stays ?? [])) },
+    stay: {
+      find: jest.fn().mockReturnValue(query(data.stays ?? [])),
+      findOne: jest.fn().mockReturnValue(query(data.stay ?? null)),
+    },
     day: { find: jest.fn().mockReturnValue(query(data.days ?? [])) },
     activity: { find: jest.fn().mockReturnValue(query(data.activities ?? [])) },
+    context: {
+      findOne: jest.fn().mockReturnValue(query(data.context ?? null)),
+    },
   };
   const service = new ItineraryService(
     models.trip as never,
     models.stay as never,
     models.day as never,
     models.activity as never,
+    models.context as never,
   );
 
   return { service, models };
@@ -115,5 +124,42 @@ describe('ItineraryService', () => {
     expect(result.stays).toEqual([]);
     expect(models.day.find).not.toHaveBeenCalled();
     expect(models.activity.find).not.toHaveBeenCalled();
+  });
+
+  it('includes what the plan was built from, or null for older trips', async () => {
+    const trip = { _id: oid(), title: 'Lisbon' };
+    const options = { hotels: { status: 'ok', items: [] } };
+
+    const withContext = await setup({
+      trip,
+      context: { currency: 'EUR', stay: null, options, picks: null },
+    }).service.get(oid().toString(), trip._id.toString());
+    const without = await setup({ trip }).service.get(
+      oid().toString(),
+      trip._id.toString(),
+    );
+
+    expect(withContext.context).toEqual({
+      currency: 'EUR',
+      stay: null,
+      options,
+      picks: null,
+    });
+    expect(without.context).toBeNull();
+  });
+
+  it('has no weather for a trip that already happened', async () => {
+    const trip = {
+      _id: oid(),
+      startDate: new Date('2020-01-01'),
+      endDate: new Date('2020-01-03'),
+    };
+
+    const weather = await setup({ trip }).service.weather(
+      oid().toString(),
+      trip._id.toString(),
+    );
+
+    expect(weather).toMatchObject({ status: 'empty', items: [] });
   });
 });

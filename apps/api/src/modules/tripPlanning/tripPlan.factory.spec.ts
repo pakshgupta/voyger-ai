@@ -56,6 +56,24 @@ describe('TripPlanFactory', () => {
   const factory = new TripPlanFactory();
   const userId = new Types.ObjectId().toString();
 
+  it('keeps the planning context with the trip, linked to it', () => {
+    const options = { hotels: { status: 'empty', items: [] } } as never;
+    const picks = { hotelId: 'h1', restaurantIds: [], placeIds: [] };
+
+    const { trip, context } = factory.build(userId, makeInput(), {
+      options,
+      picks,
+    });
+
+    expect(context).toMatchObject({
+      tripId: trip._id,
+      ownerUserId: trip.ownerUserId,
+      options,
+      picks,
+    });
+    expect(factory.build(userId, makeInput()).context).toBeUndefined();
+  });
+
   it('builds a linked trip graph with consistent totals', () => {
     const { trip, stays, days, activities } = factory.build(
       userId,

@@ -19,6 +19,7 @@ function makePlan(): TripPlanDocuments {
     stays: [id()],
     days: [id(), id()],
     activities: [id()],
+    context: { ...id(), tripId: new Types.ObjectId() },
   };
 }
 
@@ -28,6 +29,7 @@ function setup(transaction: jest.Mock) {
     stay: makeModel(),
     day: makeModel(),
     activity: makeModel(),
+    context: makeModel(),
   };
   const persistence = new TripPlanPersistence(
     { transaction } as never,
@@ -35,6 +37,7 @@ function setup(transaction: jest.Mock) {
     models.stay as never,
     models.day as never,
     models.activity as never,
+    models.context as never,
   );
   return { persistence, models };
 }
@@ -75,7 +78,7 @@ describe('TripPlanPersistence', () => {
 
     await persistence.save(makePlan());
 
-    expect(order).toEqual(['activity', 'day', 'stay', 'trip']);
+    expect(order).toEqual(['activity', 'day', 'stay', 'context', 'trip']);
   });
 
   it('falls back to non-transactional writes on standalone MongoDB', async () => {

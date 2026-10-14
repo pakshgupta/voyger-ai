@@ -10,7 +10,7 @@ import { TripDayStatus } from 'src/models/day/tripDay.enums';
 import { TripStayStatus } from 'src/models/stay/tripStay.enums';
 import { TripStatus, TripVisibility } from 'src/models/trip/trip.enums';
 import type { ReviewTripPlanInput } from './schema/review-trip-plan.schema';
-import type { TripPlanDocuments } from './tripPlan.types';
+import type { PlanContextInput, TripPlanDocuments } from './tripPlan.types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MINUTE_MS = 60 * 1000;
@@ -104,7 +104,11 @@ const ACTIVITY_RULES: Array<{
  */
 @Injectable()
 export class TripPlanFactory {
-  build(ownerUserId: string, input: ReviewTripPlanInput): TripPlanDocuments {
+  build(
+    ownerUserId: string,
+    input: ReviewTripPlanInput,
+    context?: PlanContextInput,
+  ): TripPlanDocuments {
     const { plan } = input;
     const totalDays = daysBetween(input.startDate, input.endDate);
 
@@ -221,7 +225,24 @@ export class TripPlanFactory {
       planningVersion: 1,
     };
 
-    return { trip, stays: [stay], days, activities };
+    return {
+      trip,
+      stays: [stay],
+      days,
+      activities,
+      ...(context && {
+        context: {
+          _id: new Types.ObjectId(),
+          tripId,
+          ownerUserId: trip.ownerUserId,
+          currency: input.currency,
+          stay: plan.stay ?? null,
+          options: context.options,
+          picks: context.picks,
+          version: 1,
+        },
+      }),
+    };
   }
 }
 
