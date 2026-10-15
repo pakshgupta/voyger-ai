@@ -1,7 +1,7 @@
 "use client";
 
 import { isAxiosError } from "axios";
-import { ArrowLeft, MapPinOff, MessageCircle, Plane } from "lucide-react";
+import { ArrowLeft, MapPinOff, Images, MessageCircle, Plane } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo } from "react";
@@ -33,11 +33,18 @@ function BackLink({ tripId }: { tripId?: string }) {
       </Link>
 
       {tripId && (
-        <Button asChild variant="outline" size="sm">
-          <Link href={`${ROUTES.COMPANION}?trip=${tripId}`}>
-            <MessageCircle /> Ask Voyager about this trip
-          </Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline" size="sm">
+            <Link href={`/journal?id=${tripId}`}>
+              <Images /> Photos &amp; journey
+            </Link>
+          </Button>
+          <Button asChild variant="outline" size="sm">
+            <Link href={`${ROUTES.COMPANION}?trip=${tripId}`}>
+              <MessageCircle /> Ask Voyager about this trip
+            </Link>
+          </Button>
+        </div>
       )}
     </div>
   );

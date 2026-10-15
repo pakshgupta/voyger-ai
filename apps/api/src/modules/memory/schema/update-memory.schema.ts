@@ -8,7 +8,16 @@ import {
 
 export const UpdateMemorySchema = z.object({
   googlePlaceId: z.string().trim().optional(),
-  mediaId: z.string().nullable().optional(),
+  mediaId: z
+    .string()
+    .regex(/^[a-f\d]{24}$/i, 'Invalid id')
+    .nullable()
+    .optional(),
+  activityId: z
+    .string()
+    .regex(/^[a-f\d]{24}$/i, 'Invalid id')
+    .nullable()
+    .optional(),
   type: z.nativeEnum(MemoryType).optional(),
   source: z.nativeEnum(MemorySource).optional(),
   observation: z.string().trim().min(1).max(4000).optional(),

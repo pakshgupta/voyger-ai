@@ -404,3 +404,53 @@
   background-size: 200% 100%;
   animation: var(--animate-shimmer);
 }
+
+/* ---------------------------------------------------------------------------
+ * Journey replay (features/journal): warm, slightly faded map tiles so the
+ * route and photos carry the colour, and numbered stop pins.
+ * ------------------------------------------------------------------------- */
+.journey-map {
+  background: var(--color-paper-deep);
+}
+
+.journey-map .leaflet-tile-pane {
+  filter: sepia(0.28) saturate(0.7) brightness(1.03) contrast(0.95);
+}
+
+.journey-pin {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  background: var(--color-ocean-800);
+  color: white;
+  font-weight: 700;
+  font-size: 0.8125rem;
+  box-shadow:
+    0 0 0 3px white,
+    0 6px 16px rgb(0 0 0 / 0.25);
+  transition: background-color 0.4s ease;
+}
+
+.journey-pin.is-active {
+  background: var(--color-sunset-600);
+  animation: journey-pin-in 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes journey-pin-in {
+  from {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .journey-pin.is-active {
+    animation: none;
+  }
+}

@@ -79,6 +79,37 @@ const MediaSchema = new Schema(
       trim: true,
     },
 
+    /** The plan (place) on the trip this photo was taken at. */
+    activityId: {
+      type: Schema.Types.ObjectId,
+      ref: 'Activity',
+      default: null,
+      index: true,
+    },
+
+    caption: {
+      type: String,
+      default: null,
+      trim: true,
+      maxlength: 300,
+    },
+
+    /** When the photo was taken, as the traveler's device reported it. */
+    takenAt: {
+      type: Date,
+      default: null,
+    },
+
+    width: {
+      type: Number,
+      default: null,
+    },
+
+    height: {
+      type: Number,
+      default: null,
+    },
+
     processingVersion: {
       type: Number,
       default: 1,

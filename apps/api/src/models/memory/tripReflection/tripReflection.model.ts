@@ -1,22 +1,22 @@
-import { InferSchemaType, Model, Schema, model } from "mongoose";
-import { applyBaseSchema } from "../../../common/database";
+import { InferSchemaType, Model, Schema, model } from 'mongoose';
+import { applyBaseSchema } from '../../../common/database';
 import {
   ReflectionItemSchema,
   TimelineEventSchema,
-} from "./tripReflection.schema";
+} from './tripReflection.schema';
 
 const TripReflectionSchema = new Schema(
   {
     userId: {
       type: Schema.Types.ObjectId,
-      ref: "User",
+      ref: 'User',
       required: true,
       index: true,
     },
 
     tripId: {
       type: Schema.Types.ObjectId,
-      ref: "Trip",
+      ref: 'Trip',
       required: true,
       unique: true,
     },
@@ -63,7 +63,7 @@ const TripReflectionSchema = new Schema(
     favoritePlaceIds: [
       {
         type: Schema.Types.ObjectId,
-        ref: "Place",
+        ref: 'Place',
       },
     ],
 
@@ -74,7 +74,7 @@ const TripReflectionSchema = new Schema(
     },
   },
   {
-    collection: "trip_reflections",
+    collection: 'trip_reflections',
   },
 );
 
@@ -93,4 +93,4 @@ export type TripReflectionDocument = InferSchemaType<
 >;
 
 export const TripReflectionModel: Model<TripReflectionDocument> =
-  model<TripReflectionDocument>("TripReflection", TripReflectionSchema);
+  model<TripReflectionDocument>('TripReflection', TripReflectionSchema);

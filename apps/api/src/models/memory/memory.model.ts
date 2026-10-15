@@ -26,6 +26,13 @@ const MemorySchema = new Schema(
       index: true,
     },
 
+    /** The plan (place) on the trip this memory is about. */
+    activityId: {
+      type: Schema.Types.ObjectId,
+      ref: 'Activity',
+      default: null,
+      index: true,
+    },
     mediaId: {
       type: Schema.Types.ObjectId,
       ref: 'Media',
