@@ -1,13 +1,20 @@
 "use client";
 
-import { CalendarDays, CloudSun, MapPin, Users, Wallet } from "lucide-react";
+import {
+  CalendarDays,
+  CloudSun,
+  MapPin,
+  Route,
+  Users,
+  Wallet,
+} from "lucide-react";
 import { useState } from "react";
 
 import { formatMoney } from "@/features/trip/lib/itinerary";
 import { formatDateRange } from "@/features/home/lib/trips";
 
 import { weatherSummary } from "../lib/weather";
-import type { Plan, WeatherOutlook } from "../types";
+import type { Plan, TripOptions, WeatherOutlook } from "../types";
 
 interface TripHeroProps {
   plan: Plan;
@@ -25,7 +32,17 @@ interface TripHeroProps {
   maxGenerations: number;
   /** Replaces the "Draft N of M" line, e.g. for a saved trip. */
   eyebrow?: string;
+  /** Getting there, when the plan knows. */
+  journey?: TripOptions["journey"];
 }
+
+const MODE_TEXT = {
+  own_vehicle: "by car or bike",
+  bus: "by bus",
+  train: "by train",
+  flight: "by air",
+  unsure: "",
+} as const;
 
 /** The trip at a glance, over a photo of the destination when we have one. */
 export function TripHero({
@@ -42,6 +59,7 @@ export function TripHero({
   generations,
   maxGenerations,
   eyebrow,
+  journey,
 }: TripHeroProps) {
   const [failed, setFailed] = useState(false);
   const outlook =
@@ -54,6 +72,15 @@ export function TripHero({
     {
       Icon: Users,
       text: `${travelers} ${travelers === 1 ? "traveler" : "travelers"}`,
+    },
+    journey && {
+      Icon: Route,
+      text: [
+        `From ${journey.from.split(",")[0]} ${MODE_TEXT[journey.mode]}`.trim(),
+        journey.straightKm !== null ? `${journey.straightKm} km away` : "",
+      ]
+        .filter(Boolean)
+        .join(", "),
     },
     outlook && {
       Icon: CloudSun,

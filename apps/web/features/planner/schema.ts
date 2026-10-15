@@ -28,6 +28,23 @@ export const CURRENCIES = [
   "CAD",
 ] as const;
 
+export const TRAVEL_MODES = [
+  { id: "own_vehicle", label: "My car or bike" },
+  { id: "bus", label: "Bus" },
+  { id: "train", label: "Train" },
+  { id: "flight", label: "Flight" },
+  { id: "unsure", label: "Not sure yet" },
+] as const;
+
+export const STAY_TYPES = [
+  { id: "hotel", label: "Hotel", hint: "Listed prices" },
+  { id: "budget", label: "Budget stay", hint: "Hostels, homestays, guest houses" },
+  { id: "none", label: "No stay needed", hint: "Day trips, or with friends and family" },
+] as const;
+
+export type TravelMode = (typeof TRAVEL_MODES)[number]["id"];
+export type StayType = (typeof STAY_TYPES)[number]["id"];
+
 /** Today as "yyyy-MM-dd" in the traveler's own calendar. */
 export const todayISO = () => format(new Date(), "yyyy-MM-dd");
 
@@ -50,11 +67,14 @@ export const plannerSchema = z
         "Enter an amount above zero, or leave it blank.",
       ),
     currency: z.string().length(3),
-    /** Optional: enables flight options. */
+    /** Where the trip starts: sets travel costs, and flights when flying. */
     origin: z
       .string()
       .trim()
-      .max(120, "That's a bit long. Try a city or airport."),
+      .min(2, "Where are you starting from? It shapes the budget.")
+      .max(120, "That's a bit long. Try a city or town."),
+    travelMode: z.enum(["own_vehicle", "bus", "train", "flight", "unsure"]),
+    stayType: z.enum(["hotel", "budget", "none"]),
     interests: z.array(z.string()).max(10),
   })
   .superRefine((data, ctx) => {
@@ -102,5 +122,7 @@ export const defaultFormValues: PlannerFormValues = {
   budget: "",
   currency: "USD",
   origin: "",
+  travelMode: "unsure",
+  stayType: "hotel",
   interests: [],
 };

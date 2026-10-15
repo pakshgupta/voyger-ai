@@ -164,6 +164,7 @@ export function PlanReview({
         currency={form.currency}
         activitiesCost={activitiesCost}
         stayCost={yourFigures.stayCost}
+        journey={options?.journey}
         budget={budget}
         weather={options?.weather}
         generations={generations}
@@ -179,6 +180,13 @@ export function PlanReview({
           hotel={yourFigures.hotel}
           hotels={options.hotels.items}
           local={options.local}
+          noStay={form.stayType === "none"}
+          // Voyager's estimate applies to the stay it chose, not a swap.
+          estimatedNightly={
+            yourFigures.hotel?.name === plan.stay?.name
+              ? plan.stay?.estimatedNightly
+              : undefined
+          }
           onChooseHotel={(id) => {
             if (picks.hotelId !== id) picking.onToggle("hotel", id);
           }}

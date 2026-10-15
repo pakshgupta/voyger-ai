@@ -16,6 +16,9 @@ export function toStartBody(values: PlannerFormValues): StartPlanBody {
       interests: values.interests,
       ...(budget !== undefined && { budget }),
       ...((values.origin ?? "").trim() && { origin: values.origin.trim() }),
+      // Older saved form values may not have these.
+      travelMode: values.travelMode ?? "unsure",
+      stayType: values.stayType ?? "hotel",
     },
     currency: values.currency,
   };

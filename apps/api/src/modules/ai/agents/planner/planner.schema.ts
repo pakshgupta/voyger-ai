@@ -41,7 +41,13 @@ export const StaySchema = z.object({
     .describe('Exactly the hotel name as written in the hotels list.'),
   reason: z
     .string()
-    .describe('One sentence: why this hotel suits this traveler and plan.'),
+    .describe('One sentence: why this place suits this traveler and plan.'),
+  estimatedNightly: z
+    .number()
+    .nullable()
+    .describe(
+      'Only when the list gives no price for this place: your realistic estimate of one night for the group, in the trip currency. Otherwise null.',
+    ),
 });
 
 /** What the model must return. */
@@ -79,7 +85,9 @@ const lenientAmount = () =>
  */
 export const PlannerPlanInputSchema = PlannerResponseSchema.extend({
   estimatedBudget: lenientAmount(),
-  stay: StaySchema.nullish().transform((value) => value ?? null),
+  stay: StaySchema.extend({ estimatedNightly: lenientAmount() })
+    .nullish()
+    .transform((value) => value ?? null),
   itinerary: z.array(
     ItineraryDaySchema.extend({
       activities: z.array(

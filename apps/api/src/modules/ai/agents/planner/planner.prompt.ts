@@ -30,7 +30,17 @@ export interface PlannerGrounding {
     stay?: number;
     /** The stay leaves enough of the budget for everything else. */
     fits?: boolean;
+    /** hostel / guest_house: budget stays, usually without a listed price. */
+    category?: 'hotel' | 'hostel' | 'guest_house';
   }[];
+  /** Getting there, as the traveler said. */
+  journey?: {
+    from: string;
+    mode: 'flight' | 'train' | 'bus' | 'own_vehicle' | 'unsure';
+    straightKm: number | null;
+  };
+  /** Where they'll sleep: a hotel, a budget stay, or nothing to book. */
+  stayType?: 'hotel' | 'budget' | 'none';
   /** Worked-out budget figures, when the traveler gave a budget. */
   budget?: {
     nights: number;
@@ -132,19 +142,25 @@ export function buildPlannerPrompt(input: {
   if (grounding) {
     const money = (n: number) => `${Math.round(n)} ${currency}`;
     const hotelLine = (h: PlannerGrounding['hotels'][number]) => {
+      const kind =
+        h.category === 'hostel'
+          ? ' (hostel)'
+          : h.category === 'guest_house'
+            ? ' (guest house / homestay)'
+            : '';
       const price =
         h.nightly !== undefined && h.stay !== undefined
           ? `, ${money(h.nightly)} per night = ${money(h.stay)} for the stay`
           : h.priceDisplay
             ? `, listed at ${h.priceDisplay} (currency as listed, not converted)`
-            : ', price unknown';
+            : ', price not listed (estimate it if you recommend it)';
       const fit =
         h.fits === undefined
           ? ''
           : h.fits
             ? ' [FITS BUDGET]'
             : ' [OVER BUDGET]';
-      return `${h.name}${stars(h.rating)}${price}${fit}`;
+      return `${h.name}${kind}${stars(h.rating)}${price}${fit}`;
     };
 
     sections.push(
@@ -168,13 +184,71 @@ export function buildPlannerPrompt(input: {
           ),
         ),
         '',
-        'Hotels the traveler may stay at. Recommend ONE of them in "stay" (copy its name exactly) and plan days around it; day 1 can start with check-in:',
-        bulletList(grounding.hotels.map(hotelLine)),
+        ...(grounding.stayType === 'none'
+          ? []
+          : [
+              grounding.stayType === 'budget'
+                ? 'Places to stay. The traveler wants a BUDGET stay: recommend ONE hostel or guest house (copy its name exactly into "stay") unless none suits; plan days around it; day 1 can start with check-in:'
+                : 'Places the traveler may stay at. Recommend ONE of them in "stay" (copy its name exactly) and plan days around it; day 1 can start with check-in:',
+              bulletList(grounding.hotels.map(hotelLine)),
+            ]),
       ].join('\n'),
     );
   }
 
-  if (request.budget && grounding?.budget) {
+  const journey = grounding?.journey;
+  const stayType = grounding?.stayType ?? request.stayType ?? 'hotel';
+
+  if (journey) {
+    const distance =
+      journey.straightKm !== null
+        ? `${journey.from} is about ${journey.straightKm} km away in a straight line; the road is longer, especially in hills, so estimate the real road distance`
+        : 'distance unknown';
+    const how: Record<string, string> = {
+      own_vehicle: `They drive their own car or bike (${distance}). Add a "Drive from ${journey.from}" activity at the start of day 1 and a drive back at the end of the last day, each with the estimated fuel and tolls for the group; mention parking where it matters. Get around by driving or walking.`,
+      train: `They take the train from ${journey.from} (${distance}). Add the train journey on day 1 and the return on the last day, with an estimated fare for the group, and the local transfer to the station.`,
+      bus: `They take the bus from ${journey.from} (${distance}). Add the bus journey on day 1 and the return on the last day, with an estimated fare for the group.`,
+      flight: `They fly from ${journey.from}. Use the flight options when given; add getting from the airport.`,
+      unsure: `They haven't decided how to get there from ${journey.from} (${distance}). Pick the most sensible and affordable way for that distance, add it on day 1 and the last day with an estimated cost, and name it in the summary.`,
+    };
+
+    sections.push(
+      [
+        '## Getting there',
+        `- ${how[journey.mode]}`,
+        '- Travel costs count towards the budget.',
+      ].join('\n'),
+    );
+  }
+
+  if (stayType === 'none') {
+    sections.push(
+      [
+        '## No stay to book',
+        '- The traveler doesn\'t need a place to stay (day trips, or staying with friends or family). Set "stay" to null and don\'t plan a check-in.',
+        journey?.straightKm !== null &&
+        journey?.straightKm !== undefined &&
+        journey.straightKm <= 60
+          ? `- ${journey.from} is close, so plan each day as a day trip that starts from and ends back at ${journey.from}.`
+          : '',
+      ]
+        .filter(Boolean)
+        .join('\n'),
+    );
+  }
+
+  if (request.budget) {
+    sections.push(
+      [
+        '## Planning for the budget',
+        '- Plan what this budget can really buy; never assume more money.',
+        "- On a small budget, favour street food and local eateries, free viewpoints, walks, parks, temples and markets, and shared or public transport. A good trip doesn't need to be expensive.",
+        '- Give every activity a realistic cost; use null only when it is truly free.',
+      ].join('\n'),
+    );
+  }
+
+  if (request.budget && grounding?.budget && stayType !== 'none') {
     const b = grounding.budget;
     const money = (n: number) => `${Math.round(n)} ${currency}`;
 
