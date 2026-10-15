@@ -1,0 +1,167 @@
+"use client";
+
+import { AlertTriangle, CheckCircle2, Info, Wallet } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { formatMoney, inLocal } from "@/features/trip/lib/itinerary";
+import { cn } from "@/lib/utils";
+
+import type { HotelOption, LocalCurrency } from "../types";
+
+/** Same rules as the API (tripPlanning/options/budget.ts). */
+const STAY_SHARE = 0.5;
+const TOLERANCE = 1.1;
+
+/**
+ * The plan against the traveler's budget, stay included: a bar of what the
+ * stay and the rest cost, and plain words when it doesn't fit, with stays
+ * that would.
+ */
+export function BudgetCheck({
+  budget,
+  currency,
+  nights,
+  activitiesCost,
+  hotel,
+  hotels,
+  onChooseHotel,
+  local,
+}: {
+  budget: number;
+  currency: string;
+  nights: number;
+  activitiesCost: number;
+  /** The hotel the plan (with the traveler's picks) uses. */
+  hotel?: HotelOption;
+  hotels: HotelOption[];
+  onChooseHotel: (id: string) => void;
+  /** The destination's currency, to show the total in local money too. */
+  local?: LocalCurrency;
+}) {
+  const money = (n: number) => formatMoney(n, currency);
+  const stay = hotel?.nightlyPrice ? hotel.nightlyPrice * nights : undefined;
+  const total = (stay ?? 0) + activitiesCost;
+  const over = total > budget * TOLERANCE;
+  // Within the tolerance but above the number the traveler gave: say so.
+  const justOver = !over && total > budget;
+
+  const priced = hotels
+    .filter((h) => h.nightlyPrice && h.id !== hotel?.id)
+    .map((h) => ({ hotel: h, stay: h.nightlyPrice! * nights }))
+    .sort((a, b) => a.stay - b.stay);
+  const fitting = priced.filter((p) => p.stay <= budget * STAY_SHARE);
+  const stayTooDear = stay !== undefined && stay > budget * STAY_SHARE;
+  const cheapest = priced[0];
+
+  const scale = Math.max(total, budget) * 1.05;
+  const pct = (n: number) => `${(n / scale) * 100}%`;
+
+  return (
+    <section
+      aria-labelledby="budget-heading"
+      className={cn(
+        "rounded-3xl border p-5 sm:p-6",
+        over ? "border-sunset-300 bg-sunset-50/60" : "border-line bg-card",
+      )}
+    >
+      <div className="flex items-start gap-3">
+        {over ? (
+          <AlertTriangle className="mt-0.5 size-5 shrink-0 text-sunset-700" aria-hidden />
+        ) : justOver ? (
+          <Info className="mt-0.5 size-5 shrink-0 text-gold-700" aria-hidden />
+        ) : (
+          <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-moss-600" aria-hidden />
+        )}
+        <div className="min-w-0 flex-1">
+          <h2 id="budget-heading" className="heading-3">
+            {over
+              ? `About ${money(total - budget)} over your ${money(budget)} budget`
+              : justOver
+                ? `Just over your ${money(budget)} budget, by about ${money(total - budget)}`
+                : `Fits your ${money(budget)} budget, with about ${money(budget - total)} to spare`}
+          </h2>
+          <p className="mt-1 text-sm text-ink-soft">
+            About {money(total)}
+            {inLocal(total, local)} for {nights} {nights === 1 ? "night" : "nights"}:{" "}
+            {stay !== undefined
+              ? `${money(stay)} for ${hotel!.name}, ${money(activitiesCost)} for meals and activities.`
+              : `${money(activitiesCost)} for meals and activities. ${hotel ? `${hotel.name} doesn't list a price, so the stay isn't counted.` : "No hotel with a price is chosen yet."}`}
+          </p>
+        </div>
+      </div>
+
+      {/* Stay and the rest, against the budget line. */}
+      <div className="relative mt-4 h-3 overflow-hidden rounded-full bg-paper-deep" aria-hidden>
+        {stay !== undefined && (
+          <span className="absolute inset-y-0 left-0 bg-ocean-600" style={{ width: pct(stay) }} />
+        )}
+        <span
+          className="absolute inset-y-0 bg-sunset-400"
+          style={{ left: pct(stay ?? 0), width: pct(activitiesCost) }}
+        />
+        <span
+          className="absolute inset-y-[-2px] w-0.5 bg-foreground"
+          style={{ left: pct(budget) }}
+        />
+      </div>
+      <p className="caption mt-1.5 flex flex-wrap gap-x-4">
+        <span>
+          <span className="mr-1 inline-block size-2 rounded-full bg-ocean-600" aria-hidden />
+          Stay
+        </span>
+        <span>
+          <span className="mr-1 inline-block size-2 rounded-full bg-sunset-400" aria-hidden />
+          Meals and activities
+        </span>
+        <span>| Your budget</span>
+      </p>
+
+      {over && stayTooDear && fitting.length > 0 && (
+        <div className="mt-4">
+          <p className="text-sm font-semibold">Stays that fit your budget</p>
+          <ul className="mt-2 space-y-2">
+            {fitting.slice(0, 3).map(({ hotel: h, stay: s }) => (
+              <li
+                key={h.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-card px-4 py-2.5"
+              >
+                <span className="text-sm">
+                  <span className="font-semibold">{h.name}</span>
+                  {h.rating ? ` · ${h.rating.toFixed(1)}★` : ""} · {money(s)} for{" "}
+                  {nights} {nights === 1 ? "night" : "nights"}
+                </span>
+                <Button size="xs" variant="outline" onClick={() => onChooseHotel(h.id)}>
+                  Use this
+                </Button>
+              </li>
+            ))}
+          </ul>
+          <p className="caption mt-2">
+            Picking one adds it to your picks; rebuild the plan to use it.
+          </p>
+        </div>
+      )}
+
+      {over && !fitting.length && cheapest && (
+        <p className="mt-4 text-sm text-foreground">
+          The cheapest stay we found, {cheapest.hotel.name}, costs {money(cheapest.stay)} for{" "}
+          {nights} {nights === 1 ? "night" : "nights"}, so {money(budget)} is tight for this
+          trip. A shorter trip or a bigger budget would help.
+        </p>
+      )}
+
+      {over && !stayTooDear && (
+        <p className="mt-4 text-sm text-foreground">
+          The stay fits; it&apos;s the meals and activities. Rebuilding with
+          cheaper restaurants or free sights in your picks will bring it down.
+        </p>
+      )}
+
+      <p className="caption mt-3 inline-flex items-center gap-1.5">
+        <Wallet className="size-3.5" aria-hidden />
+        Hotel prices are listing prices converted at today&apos;s ECB rate, not
+        quotes. Check before you book.
+      </p>
+    </section>
+  );
+}

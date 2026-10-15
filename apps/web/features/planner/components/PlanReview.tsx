@@ -46,6 +46,7 @@ import { PlanPreview } from "./PlanPreview";
 import { TripHero } from "./TripHero";
 import { VenuePhoto } from "./VenuePhoto";
 import { WeatherStrip } from "./WeatherStrip";
+import { BudgetCheck } from "./BudgetCheck";
 
 interface PlanReviewProps {
   plan: Plan;
@@ -162,11 +163,27 @@ export function PlanReview({
         travelers={form.travelers}
         currency={form.currency}
         activitiesCost={activitiesCost}
+        stayCost={yourFigures.stayCost}
         budget={budget}
         weather={options?.weather}
         generations={generations}
         maxGenerations={MAX_GENERATIONS}
       />
+
+      {budget && options && (
+        <BudgetCheck
+          budget={budget}
+          currency={form.currency}
+          nights={nights}
+          activitiesCost={activitiesCost}
+          hotel={yourFigures.hotel}
+          hotels={options.hotels.items}
+          local={options.local}
+          onChooseHotel={(id) => {
+            if (picks.hotelId !== id) picking.onToggle("hotel", id);
+          }}
+        />
+      )}
 
       {revisionError && (
         <Alert variant="warning" title="We couldn't revise the plan">
@@ -271,6 +288,7 @@ export function PlanReview({
                   picking={picking}
                   currency={form.currency}
                   nights={nights}
+                  local={options.local}
                 />
               </Tabs.Content>
               <Tabs.Content value="eat" className="outline-none">

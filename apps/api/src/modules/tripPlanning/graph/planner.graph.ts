@@ -19,7 +19,8 @@ import type {
 } from '../options/trip-options.types';
 import type { DraftTripPlanInput } from '../schema/draft-trip-plan.schema';
 import { ReviewTripPlanSchema } from '../schema/review-trip-plan.schema';
-import { validatePlan } from './plan-validation';
+import { guideBudget } from '../options/budget';
+import { budgetIssues, validatePlan } from './plan-validation';
 import {
   PlanDecisionSchema,
   type PlanPicks,
@@ -56,7 +57,10 @@ export interface PlannerGraphDeps {
   };
   options: {
     gather(request: OptionsRequest): Promise<TripOptions>;
-    toGrounding(options: TripOptions): PlannerGrounding;
+    toGrounding(
+      options: TripOptions,
+      trip?: { budget?: number | null; startDate: string; endDate: string },
+    ): PlannerGrounding;
   };
   persist(
     userId: string,
@@ -142,7 +146,9 @@ export function createPlannerGraph(deps: PlannerGraphDeps) {
       state.userId,
       { ...input.request, currency: input.currency },
       revision,
-      state.options ? deps.options.toGrounding(state.options) : undefined,
+      state.options
+        ? deps.options.toGrounding(state.options, input.request)
+        : undefined,
     );
 
     return {
@@ -156,10 +162,21 @@ export function createPlannerGraph(deps: PlannerGraphDeps) {
   };
 
   const validate = (state: State) => {
-    const issues = validatePlan(
-      state.plan as PlannerResponse,
-      requireInput(state).request,
-    );
+    const { request, currency } = requireInput(state);
+    const plan = state.plan as PlannerResponse;
+    const guide =
+      request.budget && state.options
+        ? guideBudget({
+            budget: request.budget,
+            startDate: request.startDate,
+            endDate: request.endDate,
+            hotels: state.options.hotels.items,
+          })
+        : null;
+    const issues = [
+      ...validatePlan(plan, request),
+      ...budgetIssues(plan, { ...request, currency }, guide),
+    ];
 
     return {
       issues,

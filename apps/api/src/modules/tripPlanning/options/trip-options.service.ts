@@ -25,6 +25,8 @@ import type {
 import { exchangeRate, listedCurrency } from './fx';
 import { describeWeatherCode, isWetDay, tripWeather } from './trip-weather';
 import { VENUE_LOCATOR, type VenueLocator } from './venue-locator';
+import { guideBudget, nightsBetween } from './budget';
+import { localCurrencyFor } from './local-currency';
 
 /** Per section: a slow provider must not hold up the whole plan. */
 export const SECTION_TIMEOUT_MS = 25_000;
@@ -94,20 +96,29 @@ export class TripOptionsService {
   ) {}
 
   async gather(request: OptionsRequest): Promise<TripOptions> {
-    const [hotels, restaurants, places, flights, weather] = await Promise.all([
-      this.section('hotels', () => this.findHotels(request)),
-      this.section('restaurants', () => this.findRestaurants(request)),
-      this.section('things to do', () => this.findPlaces(request)),
-      this.section('flights', () => this.findFlights(request)),
-      this.section('weather', () => this.findWeather(request)),
-    ]);
+    const [hotels, restaurants, places, flights, weather, local] =
+      await Promise.all([
+        this.section('hotels', () => this.findHotels(request)),
+        this.section('restaurants', () => this.findRestaurants(request)),
+        this.section('things to do', () => this.findPlaces(request)),
+        this.section('flights', () => this.findFlights(request)),
+        this.section('weather', () => this.findWeather(request)),
+        localCurrencyFor(request.destination, request.currency),
+      ]);
 
     await this.locateMissing(
       [...hotels.items, ...restaurants.items, ...places.items],
       request.destination,
     );
 
-    return { hotels, restaurants, places, flights, weather };
+    return {
+      hotels,
+      restaurants,
+      places,
+      flights,
+      weather,
+      ...(local && { local }),
+    };
   }
 
   /** Fills in coordinates the provider didn't return, for the trip map. */
@@ -134,7 +145,26 @@ export class TripOptionsService {
   }
 
   /** The subset of options the planner builds the itinerary from. */
-  toGrounding(options: TripOptions): PlannerGrounding {
+  /**
+   * What the planner is told about the options. Hotel prices go in the
+   * trip currency with stay totals; with a budget, each is marked as
+   * fitting or not and the spending allowance is worked out.
+   */
+  toGrounding(
+    options: TripOptions,
+    trip?: { budget?: number | null; startDate: string; endDate: string },
+  ): PlannerGrounding {
+    const guide =
+      trip?.budget && trip.budget > 0
+        ? guideBudget({
+            budget: trip.budget,
+            startDate: trip.startDate,
+            endDate: trip.endDate,
+            hotels: options.hotels.items,
+          })
+        : null;
+    const nights = trip ? nightsBetween(trip.startDate, trip.endDate) : null;
+
     return {
       restaurants: options.restaurants.items.map((r) => ({
         name: r.name,
@@ -147,11 +177,36 @@ export class TripOptionsService {
         types: p.types,
         rating: p.rating,
       })),
-      hotels: options.hotels.items.map((h) => ({
-        name: h.name,
-        rating: h.rating,
-        priceDisplay: h.priceDisplay,
-      })),
+      hotels: options.hotels.items
+        .map((h) => {
+          const priced = guide?.hotels.find((p) => p.name === h.name);
+
+          return {
+            name: h.name,
+            rating: h.rating,
+            priceDisplay: h.priceDisplay,
+            nightly: h.nightlyPrice,
+            stay:
+              h.nightlyPrice !== undefined && nights !== null
+                ? h.nightlyPrice * nights
+                : undefined,
+            fits: priced?.fits,
+          };
+        })
+        // Ones that fit first, so the model sees them first.
+        .sort((a, b) => Number(b.fits ?? false) - Number(a.fits ?? false)),
+      budget: guide
+        ? {
+            nights: guide.nights,
+            stayLimit: guide.stayLimit,
+            dailySpend: guide.dailySpend,
+            tight: guide.tight,
+            cheapest: guide.cheapest && {
+              name: guide.cheapest.name,
+              stay: guide.cheapest.stay,
+            },
+          }
+        : undefined,
       weather:
         options.weather?.status === 'ok' && options.weather.basis
           ? {

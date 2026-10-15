@@ -36,6 +36,8 @@ interface Place {
   longitude: number;
   /** IANA zone, e.g. "Europe/London". */
   timezone?: string;
+  /** ISO 3166-1 alpha-2, e.g. "JP". */
+  country_code?: string;
 }
 
 /** "Kyoto, Japan" -> coordinates of the best match for "Kyoto". */
@@ -50,8 +52,19 @@ async function geocode(destination: string): Promise<Place | null> {
   return body.results?.[0] ?? null;
 }
 
-/** Places don't change zone; remember answers, including "not found". */
-const zoneCache = new Map<string, string | null>();
+/** Places don't move; remember answers, including "not found". */
+const placeCache = new Map<string, Place | null>();
+
+async function cachedPlace(destination: string): Promise<Place | null> {
+  const key = destination.trim().toLowerCase();
+
+  if (placeCache.has(key)) return placeCache.get(key) ?? null;
+
+  const place = await geocode(destination);
+  placeCache.set(key, place);
+
+  return place;
+}
 
 /**
  * The destination's IANA time zone, or null when it can't be found. Throws
@@ -61,14 +74,14 @@ const zoneCache = new Map<string, string | null>();
 export async function destinationTimeZone(
   destination: string,
 ): Promise<string | null> {
-  const key = destination.trim().toLowerCase();
+  return (await cachedPlace(destination))?.timezone ?? null;
+}
 
-  if (zoneCache.has(key)) return zoneCache.get(key) ?? null;
-
-  const zone = (await geocode(destination))?.timezone ?? null;
-  zoneCache.set(key, zone);
-
-  return zone;
+/** The destination's country (ISO alpha-2), or null when unknown. */
+export async function destinationCountry(
+  destination: string,
+): Promise<string | null> {
+  return (await cachedPlace(destination))?.country_code?.toUpperCase() ?? null;
 }
 
 /** WMO weather code in words, for the planner prompt. */

@@ -298,7 +298,18 @@ describe('TripOptionsService', () => {
         },
       ],
       places: [{ name: 'Kenrokuen', types: ['Gardens'], rating: 4.7 }],
-      hotels: [{ name: 'Hotel A', rating: 4.5, priceDisplay: '$100' }],
+      // In the trip currency, with no budget nothing is marked.
+      hotels: [
+        {
+          name: 'Hotel A',
+          rating: 4.5,
+          priceDisplay: '$100',
+          nightly: 9000,
+          stay: undefined,
+          fits: undefined,
+        },
+      ],
+      budget: undefined,
       weather: {
         basis: 'forecast',
         days: [

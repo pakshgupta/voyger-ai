@@ -154,6 +154,17 @@ export interface TripOptions {
   flights: OptionSection<FlightOption>;
   /** Missing on runs started before weather existed. */
   weather?: WeatherOutlook;
+  /**
+   * The destination's own currency and today's ECB rate from the trip
+   * currency, when they differ.
+   */
+  local?: LocalCurrency;
+}
+
+export interface LocalCurrency {
+  currency: string;
+  /** Units of `currency` per one unit of the trip currency. */
+  rate: number;
 }
 
 /** Venues the traveler chose, to compare and rebuild the plan around. */

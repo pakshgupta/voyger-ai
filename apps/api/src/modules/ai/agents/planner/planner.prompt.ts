@@ -20,7 +20,25 @@ export interface PlannerGrounding {
     priceLevel?: number;
   }[];
   places: { name: string; types?: string[]; rating?: number }[];
-  hotels: { name: string; rating?: number; priceDisplay?: string }[];
+  hotels: {
+    name: string;
+    rating?: number;
+    priceDisplay?: string;
+    /** Per night for the party, in the trip currency. */
+    nightly?: number;
+    /** For the whole stay, in the trip currency. */
+    stay?: number;
+    /** The stay leaves enough of the budget for everything else. */
+    fits?: boolean;
+  }[];
+  /** Worked-out budget figures, when the traveler gave a budget. */
+  budget?: {
+    nights: number;
+    stayLimit: number;
+    dailySpend: number;
+    tight: boolean;
+    cheapest?: { name: string; stay: number };
+  };
   /** Day-by-day weather for the trip dates, when known. */
   weather?: {
     basis: 'forecast' | 'last_year';
@@ -79,7 +97,7 @@ export function buildPlannerPrompt(input: {
       `- Dates: ${request.startDate} to ${request.endDate} (${days.length} days)`,
       `- Travelers: ${request.travelers}`,
       request.budget
-        ? `- Budget: ${request.budget} ${currency} for the whole trip`
+        ? `- Budget: ${request.budget} ${currency} for the whole trip and the whole group, INCLUDING the hotel`
         : '- Budget: flexible',
       `- Currency for every cost: ${currency}`,
       request.interests.length
@@ -103,7 +121,7 @@ export function buildPlannerPrompt(input: {
       '- Spread the interests across the trip and avoid repeating a place on another day.',
       `- Estimated costs are for the whole group in ${currency}; use null when something is free or unknown.`,
       request.budget
-        ? `- Keep the total of all activity costs within the ${request.budget} ${currency} budget.`
+        ? `- The hotel stay plus all activity costs must fit within the ${request.budget} ${currency} budget.`
         : '',
       '- Do not invent facts. Only name places you are confident exist in this destination.',
     ]
@@ -112,6 +130,23 @@ export function buildPlannerPrompt(input: {
   ];
 
   if (grounding) {
+    const money = (n: number) => `${Math.round(n)} ${currency}`;
+    const hotelLine = (h: PlannerGrounding['hotels'][number]) => {
+      const price =
+        h.nightly !== undefined && h.stay !== undefined
+          ? `, ${money(h.nightly)} per night = ${money(h.stay)} for the stay`
+          : h.priceDisplay
+            ? `, listed at ${h.priceDisplay} (currency as listed, not converted)`
+            : ', price unknown';
+      const fit =
+        h.fits === undefined
+          ? ''
+          : h.fits
+            ? ' [FITS BUDGET]'
+            : ' [OVER BUDGET]';
+      return `${h.name}${stars(h.rating)}${price}${fit}`;
+    };
+
     sections.push(
       [
         '## Real places to build the plan from',
@@ -134,13 +169,28 @@ export function buildPlannerPrompt(input: {
         ),
         '',
         'Hotels the traveler may stay at. Recommend ONE of them in "stay" (copy its name exactly) and plan days around it; day 1 can start with check-in:',
-        bulletList(
-          grounding.hotels.map(
-            (h) =>
-              `${h.name}${stars(h.rating)}${h.priceDisplay ? `, about ${h.priceDisplay}` : ''}`,
-          ),
-        ),
+        bulletList(grounding.hotels.map(hotelLine)),
       ].join('\n'),
+    );
+  }
+
+  if (request.budget && grounding?.budget) {
+    const b = grounding.budget;
+    const money = (n: number) => `${Math.round(n)} ${currency}`;
+
+    sections.push(
+      [
+        '## Budget, worked out',
+        `- Total: ${money(request.budget)} for ${b.nights} nights, everything included.`,
+        `- The stay should cost at most about ${money(b.stayLimit)}. Recommend a hotel marked [FITS BUDGET]; prefer the best-rated one that fits.`,
+        `- That leaves about ${money(b.dailySpend)} per day for the whole group's meals, tickets and transport. Choose restaurants and activities in that range (street food, local cafes, free viewpoints and walks are good).`,
+        b.tight && b.cheapest
+          ? `- No listed hotel fits: the cheapest, ${b.cheapest.name}, costs ${money(b.cheapest.stay)} for the stay. Recommend it, keep everything else as cheap as possible, and say plainly in the summary that the budget is tight for this trip.`
+          : '',
+        '- Never quote a price in the summary or stay reason that differs from the figures above.',
+      ]
+        .filter(Boolean)
+        .join('\n'),
     );
   }
 
