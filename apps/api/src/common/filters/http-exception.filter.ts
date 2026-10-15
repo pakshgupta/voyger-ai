@@ -7,12 +7,19 @@ import {
   Logger,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
+import { ZodError } from 'zod';
+import { ZodValidationException } from '../pipes/zod-validation.exception';
 
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(HttpExceptionFilter.name);
 
-  catch(exception: unknown, host: ArgumentsHost): void {
+  catch(thrown: unknown, host: ArgumentsHost): void {
+    // Controllers validate with `Schema.parse(...)`: bad input is the
+    // client's mistake (400 with the fields), not a server error.
+    const exception =
+      thrown instanceof ZodError ? new ZodValidationException(thrown) : thrown;
+
     const ctx = host.switchToHttp();
 
     const request = ctx.getRequest<Request>();
@@ -28,10 +35,16 @@ export class HttpExceptionFilter implements ExceptionFilter {
         ? exception.getResponse()
         : 'Internal Server Error';
 
-    this.logger.error(
-      `${request.method} ${request.url}`,
-      exception instanceof Error ? exception.stack : undefined,
-    );
+    // Only server faults are errors; 4xx (bad input, not found, bots
+    // probing URLs) would bury them.
+    if (status >= 500) {
+      this.logger.error(
+        `${request.method} ${request.url}`,
+        exception instanceof Error ? exception.stack : undefined,
+      );
+    } else {
+      this.logger.warn(`${status} ${request.method} ${request.url}`);
+    }
 
     response.status(status).json({
       success: false,

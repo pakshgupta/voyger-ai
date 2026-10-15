@@ -20,6 +20,7 @@ import { NotificationModule } from './modules/notification/notification.module';
 import { ReflectionModule } from './modules/reflection/reflection.module';
 import { ReminderModule } from './modules/reminder/reminder.module';
 import { StayLocationModule } from './modules/stayLocation/stayLocation.module';
+import { HealthModule } from './modules/health/health.module';
 import { TodayModule } from './modules/today/today.module';
 import { TravelDNAModule } from './modules/travelDNA/travelDNA.module';
 import { TravelerModule } from './modules/traveler/traveler.module';
@@ -65,6 +66,7 @@ import { WeatherModule } from './modules/weather/weather.module';
     TripPlanningModule,
     ProfileModule,
     TodayModule,
+    HealthModule,
     RedisModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

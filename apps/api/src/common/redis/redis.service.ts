@@ -13,6 +13,21 @@ export class RedisService implements OnModuleDestroy {
     this.client = new Redis(redisOptions(configService));
   }
 
+  /** True when Redis answers within `timeoutMs`. */
+  async ping(timeoutMs = 2000): Promise<boolean> {
+    try {
+      const reply = await Promise.race([
+        this.client.ping(),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error('timeout')), timeoutMs),
+        ),
+      ]);
+      return reply === 'PONG';
+    } catch {
+      return false;
+    }
+  }
+
   async get(key: string): Promise<string | null> {
     return this.client.get(key);
   }
