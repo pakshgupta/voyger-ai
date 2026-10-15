@@ -18,7 +18,7 @@ import { ItineraryController } from './itinerary.controller';
 import { ItineraryService } from './itinerary.service';
 import { PlaceSuggestController } from './placeSuggest.controller';
 import { TripOptionsService } from './options/trip-options.service';
-import { GoogleVenueLocator, VENUE_LOCATOR } from './options/venue-locator';
+import { GeoapifyVenueLocator, VENUE_LOCATOR } from './options/venue-locator';
 import { TripPlanFactory } from './tripPlan.factory';
 import { TripPlanPersistence } from './tripPlan.persistence';
 import { TripPlanningController } from './tripPlanning.controller';
@@ -50,7 +50,7 @@ import { TripPlanningService } from './tripPlanning.service';
     TripPlanPersistence,
     PlannerGraphService,
     TripOptionsService,
-    { provide: VENUE_LOCATOR, useClass: GoogleVenueLocator },
+    { provide: VENUE_LOCATOR, useClass: GeoapifyVenueLocator },
     // In-memory: runs do not survive restarts or span instances.
     { provide: PLANNER_CHECKPOINTER, useFactory: () => new MemorySaver() },
   ],
