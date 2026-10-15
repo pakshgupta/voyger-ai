@@ -62,8 +62,10 @@ MongoDB Atlas: allow the API's outbound addresses under Network Access
 
 1. New Project → import the repo.
 2. Root directory: `apps/web`. Framework: Next.js (detected).
-3. Environment variable: `API_URL=https://<api>.onrender.com` (no path,
-   no trailing slash). The build fails on purpose if it's missing.
+3. Environment variable (under "Environment Variables", collapsed on the
+   create screen): `API_URL=https://<api>.onrender.com` (no path, no trailing
+   slash). The build fails on purpose if it's missing. It's declared in
+   `turbo.json`, so Turbo passes it to the build and rebuilds when it changes.
 4. Deploy, then add your domain. Update the API's `CORS_ORIGINS` to match it
    exactly (scheme and host, no trailing slash) and redeploy the API.
 
