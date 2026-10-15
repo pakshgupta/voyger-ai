@@ -23,17 +23,36 @@ Two pieces, plus the services they use:
 
 ## 1. API on Render
 
-1. New → Web Service → connect the GitHub repo.
-2. Root directory: `apps/api`. Runtime: **Docker** (it finds `Dockerfile`).
-3. Instance: one, on a paid plan that doesn't sleep.
-4. Health check path: `/api/v1/health/ready` (checks MongoDB and Redis).
-5. Environment: everything marked required in `apps/api/.env.example`, plus
+Either runtime works. The settings below are the ones that matter.
+
+**Node runtime** (what Render picks by default):
+
+| Setting | Value |
+|---|---|
+| Root Directory | `apps/api` |
+| Build Command | `npm install --include=dev && npm run build` |
+| Start Command | `node dist/main` |
+| Health Check Path | `/api/v1/health/ready` |
+| Environment | `NODE_VERSION=24` (newer time zone data) |
+
+`--include=dev` matters: with `NODE_ENV=production` set, a plain
+`npm install` skips dev dependencies, including the Nest CLI that
+`npm run build` needs, and the build fails at `nest build`.
+
+**Docker runtime** (uses `apps/api/Dockerfile`; Render decides the runtime
+when the service is created): Root Directory `apps/api`, no build or start
+command, same health check path.
+
+For both:
+
+1. One instance, on a paid plan that doesn't sleep.
+2. Environment: everything marked required in `apps/api/.env.example`, plus
    the travel data keys you use. In particular:
    - `NODE_ENV=production`
    - `CORS_ORIGINS=https://<your web domain>`
    - `TRUST_PROXY_HOPS=2` (Render's proxy + Vercel's)
    - `JWT_SECRET`: a new long random value, not the development one.
-6. Deploy. The log prints `Node v24…, time zone data 20xx` and the allowed
+3. Deploy. The log prints `Node v24…, time zone data 20xx` and the allowed
    origins; `https://<api>.onrender.com/api/v1/health` should answer `ok`.
 
 MongoDB Atlas: allow the API's outbound addresses under Network Access
@@ -43,8 +62,10 @@ MongoDB Atlas: allow the API's outbound addresses under Network Access
 
 1. New Project → import the repo.
 2. Root directory: `apps/web`. Framework: Next.js (detected).
-3. Environment variable: `API_URL=https://<api>.onrender.com` (no path,
-   no trailing slash). The build fails on purpose if it's missing.
+3. Environment variable (under "Environment Variables", collapsed on the
+   create screen): `API_URL=https://<api>.onrender.com` (no path, no trailing
+   slash). The build fails on purpose if it's missing. It's declared in
+   `turbo.json`, so Turbo passes it to the build and rebuilds when it changes.
 4. Deploy, then add your domain. Update the API's `CORS_ORIGINS` to match it
    exactly (scheme and host, no trailing slash) and redeploy the API.
 
