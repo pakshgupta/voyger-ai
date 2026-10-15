@@ -1,13 +1,9 @@
-import { UUID } from "@/types";
-
 export const notificationEndpoints = {
   root: "/notifications",
 
-  details: (id: UUID) => `/notifications/${id}`,
-
-  unread: "/notifications/unread",
+  unreadCount: "/notifications/unread/count",
 
   markAllRead: "/notifications/read-all",
 
-  markRead: (id: UUID) => `/notifications/${id}/read`,
+  markRead: (id: string) => `/notifications/${id}/read`,
 } as const;

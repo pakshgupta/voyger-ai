@@ -31,20 +31,44 @@ async function getJson<T>(url: URL): Promise<T> {
   return (await response.json()) as T;
 }
 
+interface Place {
+  latitude: number;
+  longitude: number;
+  /** IANA zone, e.g. "Europe/London". */
+  timezone?: string;
+}
+
 /** "Kyoto, Japan" -> coordinates of the best match for "Kyoto". */
-async function geocode(
-  destination: string,
-): Promise<{ latitude: number; longitude: number } | null> {
+async function geocode(destination: string): Promise<Place | null> {
   const url = new URL('https://geocoding-api.open-meteo.com/v1/search');
   url.searchParams.set('name', destination.split(',')[0].trim());
   url.searchParams.set('count', '1');
   url.searchParams.set('language', 'en');
 
-  const body = await getJson<{
-    results?: { latitude: number; longitude: number }[];
-  }>(url);
+  const body = await getJson<{ results?: Place[] }>(url);
 
   return body.results?.[0] ?? null;
+}
+
+/** Places don't change zone; remember answers, including "not found". */
+const zoneCache = new Map<string, string | null>();
+
+/**
+ * The destination's IANA time zone, or null when it can't be found. Throws
+ * when the geocoder is unreachable, so callers can tell "unknown" from
+ * "try again later".
+ */
+export async function destinationTimeZone(
+  destination: string,
+): Promise<string | null> {
+  const key = destination.trim().toLowerCase();
+
+  if (zoneCache.has(key)) return zoneCache.get(key) ?? null;
+
+  const zone = (await geocode(destination))?.timezone ?? null;
+  zoneCache.set(key, zone);
+
+  return zone;
 }
 
 /** WMO weather code in words, for the planner prompt. */

@@ -32,8 +32,11 @@ export class ReminderController {
   constructor(private readonly reminderService: ReminderService) {}
 
   @Post()
-  create(@Body() body: CreateReminderInput) {
-    return this.reminderService.create(CreateReminderSchema.parse(body));
+  create(@CurrentUser() user: AuthUser, @Body() body: CreateReminderInput) {
+    return this.reminderService.create(
+      user.id,
+      CreateReminderSchema.parse(body),
+    );
   }
 
   @Get()
@@ -44,6 +47,11 @@ export class ReminderController {
   @Get('upcoming')
   findUpcoming(@CurrentUser() user: AuthUser) {
     return this.reminderService.findUpcoming(user.id);
+  }
+
+  @Get('trip/:tripId')
+  findForTrip(@CurrentUser() user: AuthUser, @Param('tripId') tripId: string) {
+    return this.reminderService.findForTrip(user.id, tripId);
   }
 
   @Get(':id')

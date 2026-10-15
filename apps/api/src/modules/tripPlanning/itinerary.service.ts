@@ -18,7 +18,7 @@ const STAY_FIELDS =
 const DAY_FIELDS =
   'stayId date dayNumber title summary status totalActivities sortOrder';
 const ACTIVITY_FIELDS =
-  'tripDayId title description category type status startTime endTime estimatedDuration estimatedCost isCompleted sortOrder';
+  'tripDayId title description category type source status startTime endTime estimatedDuration estimatedCost isFlexible timeOfDay isCompleted sortOrder';
 
 type Plain<T> = T & { _id: Types.ObjectId };
 

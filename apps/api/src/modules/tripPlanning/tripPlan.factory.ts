@@ -9,6 +9,7 @@ import {
 import { TripDayStatus } from 'src/models/day/tripDay.enums';
 import { TripStayStatus } from 'src/models/stay/tripStay.enums';
 import { TripStatus, TripVisibility } from 'src/models/trip/trip.enums';
+import { slotOf } from './day-layout';
 import type { ReviewTripPlanInput } from './schema/review-trip-plan.schema';
 import type { PlanContextInput, TripPlanDocuments } from './tripPlan.types';
 
@@ -165,6 +166,7 @@ export class TripPlanFactory {
             currency: input.currency,
           },
           isFlexible: true,
+          timeOfDay: slotOf(startMinutes),
           isCompleted: false,
           coverMediaId: null,
           sortOrder: activityIndex + 1,
@@ -255,7 +257,7 @@ function clip(value: string, max: number): string {
   return trimmed.length > max ? `${trimmed.slice(0, max - 1)}…` : trimmed;
 }
 
-function classify(text: string) {
+export function classify(text: string) {
   const rule = ACTIVITY_RULES.find(({ pattern }) => pattern.test(text));
   return {
     category: rule?.category ?? ActivityCategory.OTHER,

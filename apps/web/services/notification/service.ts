@@ -1,27 +1,28 @@
-import { Notification, UUID } from "@/types";
+import { Notification } from "@/types";
 
-import { createCrudService, request } from "../api";
+import { request } from "../api";
 
 import { notificationEndpoints } from "./endpoints";
 
-const crud = createCrudService<Notification>({
-  root: notificationEndpoints.root,
-
-  details: notificationEndpoints.details,
-});
-
 export const notificationService = {
-  ...crud,
+  /** The latest 50, newest first. */
+  getAll() {
+    return request.get<Notification[]>(notificationEndpoints.root);
+  },
 
-  unread() {
-    return request.get<number>(notificationEndpoints.unread);
+  async unreadCount() {
+    const { unread } = await request.get<{ unread: number }>(
+      notificationEndpoints.unreadCount,
+    );
+
+    return unread;
   },
 
   markAllRead() {
-    return request.patch<void>(notificationEndpoints.markAllRead);
+    return request.patch<{ success: boolean }>(notificationEndpoints.markAllRead);
   },
 
-  markRead(id: UUID) {
-    return request.patch<void>(notificationEndpoints.markRead(id));
+  markRead(id: string) {
+    return request.patch<Notification>(notificationEndpoints.markRead(id));
   },
 };

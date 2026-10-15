@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { DiscoverOutputSchema } from './discover/discover.schema';
 import { RecommendationOutputSchema } from './recommendation/recommendation.schema';
 import { ReflectionOutputSchema } from './reflection/reflection.schema';
+import { RethinkOutputSchema } from './rethink/rethink.schema';
 import { TravelDNAOutputSchema } from './travelDna/travelDna.schema';
 import {
   PlannerPlanInputSchema,
@@ -40,6 +41,7 @@ describe('schemas sent to the AI as structured output', () => {
     TravelDNAOutputSchema,
     RecommendationOutputSchema,
     DiscoverOutputSchema,
+    RethinkOutputSchema,
   };
 
   it.each(Object.entries(schemas))(

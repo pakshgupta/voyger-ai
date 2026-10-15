@@ -19,13 +19,17 @@ import { DropdownMenu } from "radix-ui";
 import { useEffect, type ReactNode } from "react";
 
 import { Logo } from "@/components/brand/Logo";
+import {
+  NotificationAlerts,
+  NotificationBell,
+} from "@/components/notification-bell";
 import { cn } from "@/lib/utils";
 import { useLogout, useProfile } from "@/queries/auth";
 import { useProfile as useTravelerProfile } from "@/queries/profile";
 
 const HOME = { to: "/home", label: "Home", icon: Home };
 const PLAN = { to: "/plan", label: "Plan", icon: Sparkles };
-const TODAY = { to: "/trip", label: "Today", icon: Map };
+const TODAY = { to: "/today", label: "Today", icon: Map };
 const MEMORIES = { to: "/memories", label: "Memories", icon: BookHeart };
 const DISCOVER = { to: "/discover", label: "Discover", icon: Compass };
 const COMPANION = { to: "/companion", label: "Companion", icon: MessageCircle };
@@ -161,11 +165,14 @@ export function AppShell({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-40 md:hidden">
         <div className="glass flex h-14 items-center justify-between border-b border-line px-4">
           <Logo href="/home" />
-          <AccountMenu
-            email={profile.data?.email}
-            name={traveler.data?.preferredName}
-            onSignOut={signOut}
-          />
+          <div className="flex items-center gap-1">
+            {profile.data && <NotificationBell />}
+            <AccountMenu
+              email={profile.data?.email}
+              name={traveler.data?.preferredName}
+              onSignOut={signOut}
+            />
+          </div>
         </div>
       </header>
 
@@ -197,7 +204,8 @@ export function AppShell({ children }: { children: ReactNode }) {
               })}
             </nav>
 
-            <div className="ml-auto">
+            <div className="ml-auto flex items-center gap-2">
+              {profile.data && <NotificationBell />}
               <AccountMenu
                 email={profile.data?.email}
                 name={traveler.data?.preferredName}
@@ -207,6 +215,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </div>
       </header>
+
+      {profile.data && <NotificationAlerts />}
 
       <main id="main" className="pb-28 md:pb-12">
         {children}

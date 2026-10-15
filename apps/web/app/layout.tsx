@@ -1,6 +1,7 @@
 import { cn } from "@/lib/utils";
 import { QueryProvider } from "@/providers/QueryProvider";
 import { ThemeProvider } from "@/providers/ThemeProvider";
+import { Toaster } from "sonner";
 import type { Metadata, Viewport } from "next";
 import { Figtree, Fraunces } from "next/font/google";
 import "./globals.css";
@@ -49,6 +50,14 @@ export default function RootLayout({
       <body>
         <ThemeProvider>
           <QueryProvider>{children}</QueryProvider>
+          <Toaster
+            position="bottom-center"
+            offset={96}
+            toastOptions={{
+              className:
+                "!rounded-2xl !border-line !bg-card !text-foreground !shadow-lift !font-sans",
+            }}
+          />
         </ThemeProvider>
       </body>
     </html>

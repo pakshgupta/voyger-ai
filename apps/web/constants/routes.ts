@@ -10,6 +10,9 @@ export const ROUTES = {
 
   TRIP: "/trip",
 
+  /** The trip in progress (or next), on the destination's clock. */
+  TODAY: "/today",
+
   MEMORIES: "/memories",
 
   TRAVEL_DNA: "/travel-dna",

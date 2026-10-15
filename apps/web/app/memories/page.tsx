@@ -1,5 +1,6 @@
 import MemoriesPage from "@/features/memories/memories-page";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
 export const metadata: Metadata = {
   title: "Memories",
@@ -8,5 +9,10 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <MemoriesPage />;
+  // The page reads ?reflect= on the client, which needs a Suspense boundary.
+  return (
+    <Suspense>
+      <MemoriesPage />
+    </Suspense>
+  );
 }

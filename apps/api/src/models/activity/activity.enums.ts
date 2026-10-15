@@ -44,3 +44,14 @@ export enum ActivitySource {
   IMPORT = 'import',
   TEMPLATE = 'template',
 }
+
+/**
+ * The part of the day a loose (unpinned) plan belongs to. Its time is worked
+ * out from its place in the day; pinned plans keep their exact time.
+ */
+export enum TimeOfDay {
+  MORNING = 'morning',
+  AFTERNOON = 'afternoon',
+  EVENING = 'evening',
+  NIGHT = 'night',
+}

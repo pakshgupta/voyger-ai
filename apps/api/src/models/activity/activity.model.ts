@@ -8,6 +8,7 @@ import {
   ActivitySource,
   ActivityStatus,
   ActivityType,
+  TimeOfDay,
 } from './activity.enums';
 
 const ActivitySchema = new Schema(
@@ -98,9 +99,17 @@ const ActivitySchema = new Schema(
       },
     },
 
+    /** false = pinned: the traveler fixed `startTime`. */
     isFlexible: {
       type: Boolean,
       default: true,
+    },
+
+    /** Null on plans saved before this existed: derive it from startTime. */
+    timeOfDay: {
+      type: String,
+      enum: [...Object.values(TimeOfDay), null],
+      default: null,
     },
 
     isCompleted: {

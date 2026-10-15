@@ -1,6 +1,5 @@
 "use client";
 
-import { differenceInCalendarDays } from "date-fns";
 import { Sparkles } from "lucide-react";
 import { Tabs } from "radix-ui";
 import { useMemo } from "react";
@@ -14,7 +13,6 @@ import {
   type PickingProps,
 } from "@/features/planner/components/OptionsPanel";
 import { MapPanel } from "@/features/planner/components/MapPanel";
-import { PlanPreview } from "@/features/planner/components/PlanPreview";
 import { TripHero } from "@/features/planner/components/TripHero";
 import { VenuePhoto } from "@/features/planner/components/VenuePhoto";
 import { WeatherStrip } from "@/features/planner/components/WeatherStrip";
@@ -31,11 +29,11 @@ import {
   type OptionSection,
   type TripOptions,
 } from "@/features/planner/types";
-import { calendarDate } from "@/lib/dates";
 import { useTripWeather } from "@/queries/trip";
 
 import { itineraryToPlan } from "../lib/plan";
 import type { Itinerary } from "../types";
+import { EditableItinerary } from "./editor/EditableItinerary";
 
 const TAB =
   "-mb-px inline-flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-3 py-2.5 text-sm font-semibold text-ink-soft outline-none transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-[state=active]:border-ocean-700 data-[state=active]:text-ocean-800";
@@ -51,8 +49,8 @@ const isoDay = (iso: string) => iso.slice(0, 10);
 
 /**
  * A saved trip with everything its review had: photos, weather, the hotel
- * Voyager chose, day route maps and the options it was planned from. Read
- * only; changes happen by planning again.
+ * Voyager chose, day route maps and the options it was planned from. The
+ * days are the traveler's to reshape.
  */
 export function SavedTripView({
   itinerary,
@@ -79,10 +77,6 @@ export function SavedTripView({
   const stayHotel = voyager.hotelId
     ? options.hotels.items.find((h) => h.id === voyager.hotelId)
     : undefined;
-
-  // During the trip, open on today.
-  const today =
-    differenceInCalendarDays(new Date(), calendarDate(trip.startDate)) + 1;
 
   const heroPhoto =
     options.places.items.find(
@@ -184,14 +178,11 @@ export function SavedTripView({
             </section>
           )}
 
-          <PlanPreview
-            plan={plan}
-            startDate={startDate}
-            currency={context.currency}
+          <EditableItinerary
+            itinerary={itinerary}
             venues={venues}
             weather={weather}
             base={stayHotel && { ...stayHotel, kind: "hotel" }}
-            initialDay={today}
           />
         </Tabs.Content>
 

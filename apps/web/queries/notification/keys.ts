@@ -1,9 +1,7 @@
-import { UUID } from "@/types";
-
 export const notificationKeys = {
   all: ["notifications"] as const,
 
-  unread: () => [...notificationKeys.all, "unread"] as const,
+  list: () => [...notificationKeys.all, "list"] as const,
 
-  detail: (id: UUID) => [...notificationKeys.all, id] as const,
+  unreadCount: () => [...notificationKeys.all, "unread-count"] as const,
 };

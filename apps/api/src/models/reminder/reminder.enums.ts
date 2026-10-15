@@ -6,6 +6,12 @@ export enum ReminderType {
   TRANSPORT = 'transport',
   WEATHER = 'weather',
   SYSTEM = 'system',
+  /** The evening before a trip starts. */
+  TRIP_EVE = 'trip_eve',
+  /** Each trip morning: the day's plan. */
+  DAILY_BRIEF = 'daily_brief',
+  /** The evening after a trip ends: an invitation to reflect. */
+  TRIP_REFLECTION = 'trip_reflection',
 }
 
 export enum ReminderStatus {

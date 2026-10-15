@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PlannerAgent } from '../ai/agents/planner/planner.agent';
+import { TripRemindersService } from '../reminder/trip-reminders.service';
 import type { DraftTripPlanInput } from './schema/draft-trip-plan.schema';
 import type { ReviewTripPlanInput } from './schema/review-trip-plan.schema';
 import { TripPlanFactory } from './tripPlan.factory';
@@ -12,6 +13,7 @@ export class TripPlanningService {
     private readonly plannerAgent: PlannerAgent,
     private readonly tripPlanFactory: TripPlanFactory,
     private readonly tripPlanPersistence: TripPlanPersistence,
+    private readonly tripReminders: TripRemindersService,
   ) {}
 
   /** Generates an itinerary for the user to review. Nothing is persisted. */
@@ -30,6 +32,10 @@ export class TripPlanningService {
     await this.tripPlanPersistence.save(documents);
 
     const { trip, stays, days, activities } = documents;
+
+    // The trip is saved either way; Today retries if this schedules nothing.
+    await this.tripReminders.scheduleForTrip(userId, trip._id.toString());
+
     return {
       tripId: trip._id.toString(),
       stayId: stays[0]._id.toString(),

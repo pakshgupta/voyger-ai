@@ -7,10 +7,13 @@ import { TripStaySchema } from 'src/models/stay/tripStay.model';
 import { TripSchema } from 'src/models/trip/trip.model';
 import { TripPlanContextSchema } from 'src/models/trip/tripPlanContext.model';
 import { AIModule } from '../ai/ai.module';
+import { ReminderModule } from '../reminder/reminder.module';
 import {
   PLANNER_CHECKPOINTER,
   PlannerGraphService,
 } from './graph/plannerGraph.service';
+import { DayPlanController } from './dayPlan.controller';
+import { DayPlanService } from './dayPlan.service';
 import { ItineraryController } from './itinerary.controller';
 import { ItineraryService } from './itinerary.service';
 import { TripOptionsService } from './options/trip-options.service';
@@ -23,6 +26,7 @@ import { TripPlanningService } from './tripPlanning.service';
 @Module({
   imports: [
     AIModule,
+    ReminderModule,
     MongooseModule.forFeature([
       { name: 'Trip', schema: TripSchema },
       { name: 'TripStay', schema: TripStaySchema },
@@ -31,10 +35,11 @@ import { TripPlanningService } from './tripPlanning.service';
       { name: 'TripPlanContext', schema: TripPlanContextSchema },
     ]),
   ],
-  controllers: [TripPlanningController, ItineraryController],
+  controllers: [TripPlanningController, ItineraryController, DayPlanController],
   providers: [
     TripPlanningService,
     ItineraryService,
+    DayPlanService,
     TripPlanFactory,
     TripPlanPersistence,
     PlannerGraphService,

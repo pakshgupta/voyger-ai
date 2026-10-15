@@ -5,7 +5,6 @@ import {
   Get,
   Param,
   Patch,
-  Post,
   UseGuards,
 } from '@nestjs/common';
 
@@ -14,27 +13,19 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt.auth.guard';
 import type { AuthUser } from '../auth/interfaces/auth-user.interface';
 import { NotificationService } from './notification.service';
-import type { CreateNotificationInput } from './schema/create-notification.schema';
-import { CreateNotificationSchema } from './schema/create-notification.schema';
 import type { UpdateNotificationInput } from './schema/update-notification.schema';
 import { UpdateNotificationSchema } from './schema/update-notification.schema';
 
 @ApiTags('Notifications')
 @ApiBearerAuth('JWT')
 @UseGuards(JwtAuthGuard)
+/**
+ * Notifications are created by the server (reminders, trip events), never by
+ * clients, so there is no create route.
+ */
 @Controller('notifications')
 export class NotificationController {
   constructor(private readonly notificationService: NotificationService) {}
-
-  @Post()
-  @ApiOperation({
-    summary: 'Create notification',
-  })
-  create(@Body() body: CreateNotificationInput) {
-    const payload = CreateNotificationSchema.parse(body);
-
-    return this.notificationService.create(payload);
-  }
 
   @Get()
   @ApiOperation({
@@ -58,6 +49,14 @@ export class NotificationController {
   })
   getUnreadCount(@CurrentUser() user: AuthUser) {
     return this.notificationService.getUnreadCount(user.id);
+  }
+
+  @Patch('read-all')
+  @ApiOperation({
+    summary: 'Mark all notifications as read',
+  })
+  markAllAsRead(@CurrentUser() user: AuthUser) {
+    return this.notificationService.markAllAsRead(user.id);
   }
 
   @Get(':id')
@@ -88,14 +87,6 @@ export class NotificationController {
   })
   markAsRead(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.notificationService.markAsRead(user.id, id);
-  }
-
-  @Patch('read-all')
-  @ApiOperation({
-    summary: 'Mark all notifications as read',
-  })
-  markAllAsRead(@CurrentUser() user: AuthUser) {
-    return this.notificationService.markAllAsRead(user.id);
   }
 
   @Patch(':id/archive')

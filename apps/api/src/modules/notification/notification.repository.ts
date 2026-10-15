@@ -4,7 +4,7 @@ import { Model } from 'mongoose';
 
 import { BaseRepository } from '../../common/database/base.repository';
 
-import { NotificationStatus } from 'src/models/notification/notification.enums';
+import { NotificationStatus } from '../../models/notification/notification.enums';
 import { Notification } from '../../models/notification/notification.model';
 
 @Injectable()
@@ -25,6 +25,7 @@ export class NotificationRepository extends BaseRepository<Notification> {
       .sort({
         createdAt: -1,
       })
+      .limit(50)
       .exec();
   }
 

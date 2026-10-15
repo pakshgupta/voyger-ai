@@ -13,6 +13,7 @@ import { CompanionAgent } from './agents/companion/companion.agent';
 import { CompanionService } from './agents/companion/companion.service';
 import { PlannerAgent } from './agents/planner/planner.agent';
 import { DiscoverAgent } from './agents/discover/discover.agent';
+import { RethinkDayAgent } from './agents/rethink/rethink.agent';
 import { DiscoverController } from './discover.controller';
 import { RecommendationAgent } from './agents/recommendation/recommendation.agent';
 import { ReflectionAgent } from './agents/reflection/reflection.agent';
@@ -120,6 +121,7 @@ import { WeatherTool } from './tools/weather.tool';
     TravelDNAAgent,
     RecommendationAgent,
     DiscoverAgent,
+    RethinkDayAgent,
     OpenAIProvider,
     AIFailureClassifierService,
     AIFailurePolicyService,
@@ -271,6 +273,7 @@ import { WeatherTool } from './tools/weather.tool';
     CompanionService,
     PromptBuilder,
     PlannerAgent,
+    RethinkDayAgent,
     ReflectionAgent,
     TravelDNAAgent,
     RecommendationAgent,

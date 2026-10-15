@@ -19,6 +19,9 @@ export type ActivityCategory =
   | "accommodation"
   | "other";
 
+/** The part of the day a loose plan belongs to. */
+export type TimeOfDay = "morning" | "afternoon" | "evening" | "night";
+
 export interface ItineraryActivity {
   _id: string;
   tripDayId: string;
@@ -26,7 +29,14 @@ export interface ItineraryActivity {
   description: string | null;
   category: ActivityCategory;
   type: string;
+  /** "ai" (suggested by Voyager) or "user" (added by the traveler). */
+  source?: string;
+  /** "planned", "skipped", "completed"... */
   status: string;
+  /** false when the traveler pinned the time. */
+  isFlexible?: boolean;
+  /** Null/absent on older trips: derive it from the time. */
+  timeOfDay?: TimeOfDay | null;
   /** Wall-clock time at the destination, stored as UTC. See lib/dates. */
   startTime: string;
   endTime: string;

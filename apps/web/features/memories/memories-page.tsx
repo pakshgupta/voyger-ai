@@ -2,7 +2,8 @@
 
 import { Plus, Sparkles } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
 
 import { AppShell } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
@@ -21,20 +22,33 @@ export default function MemoriesPage() {
   const memories = useMemories();
   const reflections = useReflections();
   const trips = useDashboardTrips();
+  // `?reflect=<tripId>` (from a "How was it?" reminder) opens the reflection.
+  const reflectOn = useSearchParams().get("reflect");
 
   const [adding, setAdding] = useState(false);
   const [reflecting, setReflecting] = useState(false);
   // Bumped after a save so the list drops any filter that would hide the new memory.
   const [savedCount, setSavedCount] = useState(0);
 
-  // Trips a traveler can reflect on: anything not cancelled, newest first.
+  // Trips a traveler can reflect on: anything not cancelled, newest first,
+  // with the one a reminder asked about at the top (it's preselected).
   const reflectable = useMemo(
     () =>
       (trips.data ?? [])
         .filter((t) => t.status !== "cancelled")
-        .sort((a, b) => +new Date(b.startDate) - +new Date(a.startDate)),
-    [trips.data],
+        .sort(
+          (a, b) =>
+            Number(b._id === reflectOn) - Number(a._id === reflectOn) ||
+            +new Date(b.startDate) - +new Date(a.startDate),
+        ),
+    [trips.data, reflectOn],
   );
+
+  const canOpenRequested = reflectable[0]?._id === reflectOn;
+
+  useEffect(() => {
+    if (reflectOn && canOpenRequested) setReflecting(true);
+  }, [reflectOn, canOpenRequested]);
 
   const tripTitles = useMemo(
     () => new Map((trips.data ?? []).map((t) => [t._id, t.title])),

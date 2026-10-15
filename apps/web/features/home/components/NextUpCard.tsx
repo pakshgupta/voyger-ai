@@ -97,7 +97,11 @@ export function NextUpCard({ trip }: { trip: TripSummary }) {
 
         <div className="mt-8 flex flex-wrap gap-3 lg:mt-auto lg:pt-8">
           <Button asChild size="lg">
-            <Link href={`${ROUTES.TRIP}?id=${trip._id}`}>
+            <Link
+              href={
+                travelingNow ? ROUTES.TODAY : `${ROUTES.TRIP}?id=${trip._id}`
+              }
+            >
               {travelingNow ? "Open today" : "Open trip"}
             </Link>
           </Button>

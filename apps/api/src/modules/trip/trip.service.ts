@@ -3,11 +3,22 @@ import { Types } from 'mongoose';
 import { TripStatus } from 'src/models/trip/trip.enums';
 import { CreateTripInput } from './schema/create-trip.schema';
 import { UpdateTripInput } from './schema/update-trip.schema';
+import { TripRemindersService } from '../reminder/trip-reminders.service';
 import { TripRepository } from './trip.repository';
+
+/** Statuses after which a trip gets no more reminders. */
+const CLOSED = new Set<TripStatus>([
+  TripStatus.CANCELLED,
+  TripStatus.COMPLETED,
+  TripStatus.ARCHIVED,
+]);
 
 @Injectable()
 export class TripService {
-  constructor(private readonly tripRepository: TripRepository) {}
+  constructor(
+    private readonly tripRepository: TripRepository,
+    private readonly tripReminders: TripRemindersService,
+  ) {}
 
   async create(userId: string, payload: CreateTripInput) {
     const { primaryPlaceId, ...rest } = payload;
@@ -44,11 +55,21 @@ export class TripService {
 
   async update(id: string, ownerUserId: string, payload: UpdateTripInput) {
     await this.ensureTripOwner(id, ownerUserId);
-    return this.tripRepository.updateById(id, payload);
+    const updated = await this.tripRepository.updateById(id, payload);
+
+    // Keep reminders in step with the trip.
+    if (payload.status && CLOSED.has(payload.status)) {
+      await this.tripReminders.cancelForTrip(id);
+    } else if (payload.startDate || payload.endDate) {
+      await this.tripReminders.rescheduleForTrip(ownerUserId, id);
+    }
+
+    return updated;
   }
 
   async delete(id: string, ownerUserId: string) {
     await this.ensureTripOwner(id, ownerUserId);
+    await this.tripReminders.cancelForTrip(id);
     return this.tripRepository.deleteById(id);
   }
 

@@ -1,22 +1,34 @@
-import { ISODateString, UUID } from "@/types";
+import { ISODateString } from "@/types";
 
-export type NotificationType =
+/** Mirrors the API's notification document. */
+export type NotificationCategory =
   | "trip"
-  | "memory"
+  | "reminder"
+  | "weather"
+  | "price"
   | "booking"
-  | "planner"
+  | "memory"
+  | "recommendation"
   | "system";
 
+export type NotificationStatus = "unread" | "read" | "archived";
+
+export interface NotificationAction {
+  type: "trip" | "memory" | "recommendation" | "reminder" | "external" | "none";
+  targetId: string | null;
+  url: string | null;
+  label: string | null;
+}
+
 export interface Notification {
-  id: UUID;
-
+  _id: string;
+  tripId: string | null;
+  category: NotificationCategory;
+  priority: "low" | "medium" | "high" | "critical";
   title: string;
-
   message: string;
-
-  type: NotificationType;
-
-  read: boolean;
-
+  action: NotificationAction | null;
+  status: NotificationStatus;
+  readAt: ISODateString | null;
   createdAt: ISODateString;
 }

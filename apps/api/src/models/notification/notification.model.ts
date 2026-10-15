@@ -64,7 +64,7 @@ const NotificationSchema = new Schema(
       default: null,
     },
 
-    NotificationReadStatus: {
+    status: {
       type: String,
       enum: Object.values(NotificationStatus),
       required: true,

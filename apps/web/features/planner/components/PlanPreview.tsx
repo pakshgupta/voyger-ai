@@ -29,7 +29,7 @@ interface PlanPreviewProps {
 }
 
 /** The day's stops on a map, starting from the hotel. */
-function DayMap({
+export function DayMap({
   day,
   venues,
   base,

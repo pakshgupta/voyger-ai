@@ -1,5 +1,6 @@
 import type { WeatherOutlook } from "@/features/planner/types";
-import type { Itinerary } from "@/features/trip/types";
+import type { layoutBody } from "@/features/trip/lib/day-layout";
+import type { Itinerary, TimeOfDay } from "@/features/trip/types";
 import { UUID } from "@/types";
 
 import { request } from "../api";
@@ -16,4 +17,43 @@ export const tripService = {
   weather(id: UUID) {
     return request.get<WeatherOutlook>(tripEndpoints.weather(id));
   },
+
+  /** Saves a day's plans in order; the API works out the loose times. */
+  saveDayLayout(tripId: UUID, dayId: UUID, body: ReturnType<typeof layoutBody>) {
+    return request.put<{ days: string[]; clashes: { id: string; with: string }[] }>(
+      tripEndpoints.dayLayout(tripId, dayId),
+      body,
+    );
+  },
+
+  addPlan(tripId: UUID, dayId: UUID, body: NewPlan) {
+    return request.post<{ _id: string }>(
+      tripEndpoints.dayActivities(tripId, dayId),
+      body,
+    );
+  },
+
+  updatePlan(id: UUID, body: PlanPatch) {
+    return request.patch<unknown>(tripEndpoints.activity(id), body);
+  },
+
+  removePlan(id: UUID) {
+    return request.delete<unknown>(tripEndpoints.activity(id));
+  },
 };
+
+export interface NewPlan {
+  title: string;
+  description?: string;
+  timeOfDay: TimeOfDay;
+  /** "HH:mm" to pin, or null to let it flow. */
+  pinnedAt?: string | null;
+  duration?: number;
+}
+
+export interface PlanPatch {
+  title?: string;
+  description?: string;
+  /** "planned" | "skipped" */
+  status?: string;
+}

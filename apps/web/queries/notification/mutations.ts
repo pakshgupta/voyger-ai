@@ -1,7 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { UUID } from "@/types";
-
 import { notificationService } from "@/services/notification";
 
 import { invalidate } from "../common/invalidate";
@@ -12,7 +10,7 @@ export function useMarkRead() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (id: UUID) => notificationService.markRead(id),
+    mutationFn: (id: string) => notificationService.markRead(id),
 
     onSuccess() {
       invalidate(queryClient, notificationKeys.all);
