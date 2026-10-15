@@ -354,6 +354,13 @@ export function HotelsPanel({
                 picking={picking}
                 meta={
                   <>
+                    {hotel.category && hotel.category !== "hotel" && (
+                      <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-lagoon-700">
+                        {hotel.category === "hostel"
+                          ? "Hostel"
+                          : "Guest house / homestay"}
+                      </p>
+                    )}
                     <div className="mt-1.5">
                       <Rating rating={hotel.rating} count={hotel.reviewCount} />
                     </div>
@@ -383,7 +390,12 @@ export function HotelsPanel({
                           a night, as listed
                         </span>
                       </p>
-                    ) : null}
+                    ) : (
+                      <p className="mt-3 text-sm text-ink-soft">
+                        Price not listed. Often cheaper than hotels: call or
+                        check before you go.
+                      </p>
+                    )}
                   </>
                 }
               />

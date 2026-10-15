@@ -31,7 +31,7 @@ function plan(stay: string, costs: number[]): PlannerPlanInput {
     tripTitle: 'Hills',
     destination: 'Mussoorie',
     summary: '',
-    stay: { name: stay, reason: '' },
+    stay: { name: stay, reason: '', estimatedNightly: null },
     itinerary: [
       {
         day: 1,

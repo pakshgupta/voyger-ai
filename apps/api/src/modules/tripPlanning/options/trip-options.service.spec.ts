@@ -8,6 +8,16 @@ jest.mock('./fx', () => ({
 }));
 jest.mock('./trip-weather', () => ({
   ...jest.requireActual<object>('./trip-weather'),
+  placePosition: jest.fn((name: string) =>
+    Promise.resolve(
+      name.startsWith('Delhi')
+        ? { latitude: 28.61, longitude: 77.21 }
+        : name.startsWith('Kanazawa')
+          ? { latitude: 36.56, longitude: 136.65 }
+          : null,
+    ),
+  ),
+  destinationCountry: jest.fn().mockResolvedValue(null),
   tripWeather: jest.fn().mockResolvedValue({
     status: 'ok',
     items: [{ date: '2026-11-20', tempMax: 12, tempMin: 5, code: 3 }],
@@ -307,8 +317,12 @@ describe('TripOptionsService', () => {
           nightly: 9000,
           stay: undefined,
           fits: undefined,
+          category: undefined,
         },
       ],
+      // Delhi to Kanazawa: far enough that flights are searched.
+      journey: { from: 'Delhi', mode: 'unsure', straightKm: 5550 },
+      stayType: undefined,
       budget: undefined,
       weather: {
         basis: 'forecast',
@@ -322,6 +336,107 @@ describe('TripOptionsService', () => {
           },
         ],
       },
+    });
+  });
+
+  describe('for every kind of traveler', () => {
+    const hotelCards = [
+      ['h1', 'Grand Palace', '$300'],
+      ['h2', 'Hill View Resort', '$180'],
+      ['h3', 'Mall Road Hotel', '$95'],
+      ['h4', 'Pine Lodge', '$40'],
+      ['h5', 'Cloud End', '$220'],
+      ['h6', 'Budget Inn', '$25'],
+    ].map(([hotelId, name, priceDisplay]) => ({
+      hotelId,
+      name,
+      priceDisplay,
+      checkInDate: '2026-11-20',
+      checkOutDate: '2026-11-23',
+    }));
+
+    it("doesn't search stays when the traveler needs none", async () => {
+      const { service, mocks } = setup();
+
+      const options = await service.gather({ ...request, stayType: 'none' });
+
+      expect(mocks.hotels).not.toHaveBeenCalled();
+      expect(options.hotels).toMatchObject({
+        status: 'empty',
+        note: "You said you don't need a place to stay.",
+      });
+    });
+
+    it('puts hostels and guest houses first for a budget stay', async () => {
+      const places = jest.fn((req: { type?: string }) =>
+        Promise.resolve({
+          provider: 'google',
+          places:
+            req.type === 'hostel'
+              ? [{ id: 'x1', name: 'Zostel', rating: 4.6, source: 'google' }]
+              : req.type === 'guest_house'
+                ? [{ id: 'x2', name: 'Kempty Homestay', source: 'google' }]
+                : [{ id: 'p1', name: 'Kenrokuen', source: 'google' }],
+        }),
+      );
+      const { service } = setup({ places });
+
+      const options = await service.gather({ ...request, stayType: 'budget' });
+
+      expect(
+        options.hotels.items.map((h) => [h.name, h.category ?? 'hotel']),
+      ).toEqual([
+        ['Zostel', 'hostel'],
+        ['Kempty Homestay', 'guest_house'],
+        ['Hotel A', 'hotel'],
+      ]);
+    });
+
+    it('always includes the cheapest hotels, not just the popular ones', async () => {
+      const hotels = jest.fn().mockResolvedValue({
+        provider: 'tripadvisor',
+        hotels: [
+          ...hotelCards,
+          ...hotelCards.map((h) => ({
+            ...h,
+            hotelId: `${h.hotelId}b`,
+            name: `${h.name} 2`,
+          })),
+        ],
+      });
+      const { service } = setup({ hotels });
+
+      const options = await service.gather(request);
+      const names = options.hotels.items.map((h) => h.name);
+
+      expect(names).toHaveLength(10);
+      // The two cheapest sit at the end of the provider's list.
+      expect(names).toContain('Budget Inn 2');
+      expect(names).toContain('Pine Lodge 2');
+      expect(hotels).toHaveBeenCalledWith(
+        expect.objectContaining({ maxResults: 30 }),
+      );
+    });
+
+    it("doesn't look for flights when the traveler drives", async () => {
+      const { service, mocks } = setup();
+
+      const options = await service.gather({
+        ...request,
+        origin: 'Delhi',
+        travelMode: 'own_vehicle',
+      });
+
+      expect(mocks.flights).not.toHaveBeenCalled();
+      expect(options.flights.note).toBe(
+        "You're going by your own vehicle, so flights weren't searched.",
+      );
+      expect(options.journey).toEqual({
+        from: 'Delhi',
+        to: 'Kanazawa',
+        mode: 'own_vehicle',
+        straightKm: 5550,
+      });
     });
   });
 });

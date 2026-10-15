@@ -1,7 +1,20 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Minus, Plus, Sparkles } from "lucide-react";
+import {
+  Bike,
+  BedDouble,
+  Bus,
+  HelpCircle,
+  Home,
+  Minus,
+  Plane,
+  Plus,
+  Sparkles,
+  TentTree,
+  TrainFront,
+  type LucideIcon,
+} from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
@@ -11,15 +24,92 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { cn } from "@/lib/utils";
 
 import { tripLength } from "../lib/plan";
+import { PlaceInput } from "./PlaceInput";
 import {
   CURRENCIES,
   INTERESTS,
   MAX_TRAVELERS,
+  STAY_TYPES,
+  TRAVEL_MODES,
   defaultFormValues,
   plannerSchema,
   todayISO,
   type PlannerFormValues,
 } from "../schema";
+
+const MODE_ICON: Record<(typeof TRAVEL_MODES)[number]["id"], LucideIcon> = {
+  own_vehicle: Bike,
+  bus: Bus,
+  train: TrainFront,
+  flight: Plane,
+  unsure: HelpCircle,
+};
+
+const STAY_ICON: Record<(typeof STAY_TYPES)[number]["id"], LucideIcon> = {
+  hotel: BedDouble,
+  budget: TentTree,
+  none: Home,
+};
+
+/** One choice from a few, as a row of pills (a radio group underneath). */
+function Choices<T extends string>({
+  legend,
+  name,
+  options,
+  value,
+  onChange,
+  icons,
+}: {
+  legend: string;
+  name: string;
+  options: readonly { id: T; label: string; hint?: string }[];
+  value: T;
+  onChange: (value: T) => void;
+  icons: Record<T, LucideIcon>;
+}) {
+  return (
+    <fieldset className="space-y-2">
+      <legend className="text-sm font-semibold">{legend}</legend>
+      <div className="flex flex-wrap gap-2">
+        {options.map((option) => {
+          const Icon: LucideIcon = icons[option.id];
+          const on = option.id === value;
+
+          return (
+            <label
+              key={option.id}
+              className={cn(
+                "flex cursor-pointer items-center gap-2 rounded-2xl border px-3.5 py-2 text-sm transition-colors",
+                "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring",
+                on
+                  ? "border-ocean-700 bg-ocean-700 text-white"
+                  : "border-line-strong bg-card text-foreground hover:bg-paper-deep",
+              )}
+            >
+              <input
+                type="radio"
+                name={name}
+                value={option.id}
+                checked={on}
+                onChange={() => onChange(option.id)}
+                className="sr-only"
+              />
+              <Icon className="size-4 shrink-0" aria-hidden />
+              <span>
+                <span className="font-semibold">{option.label}</span>
+                {option.hint && (
+                  <span className={cn("block text-xs", on ? "text-white/80" : "text-ink-soft")}>
+                    {option.hint}
+                  </span>
+                )}
+              </span>
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
 
 interface PlannerFormProps {
   /** Pre-filled when coming back from a plan or an error. */
@@ -37,7 +127,8 @@ export function PlannerForm({ initial, onSubmit }: PlannerFormProps) {
   } = useForm<PlannerFormValues>({
     resolver: zodResolver(plannerSchema),
     mode: "onTouched",
-    defaultValues: initial ?? defaultFormValues,
+    // Values from an earlier visit may predate newer fields.
+    defaultValues: { ...defaultFormValues, ...initial },
   });
 
   const [startDate, endDate] = watch(["startDate", "endDate"]);
@@ -52,35 +143,81 @@ export function PlannerForm({ initial, onSubmit }: PlannerFormProps) {
       noValidate
       className="space-y-6 rounded-3xl border border-line bg-card p-6 shadow-card sm:p-8"
     >
-      <Field
-        label="Where would you like to go?"
-        error={errors.destination?.message}
-      >
-        {(control) => (
-          <Input
-            {...control}
-            {...register("destination")}
-            placeholder="Lisbon, Kyoto, the Amalfi Coast…"
-            autoComplete="off"
-            autoFocus
-          />
+      <Controller
+        control={control}
+        name="destination"
+        render={({ field }) => (
+          <Field
+            label="Where would you like to go?"
+            error={errors.destination?.message}
+          >
+            {(props) => (
+              <PlaceInput
+                control={props}
+                name={field.name}
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                placeholder="Mussoorie, Lisbon, Kyoto…"
+                autoFocus
+              />
+            )}
+          </Field>
         )}
-      </Field>
+      />
 
-      <Field
-        label="Flying from (optional)"
-        error={errors.origin?.message}
-        hint="A city or airport, like Delhi or DEL. Adds flight options to your plan."
-      >
-        {(control) => (
-          <Input
-            {...control}
-            {...register("origin")}
-            placeholder="Delhi"
-            autoComplete="off"
+      <Controller
+        control={control}
+        name="origin"
+        render={({ field }) => (
+          <Field
+            label="Starting from"
+            error={errors.origin?.message}
+            hint="Your town or city. Getting there counts towards the budget."
+          >
+            {(props) => (
+              <PlaceInput
+                control={props}
+                name={field.name}
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                placeholder="Dehradun, Delhi…"
+              />
+            )}
+          </Field>
+        )}
+      />
+
+      <Controller
+        control={control}
+        name="travelMode"
+        render={({ field }) => (
+          <Choices
+            legend="How are you getting there?"
+            name={field.name}
+            options={TRAVEL_MODES}
+            value={field.value}
+            onChange={field.onChange}
+            icons={MODE_ICON}
           />
         )}
-      </Field>
+      />
+
+      <Controller
+        control={control}
+        name="stayType"
+        render={({ field }) => (
+          <Choices
+            legend="Where will you stay?"
+            name={field.name}
+            options={STAY_TYPES}
+            value={field.value}
+            onChange={field.onChange}
+            icons={STAY_ICON}
+          />
+        )}
+      />
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="From" error={errors.startDate?.message}>
@@ -162,7 +299,7 @@ export function PlannerForm({ initial, onSubmit }: PlannerFormProps) {
           <Field
             label="Budget (optional)"
             error={errors.budget?.message}
-            hint="For the whole trip. Leave blank if you're flexible."
+            hint="Everything: getting there, the stay, food and activities. Leave blank if you're flexible."
           >
             {(control) => (
               <Input

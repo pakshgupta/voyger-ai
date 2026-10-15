@@ -104,7 +104,14 @@ export function budgetIssues(
 
   const currency = request.currency ? ` ${request.currency}` : '';
   const activities = planCost(plan);
-  const stay = guide ? (stayCostFor(plan.stay?.name, guide) ?? 0) : 0;
+  // A listed price when there is one; else the planner's own estimate for a
+  // place without one (hostels, guest houses).
+  const listed = guide ? stayCostFor(plan.stay?.name, guide) : undefined;
+  const estimated =
+    plan.stay?.estimatedNightly && guide
+      ? plan.stay.estimatedNightly * guide.nights
+      : undefined;
+  const stay = listed ?? estimated ?? 0;
   const total = activities + stay;
 
   if (total <= budget * BUDGET_TOLERANCE) return [];

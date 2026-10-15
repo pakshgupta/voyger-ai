@@ -38,6 +38,10 @@ interface Place {
   timezone?: string;
   /** ISO 3166-1 alpha-2, e.g. "JP". */
   country_code?: string;
+  name?: string;
+  /** State or region, e.g. "Uttarakhand". */
+  admin1?: string;
+  country?: string;
 }
 
 /** "Kyoto, Japan" -> coordinates of the best match for "Kyoto". */
@@ -75,6 +79,76 @@ export async function destinationTimeZone(
   destination: string,
 ): Promise<string | null> {
   return (await cachedPlace(destination))?.timezone ?? null;
+}
+
+/** Where a place is, or null when it can't be found. */
+export async function placePosition(
+  name: string,
+): Promise<{ latitude: number; longitude: number } | null> {
+  const place = await cachedPlace(name);
+  return place
+    ? { latitude: place.latitude, longitude: place.longitude }
+    : null;
+}
+
+export interface PlaceSuggestion {
+  /** "Mussoorie, Uttarakhand, India" */
+  label: string;
+  name: string;
+  region?: string;
+  country?: string;
+  countryCode?: string;
+  latitude: number;
+  longitude: number;
+}
+
+const suggestionCache = new Map<
+  string,
+  { at: number; items: PlaceSuggestion[] }
+>();
+const SUGGESTION_TTL_MS = 60 * 60 * 1000;
+
+/**
+ * Towns and cities matching what the traveler has typed, for the planner's
+ * destination and starting point. Free (Open-Meteo), cached for an hour.
+ */
+export async function suggestPlaces(
+  query: string,
+  count = 6,
+): Promise<PlaceSuggestion[]> {
+  const q = query.trim();
+  if (q.length < 2) return [];
+
+  const key = `${q.toLowerCase()}:${count}`;
+  const cached = suggestionCache.get(key);
+  if (cached && Date.now() - cached.at < SUGGESTION_TTL_MS) return cached.items;
+
+  const url = new URL('https://geocoding-api.open-meteo.com/v1/search');
+  url.searchParams.set('name', q);
+  url.searchParams.set('count', String(count));
+  url.searchParams.set('language', 'en');
+
+  const body = await getJson<{ results?: Place[] }>(url);
+  const items = (body.results ?? [])
+    .filter((p) => p.name)
+    .map((p) => ({
+      label: [p.name, p.admin1 !== p.name ? p.admin1 : undefined, p.country]
+        .filter(Boolean)
+        .join(', '),
+      name: p.name!,
+      region: p.admin1,
+      country: p.country,
+      countryCode: p.country_code,
+      latitude: p.latitude,
+      longitude: p.longitude,
+    }))
+    // The same town can come back twice (two admin entries); keep one.
+    .filter((p, i, all) => all.findIndex((x) => x.label === p.label) === i);
+
+  if (suggestionCache.size > 2000) suggestionCache.clear();
+  suggestionCache.set(key, { at: Date.now(), items });
+
+  return items;
 }
 
 /** The destination's country (ISO alpha-2), or null when unknown. */

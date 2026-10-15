@@ -1,3 +1,5 @@
+import type { Journey, StayType, TravelMode } from './journey';
+
 /**
  * What a traveler can choose from for a trip, gathered from live travel data
  * (Amadeus, Google, Foursquare, Tripadvisor). These are suggestions to compare,
@@ -26,6 +28,8 @@ export interface OptionSection<T> {
 export interface HotelOption {
   id: string;
   name: string;
+  /** Hotels have listed prices; hostels and guest houses usually don't. */
+  category?: 'hotel' | 'hostel' | 'guest_house';
   rating?: number;
   reviewCount?: number;
   /** A listing price as shown by the provider (e.g. "$120"); not a quote. */
@@ -131,6 +135,8 @@ export interface TripOptions {
    * when they differ (for "about X in local money"). Absent otherwise.
    */
   local?: { currency: string; rate: number };
+  /** Getting there: from where, how, and roughly how far by road. */
+  journey?: Journey;
 }
 
 export interface OptionsRequest {
@@ -140,6 +146,10 @@ export interface OptionsRequest {
   endDate: string;
   travelers: number;
   currency: string;
-  /** Where the traveler is flying from (city, airport or IATA code). */
+  /** Where the traveler starts (city, airport or IATA code). */
   origin?: string;
+  travelMode?: TravelMode;
+  stayType?: StayType;
+  /** Whole-trip budget in `currency`, when given. */
+  budget?: number;
 }

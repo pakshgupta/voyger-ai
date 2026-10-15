@@ -59,7 +59,12 @@ export interface PlannerGraphDeps {
     gather(request: OptionsRequest): Promise<TripOptions>;
     toGrounding(
       options: TripOptions,
-      trip?: { budget?: number | null; startDate: string; endDate: string },
+      trip?: {
+        budget?: number | null;
+        startDate: string;
+        endDate: string;
+        stayType?: 'hotel' | 'budget' | 'none';
+      },
     ): PlannerGrounding;
   };
   persist(
@@ -128,6 +133,9 @@ export function createPlannerGraph(deps: PlannerGraphDeps) {
       travelers: request.travelers,
       currency,
       origin: request.origin,
+      travelMode: request.travelMode,
+      stayType: request.stayType,
+      budget: request.budget,
     });
 
     return { options, stage: 'drafting' as const };

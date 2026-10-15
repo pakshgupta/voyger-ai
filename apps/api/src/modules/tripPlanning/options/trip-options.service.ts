@@ -27,11 +27,15 @@ import { describeWeatherCode, isWetDay, tripWeather } from './trip-weather';
 import { VENUE_LOCATOR, type VenueLocator } from './venue-locator';
 import { guideBudget, nightsBetween } from './budget';
 import { localCurrencyFor } from './local-currency';
+import { journeyFor, wantsFlights, type TravelMode } from './journey';
 
 /** Per section: a slow provider must not hold up the whole plan. */
 export const SECTION_TIMEOUT_MS = 25_000;
 
-const HOTELS = 8;
+const HOTELS = 10;
+/** Always include this many of the cheapest listed hotels. */
+const CHEAPEST_HOTELS = 4;
+const BUDGET_STAYS_PER_KIND = 5;
 const RESTAURANTS = 12;
 const PLACES = 12;
 const FLIGHTS = 6;
@@ -96,14 +100,27 @@ export class TripOptionsService {
   ) {}
 
   async gather(request: OptionsRequest): Promise<TripOptions> {
-    const [hotels, restaurants, places, flights, weather, local] =
+    const mode = request.travelMode ?? 'unsure';
+    const journey = journeyFor(request.origin, request.destination, mode);
+
+    const [hotels, restaurants, places, flights, weather, local, trip] =
       await Promise.all([
-        this.section('hotels', () => this.findHotels(request)),
+        this.section('hotels', () => this.findStays(request)),
         this.section('restaurants', () => this.findRestaurants(request)),
         this.section('things to do', () => this.findPlaces(request)),
-        this.section('flights', () => this.findFlights(request)),
+        this.section('flights', async () => {
+          const j = await journey;
+          return wantsFlights(mode, j?.straightKm ?? null)
+            ? this.findFlights(request)
+            : notSearched<FlightOption>(
+                mode === 'unsure'
+                  ? `It's only about ${j?.straightKm} km away, so flights weren't searched.`
+                  : `You're going ${MODE_WORDS[mode]}, so flights weren't searched.`,
+              );
+        }),
         this.section('weather', () => this.findWeather(request)),
         localCurrencyFor(request.destination, request.currency),
+        journey,
       ]);
 
     await this.locateMissing(
@@ -118,7 +135,108 @@ export class TripOptionsService {
       flights,
       weather,
       ...(local && { local }),
+      ...(trip && { journey: trip }),
     };
+  }
+
+  /**
+   * Somewhere to sleep, matched to what the traveler asked for: nothing to
+   * book, or hotels across the price range, plus hostels and guest houses
+   * for anyone travelling on a budget.
+   */
+  private async findStays(
+    request: OptionsRequest,
+  ): Promise<OptionSection<HotelOption>> {
+    if (request.stayType === 'none') {
+      return notSearched("You said you don't need a place to stay.");
+    }
+
+    const budgetMinded =
+      request.stayType === 'budget' || Boolean(request.budget);
+    let hotelError: unknown;
+    const [hotels, budgetStays] = await Promise.all([
+      this.findHotels(request).catch((error: unknown) => {
+        hotelError = error;
+        return null;
+      }),
+      budgetMinded
+        ? this.findBudgetStays(request).catch((): HotelOption[] => [])
+        : ([] as HotelOption[]),
+    ]);
+
+    const names = new Set(hotels?.items.map((h) => h.name.toLowerCase()));
+    const extra = budgetStays.filter((s) => !names.has(s.name.toLowerCase()));
+    // Budget stays first when that's what was asked for.
+    const items =
+      request.stayType === 'budget'
+        ? [...extra, ...(hotels?.items ?? [])]
+        : [...(hotels?.items ?? []), ...extra];
+
+    // Nothing at all and the hotel search failed: say it's unavailable, not
+    // that the place has nowhere to stay.
+    if (!items.length && hotelError) {
+      throw hotelError instanceof Error
+        ? hotelError
+        : new Error('Hotel search failed');
+    }
+    if (!items.length && hotels) return hotels;
+
+    return toSection(items, 'No places to stay were found for these dates.');
+  }
+
+  /** Hostels and guest houses (homestays, dharamshalas) from Places. */
+  private async findBudgetStays(
+    request: OptionsRequest,
+  ): Promise<HotelOption[]> {
+    const kinds = [
+      {
+        type: 'hostel',
+        query: `hostels in ${request.destination}`,
+        category: 'hostel' as const,
+      },
+      {
+        type: 'guest_house',
+        query: `homestays and guest houses in ${request.destination}`,
+        category: 'guest_house' as const,
+      },
+    ];
+
+    const results = await Promise.all(
+      kinds.map((kind) =>
+        this.places
+          .search({
+            query: kind.query,
+            type: kind.type,
+            maxResults: BUDGET_STAYS_PER_KIND,
+          })
+          .then((r) =>
+            r.places.map((p) => ({ place: p, category: kind.category })),
+          )
+          .catch(() => []),
+      ),
+    );
+
+    const seen = new Set<string>();
+    return results.flat().flatMap(({ place, category }): HotelOption[] => {
+      const key = place.name.toLowerCase();
+      if (seen.has(key)) return [];
+      seen.add(key);
+
+      return [
+        {
+          id: `stay-${place.id}`,
+          name: place.name,
+          category,
+          rating: place.rating,
+          reviewCount: place.userRatingCount,
+          photoUrl: place.photoUrl,
+          latitude: place.latitude,
+          longitude: place.longitude,
+          mapsUrl: mapsUrl(place.name, request.destination),
+          source: place.source,
+        },
+      ];
+    });
   }
 
   /** Fills in coordinates the provider didn't return, for the trip map. */
@@ -152,7 +270,12 @@ export class TripOptionsService {
    */
   toGrounding(
     options: TripOptions,
-    trip?: { budget?: number | null; startDate: string; endDate: string },
+    trip?: {
+      budget?: number | null;
+      startDate: string;
+      endDate: string;
+      stayType?: 'hotel' | 'budget' | 'none';
+    },
   ): PlannerGrounding {
     const guide =
       trip?.budget && trip.budget > 0
@@ -191,10 +314,17 @@ export class TripOptionsService {
                 ? h.nightlyPrice * nights
                 : undefined,
             fits: priced?.fits,
+            category: h.category,
           };
         })
         // Ones that fit first, so the model sees them first.
         .sort((a, b) => Number(b.fits ?? false) - Number(a.fits ?? false)),
+      journey: options.journey && {
+        from: options.journey.from,
+        mode: options.journey.mode,
+        straightKm: options.journey.straightKm,
+      },
+      stayType: trip?.stayType,
       budget: guide
         ? {
             nights: guide.nights,
@@ -247,10 +377,12 @@ export class TripOptionsService {
       checkOutDate: request.endDate,
       adults: request.travelers,
       currencyCode: request.currency,
-      maxResults: HOTELS,
+      // All the provider has; the list is trimmed below by price as well as
+      // popularity, so cheaper places aren't lost.
+      maxResults: 30,
     });
 
-    const hotels = result.hotels.slice(0, HOTELS);
+    const hotels = priceSpread(result.hotels, HOTELS, CHEAPEST_HOTELS);
     // Listings share one currency; convert once so prices compare with the plan.
     const from = listedCurrency(
       hotels.find((h) => h.priceDisplay)?.priceDisplay,
@@ -438,4 +570,42 @@ export function flightSearchLink(request: OptionsRequest) {
     label: 'Compare fares on Google Flights',
     url: `https://www.google.com/travel/flights?q=${encodeURIComponent(query)}`,
   };
+}
+
+const MODE_WORDS: Record<TravelMode, string> = {
+  flight: 'by air',
+  train: 'by train',
+  bus: 'by bus',
+  own_vehicle: 'by your own vehicle',
+  unsure: '',
+};
+
+/** A section that was deliberately not searched, with the reason. */
+function notSearched<T>(note: string): OptionSection<T> {
+  return { status: 'empty', items: [], note };
+}
+
+/**
+ * The first `size` results, but always including the `cheapest` lowest
+ * listed prices: popularity alone favours expensive hotels.
+ */
+export function priceSpread<T extends { priceDisplay?: string }>(
+  items: T[],
+  size: number,
+  cheapest: number,
+): T[] {
+  const price = (item: T) => parseListedPrice(item.priceDisplay);
+  const cheap = items
+    .filter((i) => price(i) !== undefined)
+    .sort((a, b) => price(a)! - price(b)!)
+    .slice(0, cheapest);
+  const picked = new Set(cheap);
+
+  for (const item of items) {
+    if (picked.size >= size) break;
+    picked.add(item);
+  }
+
+  // Keep the provider's order (its relevance) among what's kept.
+  return items.filter((i) => picked.has(i));
 }

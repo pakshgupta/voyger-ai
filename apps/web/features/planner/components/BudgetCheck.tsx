@@ -26,6 +26,8 @@ export function BudgetCheck({
   hotels,
   onChooseHotel,
   local,
+  estimatedNightly,
+  noStay = false,
 }: {
   budget: number;
   currency: string;
@@ -37,9 +39,16 @@ export function BudgetCheck({
   onChooseHotel: (id: string) => void;
   /** The destination's currency, to show the total in local money too. */
   local?: LocalCurrency;
+  /** Voyager's estimate of a night, for a stay without a listed price. */
+  estimatedNightly?: number | null;
+  /** The traveler doesn't need a place to stay. */
+  noStay?: boolean;
 }) {
   const money = (n: number) => formatMoney(n, currency);
-  const stay = hotel?.nightlyPrice ? hotel.nightlyPrice * nights : undefined;
+  const listedStay = hotel?.nightlyPrice ? hotel.nightlyPrice * nights : undefined;
+  const estimatedStay =
+    !listedStay && hotel && estimatedNightly ? estimatedNightly * nights : undefined;
+  const stay = noStay ? undefined : (listedStay ?? estimatedStay);
   const total = (stay ?? 0) + activitiesCost;
   const over = total > budget * TOLERANCE;
   // Within the tolerance but above the number the traveler gave: say so.
@@ -50,7 +59,8 @@ export function BudgetCheck({
     .map((h) => ({ hotel: h, stay: h.nightlyPrice! * nights }))
     .sort((a, b) => a.stay - b.stay);
   const fitting = priced.filter((p) => p.stay <= budget * STAY_SHARE);
-  const stayTooDear = stay !== undefined && stay > budget * STAY_SHARE;
+  const stayTooDear =
+    !noStay && stay !== undefined && stay > budget * STAY_SHARE;
   const cheapest = priced[0];
 
   const scale = Math.max(total, budget) * 1.05;
@@ -83,9 +93,11 @@ export function BudgetCheck({
           <p className="mt-1 text-sm text-ink-soft">
             About {money(total)}
             {inLocal(total, local)} for {nights} {nights === 1 ? "night" : "nights"}:{" "}
-            {stay !== undefined
-              ? `${money(stay)} for ${hotel!.name}, ${money(activitiesCost)} for meals and activities.`
-              : `${money(activitiesCost)} for meals and activities. ${hotel ? `${hotel.name} doesn't list a price, so the stay isn't counted.` : "No hotel with a price is chosen yet."}`}
+            {noStay
+              ? `${money(activitiesCost)} for getting there, meals and activities. No stay to book.`
+              : stay !== undefined
+                ? `${money(stay)} for ${hotel!.name}${estimatedStay ? " (Voyager's estimate: it doesn't list a price)" : ""}, ${money(activitiesCost)} for getting there, meals and activities.`
+                : `${money(activitiesCost)} for getting there, meals and activities. ${hotel ? `${hotel.name} doesn't list a price, so the stay isn't counted.` : "No place to stay is chosen yet."}`}
           </p>
         </div>
       </div>
@@ -142,7 +154,7 @@ export function BudgetCheck({
         </div>
       )}
 
-      {over && !fitting.length && cheapest && (
+      {over && !noStay && !fitting.length && cheapest && (
         <p className="mt-4 text-sm text-foreground">
           The cheapest stay we found, {cheapest.hotel.name}, costs {money(cheapest.stay)} for{" "}
           {nights} {nights === 1 ? "night" : "nights"}, so {money(budget)} is tight for this

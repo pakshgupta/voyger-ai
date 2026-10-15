@@ -16,6 +16,7 @@ import { DayPlanController } from './dayPlan.controller';
 import { DayPlanService } from './dayPlan.service';
 import { ItineraryController } from './itinerary.controller';
 import { ItineraryService } from './itinerary.service';
+import { PlaceSuggestController } from './placeSuggest.controller';
 import { TripOptionsService } from './options/trip-options.service';
 import { GoogleVenueLocator, VENUE_LOCATOR } from './options/venue-locator';
 import { TripPlanFactory } from './tripPlan.factory';
@@ -35,7 +36,12 @@ import { TripPlanningService } from './tripPlanning.service';
       { name: 'TripPlanContext', schema: TripPlanContextSchema },
     ]),
   ],
-  controllers: [TripPlanningController, ItineraryController, DayPlanController],
+  controllers: [
+    TripPlanningController,
+    ItineraryController,
+    DayPlanController,
+    PlaceSuggestController,
+  ],
   providers: [
     TripPlanningService,
     ItineraryService,

@@ -17,9 +17,14 @@ export interface PlanDay {
 }
 
 export interface PlanStay {
-  /** Exactly a hotel name from the options. */
+  /** Exactly a name from the stay options. */
   name: string;
   reason: string;
+  /**
+   * Voyager's estimate of a night, for a place without a listed price
+   * (hostels, guest houses). Null or absent when the price is listed.
+   */
+  estimatedNightly?: number | null;
 }
 
 export interface Plan {
@@ -60,6 +65,8 @@ export interface OptionSection<T> {
 export interface HotelOption {
   id: string;
   name: string;
+  /** Hotels list prices; hostels and guest houses usually don't. */
+  category?: "hotel" | "hostel" | "guest_house";
   rating?: number;
   reviewCount?: number;
   /** A listing price as shown by the provider; not a quote. */
@@ -159,6 +166,14 @@ export interface TripOptions {
    * currency, when they differ.
    */
   local?: LocalCurrency;
+  /** Getting there: from where, how, and roughly how far by road. */
+  journey?: {
+    from: string;
+    to: string;
+    mode: "own_vehicle" | "bus" | "train" | "flight" | "unsure";
+    /** Straight-line distance, rounded; null when a place wasn't found. */
+    straightKm: number | null;
+  };
 }
 
 export interface LocalCurrency {
@@ -220,8 +235,10 @@ export interface StartPlanBody {
     travelers: number;
     interests: string[];
     budget?: number;
-    /** Where the traveler flies from (city, airport or IATA code). */
+    /** Where the trip starts (city, or an airport when flying). */
     origin?: string;
+    travelMode?: "own_vehicle" | "bus" | "train" | "flight" | "unsure";
+    stayType?: "hotel" | "budget" | "none";
   };
   currency: string;
 }
