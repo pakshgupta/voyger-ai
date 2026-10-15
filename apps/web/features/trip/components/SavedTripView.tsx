@@ -200,6 +200,7 @@ export function SavedTripView({
             picking={picking}
             currency={context.currency}
             nights={nights}
+            local={options.local}
           />
         </Tabs.Content>
         <Tabs.Content value="eat" className="outline-none">

@@ -17,6 +17,8 @@ interface TripHeroProps {
   travelers: number;
   currency: string;
   activitiesCost: number;
+  /** The recommended hotel for the whole stay, when it lists a price. */
+  stayCost?: number;
   budget: number | null;
   weather?: WeatherOutlook;
   generations: number;
@@ -34,6 +36,7 @@ export function TripHero({
   travelers,
   currency,
   activitiesCost,
+  stayCost,
   budget,
   weather,
   generations,
@@ -56,9 +59,12 @@ export function TripHero({
       Icon: CloudSun,
       text: `${outlook.low}° to ${outlook.high}°${outlook.wetDays ? `, ${outlook.wetDays} wet ${outlook.wetDays === 1 ? "day" : "days"}` : ""}`,
     },
-    activitiesCost > 0 && {
+    (activitiesCost > 0 || stayCost) && {
       Icon: Wallet,
-      text: `About ${formatMoney(activitiesCost, currency)} on activities and meals${budget ? ` of ${formatMoney(budget, currency)}` : ""}`,
+      // The whole trip: the stay is usually the biggest part.
+      text: stayCost
+        ? `About ${formatMoney(stayCost + activitiesCost, currency)} in all (stay ${formatMoney(stayCost, currency)})${budget ? ` of ${formatMoney(budget, currency)}` : ""}`
+        : `About ${formatMoney(activitiesCost, currency)} on activities and meals${budget ? ` of ${formatMoney(budget, currency)}` : ""}`,
     },
   ].filter((fact): fact is { Icon: typeof MapPin; text: string } =>
     Boolean(fact),

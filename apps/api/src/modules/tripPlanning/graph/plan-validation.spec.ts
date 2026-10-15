@@ -4,7 +4,12 @@ import {
 } from 'src/modules/ai/agents/planner/planner.prompt';
 import type { PlannerPlanInput } from 'src/modules/ai/agents/planner/planner.schema';
 import { explicitIataCode } from 'src/modules/ai/providers/flights/airport-resolver.interface';
-import { planCost, tripDays, validatePlan } from './plan-validation';
+import {
+  budgetIssues,
+  planCost,
+  tripDays,
+  validatePlan,
+} from './plan-validation';
 
 const request = {
   startDate: '2026-10-14',
@@ -103,12 +108,10 @@ describe('validatePlan', () => {
     p.estimatedBudget = 10; // the model's own (untrustworthy) number is ignored
 
     expect(planCost(p)).toBe(1300);
-    expect(
-      validatePlan(p, { ...request, endDate: '2026-10-14' }).join(),
-    ).toContain('above the traveler');
-    expect(
-      validatePlan(p, { startDate: '2026-10-14', endDate: '2026-10-14' }),
-    ).toEqual([]);
+    expect(budgetIssues(p, request).join()).toContain('above the traveler');
+    expect(budgetIssues(p, { budget: undefined })).toEqual([]);
+    // Going over budget never makes a plan invalid: the traveler may choose to.
+    expect(validatePlan(p, { ...request, endDate: '2026-10-14' })).toEqual([]);
   });
 });
 
@@ -156,7 +159,10 @@ describe('planner prompt', () => {
 
     expect(prompt).toContain('- Sushi Z (Sushi), rated 4.8');
     expect(prompt).toContain('- Kenrokuen (Gardens)');
-    expect(prompt).toContain('- Hotel A, about $100');
+    // Without a converted price, the listing is quoted as listed.
+    expect(prompt).toContain(
+      '- Hotel A, listed at $100 (currency as listed, not converted)',
+    );
     expect(prompt).toContain('Fix these problems');
     expect(prompt).toContain('- Day 2 has no activities');
   });

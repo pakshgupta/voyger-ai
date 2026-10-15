@@ -1,8 +1,12 @@
 import type { PlannerPlanInput } from 'src/modules/ai/agents/planner/planner.schema';
+import {
+  BUDGET_TOLERANCE,
+  stayCostFor,
+  type BudgetGuide,
+} from '../options/budget';
 import type { DraftTripPlanInput } from '../schema/draft-trip-plan.schema';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const BUDGET_TOLERANCE = 1.1;
 export const MIN_ACTIVITIES_PER_DAY = 3;
 const CLOCK_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -31,8 +35,8 @@ export function planCost(plan: PlannerPlanInput): number {
  * (also used as revision feedback for the planner); empty means acceptable.
  *
  * A plan must cover every day of the trip, each with enough activities at real
- * clock times in order. Costs are checked from the activities themselves, not
- * from the model's own "estimated budget", which is just a guess.
+ * clock times in order. These are hard rules; the budget is checked
+ * separately (`budgetIssues`) because a traveler may knowingly go over it.
  */
 export function validatePlan(
   plan: PlannerPlanInput,
@@ -78,10 +82,64 @@ export function validatePlan(
     }
   }
 
-  const cost = planCost(plan);
-  if (request.budget && cost > request.budget * BUDGET_TOLERANCE) {
+  return issues;
+}
+
+const round = (n: number) => Math.round(n).toLocaleString('en-US');
+
+/**
+ * Whether the plan fits the budget, counting the recommended hotel's stay as
+ * well as the activities (from the activities themselves, not the model's
+ * own "estimated budget", which is just a guess). Only problems the planner
+ * can fix are reported: a cheaper hotel that fits, or activities to trim. A
+ * budget below even the cheapest stay is left for the summary to say.
+ */
+export function budgetIssues(
+  plan: PlannerPlanInput,
+  request: Pick<DraftTripPlanInput, 'budget'> & { currency?: string },
+  guide?: BudgetGuide | null,
+): string[] {
+  const budget = request.budget;
+  if (!budget) return [];
+
+  const currency = request.currency ? ` ${request.currency}` : '';
+  const activities = planCost(plan);
+  const stay = guide ? (stayCostFor(plan.stay?.name, guide) ?? 0) : 0;
+  const total = activities + stay;
+
+  if (total <= budget * BUDGET_TOLERANCE) return [];
+
+  // A stay that already fits stays; only an expensive one gets alternatives.
+  const stayFits = !guide || stay <= guide.stayLimit;
+  const cheaper = stayFits
+    ? []
+    : (guide?.hotels ?? []).filter((h) => h.fits && h.stay < stay);
+  const issues: string[] = [];
+
+  if (stay > 0 && cheaper.length) {
     issues.push(
-      `The activities add up to about ${Math.round(cost)}, above the traveler's budget of ${request.budget}.`,
+      `The stay at ${plan.stay?.name} costs about ${round(stay)}${currency} and the whole plan about ${round(total)}${currency}, over the budget of ${round(budget)}${currency}. Recommend a hotel that fits, such as ${cheaper
+        .slice(0, 3)
+        .map((h) => `${h.name} (${round(h.stay)}${currency})`)
+        .join(', ')}.`,
+    );
+  }
+
+  if (!stay) {
+    issues.push(
+      `The activities add up to about ${round(activities)}${currency}, above the traveler's budget of ${round(budget)}${currency}.`,
+    );
+    return issues;
+  }
+
+  // What's left for activities once the stay is paid for: this one if it
+  // fits, otherwise the dearest alternative suggested.
+  const room =
+    budget * BUDGET_TOLERANCE -
+    (stayFits ? stay : Math.max(...cheaper.map((h) => h.stay), 0) || stay);
+  if (room > 0 && activities > room) {
+    issues.push(
+      `The activities and meals add up to about ${round(activities)}${currency}; with the stay, keep them under about ${round(room)}${currency} (cheaper restaurants, free sights).`,
     );
   }
 

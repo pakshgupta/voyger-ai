@@ -60,6 +60,20 @@ export function formatMoney(amount: number, currency: string): string {
 }
 
 /** Estimated cost per currency across the given activities (zeros skipped). */
+/**
+ * " ≈ ¥35,600" for an amount in the trip currency, in the destination's
+ * currency; empty when there's no local currency to show.
+ */
+export function inLocal(
+  amount: number,
+  local: { currency: string; rate: number } | undefined,
+): string {
+  // A rough conversion: whole units only.
+  return local
+    ? ` ≈ ${formatMoney(Math.round(amount * local.rate), local.currency)}`
+    : "";
+}
+
 export function totalCosts(activities: ItineraryActivity[]) {
   const totals = new Map<string, number>();
 

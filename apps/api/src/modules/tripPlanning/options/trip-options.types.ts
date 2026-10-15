@@ -126,6 +126,11 @@ export interface TripOptions {
   places: OptionSection<PlaceOption>;
   flights: OptionSection<FlightOption>;
   weather: WeatherOutlook;
+  /**
+   * The destination's own currency and today's rate from the trip currency,
+   * when they differ (for "about X in local money"). Absent otherwise.
+   */
+  local?: { currency: string; rate: number };
 }
 
 export interface OptionsRequest {

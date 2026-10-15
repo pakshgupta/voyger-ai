@@ -13,7 +13,7 @@ import {
 import { useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
-import { formatMoney } from "@/features/trip/lib/itinerary";
+import { formatMoney, inLocal } from "@/features/trip/lib/itinerary";
 import { cn } from "@/lib/utils";
 
 import { isPicked, type Venue } from "../lib/picks";
@@ -24,6 +24,7 @@ import type {
   PlaceOption,
   PlanPicks,
   RestaurantOption,
+  LocalCurrency,
 } from "../types";
 import { VenuePhoto } from "./VenuePhoto";
 
@@ -324,11 +325,14 @@ export function HotelsPanel({
   picking,
   currency,
   nights,
+  local,
 }: {
   section: OptionSection<HotelOption>;
   picking: PickingProps;
   currency: string;
   nights: number;
+  /** The destination's currency, to show prices in local money too. */
+  local?: LocalCurrency;
 }) {
   const [sort, setSort] = useState<SortKey>("suggested");
 
@@ -358,7 +362,9 @@ export function HotelsPanel({
                         <span className="font-display text-xl font-semibold">
                           {formatMoney(hotel.nightlyPrice, currency)}
                         </span>{" "}
-                        <span className="text-ink-soft">a night</span>
+                        <span className="text-ink-soft">
+                          a night{inLocal(hotel.nightlyPrice, local)}
+                        </span>
                         <span className="block text-ink-soft">
                           about{" "}
                           {formatMoney(hotel.nightlyPrice * nights, currency)}{" "}
