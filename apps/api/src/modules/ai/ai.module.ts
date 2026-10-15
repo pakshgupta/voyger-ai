@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 
-import { GoogleRoutesProvider } from 'src/config/providers/routes/google-routes.provider';
+import { GeoapifyRoutesProvider } from 'src/config/providers/routes/geoapify-routes.provider';
 import { ActivityModule } from '../activity/activity.module';
 import { ConversationModule } from '../conversation/conversation.module';
 import { BudgetModule } from '../budget/budget.module';
@@ -36,7 +36,7 @@ import { AmadeusHotelProvider } from './providers/hotels/amadeus.provider';
 import { HotelProviderRouter } from './providers/hotels/hotel-provider.routes';
 import { OpenAIProvider } from './providers/openai.provider';
 import { FoursquareProvider } from './providers/places/foursquare.provider';
-import { GooglePlacesProvider } from './providers/places/google-places.provider';
+import { GeoapifyProvider } from './providers/geoapify/geoapify.provider';
 import { PlacesProviderRouter } from './providers/places/places-provider.routes';
 import { TripadvisorClient } from './providers/tripadvisor/tripadvisor.client';
 import {
@@ -58,8 +58,8 @@ import {
   FOURSQUARE_RESTAURANT_PROVIDER,
   FRANKFURTER_PROVIDER,
   FREECURRENCY_PROVIDER,
-  GOOGLE_PLACES_PROVIDER,
-  GOOGLE_RESTAURANT_PROVIDER,
+  GEOAPIFY_PLACES_PROVIDER,
+  GEOAPIFY_RESTAURANT_PROVIDER,
   HOTEL_PROVIDER,
   OPENAI_AI_PROVIDER,
   PLACES_PROVIDER,
@@ -70,7 +70,6 @@ import {
   TRIPADVISOR_RESTAURANT_PROVIDER,
 } from './providers/provider.tokens';
 import { FoursquareRestaurantProvider } from './providers/restaurants/foursquare-restaurant.provider';
-import { GoogleRestaurantProvider } from './providers/restaurants/google-restaurant.provider';
 import { RestaurantProviderRouter } from './providers/restaurants/restaurant-provider.routes';
 import { AgentRegistry } from './registory/agent.registory';
 import { ToolRegistry } from './registory/tool.registory';
@@ -149,14 +148,14 @@ import { WeatherTool } from './tools/weather.tool';
     WeatherTool,
     AgentRegistry,
     ToolRegistry,
-    GooglePlacesProvider,
+    GeoapifyProvider,
     FoursquareProvider,
     AIModelRouter,
     LangChainChatModelFactory,
     LangChainToolAdapter,
     {
-      provide: GOOGLE_PLACES_PROVIDER,
-      useExisting: GooglePlacesProvider,
+      provide: GEOAPIFY_PLACES_PROVIDER,
+      useExisting: GeoapifyProvider,
     },
     {
       provide: FOURSQUARE_PROVIDER,
@@ -205,10 +204,10 @@ import { WeatherTool } from './tools/weather.tool';
     FlightTool,
     CurrencyTool,
     ToolExecutionService,
-    GoogleRoutesProvider,
+    GeoapifyRoutesProvider,
     {
       provide: ROUTES_PROVIDER,
-      useExisting: GoogleRoutesProvider,
+      useExisting: GeoapifyRoutesProvider,
     },
     RoutesTool,
     AmadeusHotelProvider,
@@ -239,10 +238,9 @@ import { WeatherTool } from './tools/weather.tool';
       useExisting: HotelProviderRouter,
     },
     HotelTool,
-    GoogleRestaurantProvider,
     {
-      provide: GOOGLE_RESTAURANT_PROVIDER,
-      useExisting: GoogleRestaurantProvider,
+      provide: GEOAPIFY_RESTAURANT_PROVIDER,
+      useExisting: GeoapifyProvider,
     },
     FoursquareRestaurantProvider,
     {
@@ -287,6 +285,7 @@ import { WeatherTool } from './tools/weather.tool';
     PLACES_PROVIDER,
     FLIGHT_PROVIDER,
     AIRPORT_RESOLVER,
+    GeoapifyProvider,
   ],
 })
 export class AIModule {}

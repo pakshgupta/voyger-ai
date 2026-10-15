@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { firstSuccessful } from '../provider-chain';
 import {
   FOURSQUARE_RESTAURANT_PROVIDER,
-  GOOGLE_RESTAURANT_PROVIDER,
+  GEOAPIFY_RESTAURANT_PROVIDER,
   TRIPADVISOR_RESTAURANT_PROVIDER,
 } from '../provider.tokens';
 import type {
@@ -11,13 +11,13 @@ import type {
   RestaurantSearchResult,
 } from './restaurant-provider.interface';
 
-/** Google, then Foursquare, then Tripadvisor. */
+/** Geoapify (free, OpenStreetMap), then Foursquare, then Tripadvisor. */
 @Injectable()
 export class RestaurantProviderRouter implements RestaurantProvider {
   private readonly logger = new Logger(RestaurantProviderRouter.name);
 
   constructor(
-    @Inject(GOOGLE_RESTAURANT_PROVIDER)
+    @Inject(GEOAPIFY_RESTAURANT_PROVIDER)
     private readonly primary: RestaurantProvider,
 
     @Inject(FOURSQUARE_RESTAURANT_PROVIDER)

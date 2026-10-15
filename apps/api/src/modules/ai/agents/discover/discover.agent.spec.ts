@@ -1,6 +1,8 @@
-import type { ConfigService } from '@nestjs/config';
-
 import { DiscoverAgent } from './discover.agent';
+
+jest.mock('../../providers/geoapify/wikimedia', () => ({
+  wikipediaPhoto: jest.fn().mockResolvedValue(null),
+}));
 
 const idea = (name: string) => ({
   name,
@@ -45,7 +47,6 @@ function setup(signals: { trips?: number; memories?: number; dna?: boolean }) {
     } as never,
     memory as never,
     trips as never,
-    { get: () => undefined } as unknown as ConfigService,
   );
 
   return { agent, invoke, build, memory };

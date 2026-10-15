@@ -3,7 +3,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { firstSuccessful } from '../provider-chain';
 import {
   FOURSQUARE_PROVIDER,
-  GOOGLE_PLACES_PROVIDER,
+  GEOAPIFY_PLACES_PROVIDER,
   TRIPADVISOR_PLACES_PROVIDER,
 } from '../provider.tokens';
 
@@ -13,13 +13,13 @@ import {
   type PlacesProvider,
 } from './places-provider.interface';
 
-/** Google, then Foursquare, then Tripadvisor. */
+/** Geoapify (free, OpenStreetMap), then Foursquare, then Tripadvisor. */
 @Injectable()
 export class PlacesProviderRouter implements PlacesProvider {
   private readonly logger = new Logger(PlacesProviderRouter.name);
 
   constructor(
-    @Inject(GOOGLE_PLACES_PROVIDER)
+    @Inject(GEOAPIFY_PLACES_PROVIDER)
     private readonly primary: PlacesProvider,
 
     @Inject(FOURSQUARE_PROVIDER)

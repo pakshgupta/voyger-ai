@@ -1,12 +1,11 @@
 import { HumanMessage, SystemMessage } from '@langchain/core/messages';
 import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { TripService } from 'src/modules/trip/trip.service';
 
 import { LangChainChatModelFactory } from '../../langchain/chat-model/langchain-chat-model.factory';
 import { AIMemoryService } from '../../memory/memory.service';
 import { PromptBuilder } from '../../prompts/prompt.builder';
-import { placePhoto } from '../../providers/places/google-photo';
+import { wikipediaPhoto } from '../../providers/geoapify/wikimedia';
 import { AgentType } from '../../types/agent.type';
 import { AITask } from '../../types/ai-task.types';
 import {
@@ -51,7 +50,6 @@ export class DiscoverAgent {
     private readonly chatModelFactory: LangChainChatModelFactory,
     private readonly memory: AIMemoryService,
     private readonly trips: TripService,
-    private readonly config: ConfigService,
   ) {}
 
   async discover(
@@ -118,12 +116,10 @@ export class DiscoverAgent {
       ]);
 
     const ideas = output.destinations.slice(0, DISCOVER_COUNT);
-    const apiKey = this.config.get<string>('GOOGLE_MAPS_API_KEY');
+    // Free lead photos from Wikipedia (no Google Places calls).
     const photos = await Promise.all(
-      ideas.map((idea) =>
-        apiKey
-          ? placePhoto(`${idea.name}, ${idea.country}`, apiKey)
-          : Promise.resolve(undefined),
+      ideas.map(
+        async (idea) => (await wikipediaPhoto(idea.name)) ?? undefined,
       ),
     );
 
