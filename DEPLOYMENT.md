@@ -1,0 +1,64 @@
+# Deploying Voyager
+
+Two pieces, plus the services they use:
+
+| Piece | Where | Why |
+|---|---|---|
+| Web (`apps/web`, Next.js) | Vercel | Built for Next.js; proxies `/api/v1/*` to the API so login cookies stay on your domain |
+| API (`apps/api`, NestJS) | Render (or Railway / Fly) from `apps/api/Dockerfile` | Must be an always-on process: reminders run in the background |
+| Database | MongoDB Atlas | Already in use |
+| Reminders queue + cache | Upstash Redis | Already in use |
+| Photos | Cloudinary | Already in use |
+
+## Constraints worth knowing
+
+- **Run exactly one API instance.** Plans being generated and "Rethink my day"
+  proposals are held in memory. A deploy or restart interrupts any plan being
+  generated at that moment (the traveler retries). Reminders are safe: they
+  live in MongoDB and are delivered at most once.
+- **Don't use an instance that sleeps** (free tiers on most hosts). While
+  asleep, reminders wait; any found more than 6 hours late are dropped.
+- **Uploads go through the web proxy.** Photos are shrunk in the browser, but
+  test a large video after deploying: proxies limit request sizes.
+
+## 1. API on Render
+
+1. New → Web Service → connect the GitHub repo.
+2. Root directory: `apps/api`. Runtime: **Docker** (it finds `Dockerfile`).
+3. Instance: one, on a paid plan that doesn't sleep.
+4. Health check path: `/api/v1/health/ready` (checks MongoDB and Redis).
+5. Environment: everything marked required in `apps/api/.env.example`, plus
+   the travel data keys you use. In particular:
+   - `NODE_ENV=production`
+   - `CORS_ORIGINS=https://<your web domain>`
+   - `TRUST_PROXY_HOPS=2` (Render's proxy + Vercel's)
+   - `JWT_SECRET`: a new long random value, not the development one.
+6. Deploy. The log prints `Node v24…, time zone data 20xx` and the allowed
+   origins; `https://<api>.onrender.com/api/v1/health` should answer `ok`.
+
+MongoDB Atlas: allow the API's outbound addresses under Network Access
+(Render lists them for paid instances), rather than `0.0.0.0/0`.
+
+## 2. Web on Vercel
+
+1. New Project → import the repo.
+2. Root directory: `apps/web`. Framework: Next.js (detected).
+3. Environment variable: `API_URL=https://<api>.onrender.com` (no path,
+   no trailing slash). The build fails on purpose if it's missing.
+4. Deploy, then add your domain. Update the API's `CORS_ORIGINS` to match it
+   exactly (scheme and host, no trailing slash) and redeploy the API.
+
+## 3. After the first deploy
+
+- Sign up, plan a short trip, check `/today`, upload a photo, play a journey.
+- Map tiles: the replay and trip maps use `tile.openstreetmap.org`, which
+  doesn't allow production traffic. Switch to a keyed provider (MapTiler,
+  Stadia) before inviting people.
+- Weather and time zones use Open-Meteo, free for non-commercial use only.
+- Watch Upstash's command count in its dashboard: the reminder worker polls.
+
+## CI
+
+`.github/workflows/ci.yml` runs on every pull request and on `main`: API
+tests and build (pnpm, `apps/api`), web type-check and build (npm workspace).
+Protect `main` in GitHub settings so PRs need it green.

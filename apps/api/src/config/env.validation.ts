@@ -15,7 +15,31 @@ const EnvSchema = z
   .refine((env) => env.NODE_ENV !== 'production' || Boolean(env.CORS_ORIGINS), {
     message: 'CORS_ORIGINS is required in production',
     path: ['CORS_ORIGINS'],
-  });
+  })
+  // Reminders need Redis and photos need Cloudinary: in production, fail at
+  // start-up rather than on a traveler's first upload.
+  .refine(
+    (env) =>
+      env.NODE_ENV !== 'production' || Boolean(env.REDIS_URL || env.REDIS_HOST),
+    {
+      message: 'REDIS_URL (or REDIS_HOST) is required in production',
+      path: ['REDIS_URL'],
+    },
+  )
+  .refine(
+    (env) =>
+      env.NODE_ENV !== 'production' ||
+      [
+        'CLOUDINARY_CLOUD_NAME',
+        'CLOUDINARY_API_KEY',
+        'CLOUDINARY_API_SECRET',
+      ].every((key) => Boolean(env[key])),
+    {
+      message:
+        'CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET are required in production',
+      path: ['CLOUDINARY_CLOUD_NAME'],
+    },
+  );
 
 export function validateEnv(config: Record<string, unknown>) {
   const result = EnvSchema.safeParse(config);

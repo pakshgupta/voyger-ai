@@ -6,6 +6,14 @@
 // (`/api/v1`) so the API's cookie `Path` matches what the browser sees.
 const API_URL = process.env.API_URL ?? "http://localhost:5000";
 
+// On a deploy the proxy target is fixed at build time; falling back to
+// localhost there would quietly break every request.
+if (process.env.VERCEL && !process.env.API_URL) {
+  throw new Error(
+    "Set API_URL to the Voyager API's address (e.g. https://voyager-api.onrender.com).",
+  );
+}
+
 const nextConfig = {
   images: {
     remotePatterns: [

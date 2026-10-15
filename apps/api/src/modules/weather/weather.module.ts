@@ -8,7 +8,6 @@ import { OpenWeatherProvider } from './providers/open-weather.provider';
 import { WeatherProviderFactory } from './providers/weather-provider.factory';
 
 import { ApplicationConfigModule } from 'src/config/config.module';
-import { WeatherController } from './weather.controller';
 import { WeatherRepository } from './weather.repository';
 import { WeatherService } from './weather.service';
 
@@ -24,7 +23,8 @@ import { WeatherService } from './weather.service';
     ]),
   ],
 
-  controllers: [WeatherController],
+  // No HTTP routes: the app reads weather through /trips/:id/weather, and
+  // these let anyone attach weather records to any trip.
 
   providers: [
     WeatherRepository,

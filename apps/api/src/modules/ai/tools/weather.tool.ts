@@ -41,23 +41,16 @@ export class WeatherTool implements AITool<WeatherToolInput, unknown> {
       timezone: input.timezone,
     };
 
+    // Trip ids from the model are never trusted: the tool only looks the
+    // weather up and doesn't link what it stores to any trip.
     if (input.action === 'current') {
-      return this.weatherService.getCurrentWeather(
-        location,
-        input.tripId,
-        input.tripDayId,
-      );
+      return this.weatherService.getCurrentWeather(location);
     }
 
     if (!input.date) {
       throw new Error('date is required for a weather forecast.');
     }
 
-    return this.weatherService.getForecast(
-      location,
-      new Date(input.date),
-      input.tripId,
-      input.tripDayId,
-    );
+    return this.weatherService.getForecast(location, new Date(input.date));
   }
 }
