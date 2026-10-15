@@ -14,6 +14,8 @@ export interface CreateMemoryBody {
   observation: string;
   tags: string[];
   tripId?: string;
+  /** A place (plan) on that trip the memory is about. */
+  activityId?: string;
 }
 
 export type ReflectionMood =

@@ -9,7 +9,9 @@ import { AppShell } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { ROUTES } from "@/constants/routes";
 import { SectionHeading } from "@/features/home/components/SectionHeading";
+import { AlbumShelf } from "@/features/journal/components/AlbumShelf";
 import { useDashboardTrips } from "@/queries/dashboard";
+import { useAllPhotos } from "@/queries/media";
 import { useMemories } from "@/queries/memory";
 import { useReflections } from "@/queries/reflection";
 
@@ -22,6 +24,7 @@ export default function MemoriesPage() {
   const memories = useMemories();
   const reflections = useReflections();
   const trips = useDashboardTrips();
+  const photos = useAllPhotos();
   // `?reflect=<tripId>` (from a "How was it?" reminder) opens the reflection.
   const reflectOn = useSearchParams().get("reflect");
 
@@ -79,7 +82,15 @@ export default function MemoriesPage() {
           </Button>
         </header>
 
+        {reflectable.length > 0 && (
+          <section className="space-y-6">
+            <SectionHeading badge="Trip journals" title="Your trips, in photos" />
+            <AlbumShelf trips={reflectable} photos={photos.data ?? []} />
+          </section>
+        )}
+
         <section className="space-y-6">
+          <SectionHeading badge="Moments" title="Things worth remembering" />
           <MemoryList
             key={savedCount}
             memories={memories.data}

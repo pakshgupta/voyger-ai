@@ -1,5 +1,5 @@
-import { Types } from "mongoose";
-import { BaseEntity } from "../../../common/database";
+import { Types } from 'mongoose';
+import { BaseEntity } from '../../../common/database';
 
 export interface TimelineEvent {
   day: number;

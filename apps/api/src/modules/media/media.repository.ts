@@ -38,6 +38,15 @@ export class MediaRepository extends BaseRepository<Media> {
       .exec();
   }
 
+  /** Oldest first: the order things happened. */
+  findByTripForUser(tripId: string, userId: string) {
+    return this.mediaModel
+      .find({ tripId, userId, isDeleted: false })
+      .sort({ takenAt: 1, createdAt: 1 })
+      .limit(500)
+      .exec();
+  }
+
   findByTraveler(travelerId: string) {
     return this.mediaModel
       .find({

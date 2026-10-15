@@ -1,6 +1,6 @@
-import { Types } from "mongoose";
-import { BaseEntity } from "../../../common/database";
-import { InsightCategory } from "./memoryInsight.enums";
+import { Types } from 'mongoose';
+import { BaseEntity } from '../../../common/database';
+import { InsightCategory } from './memoryInsight.enums';
 
 export interface MemoryInsight extends BaseEntity {
   userId: Types.ObjectId;

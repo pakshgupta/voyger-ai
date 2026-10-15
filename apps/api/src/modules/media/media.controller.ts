@@ -9,6 +9,7 @@ import {
   ParseFilePipe,
   Patch,
   Post,
+  Query,
   UploadedFile,
   UseGuards,
   UseInterceptors,
@@ -66,6 +67,17 @@ export class MediaController {
         googlePlaceId: {
           type: 'string',
         },
+        activityId: {
+          type: 'string',
+          description: 'A plan on the trip: where the photo was taken',
+        },
+        caption: {
+          type: 'string',
+        },
+        takenAt: {
+          type: 'string',
+          format: 'date-time',
+        },
       },
     },
   })
@@ -78,7 +90,7 @@ export class MediaController {
             maxSize: 20 * 1024 * 1024,
           }),
           new FileTypeValidator({
-            fileType: /(jpg|jpeg|png|webp|mp4|mov|avi)$/i,
+            fileType: /(jpe?g|png|webp|heic|heif|mp4|quicktime)$/i,
           }),
         ],
       }),
@@ -92,20 +104,26 @@ export class MediaController {
   }
 
   @Get()
-  findAll(@CurrentUser() user: AuthUser) {
-    return this.mediaService.findAll(user.id);
+  @ApiOperation({ summary: "Your media, or a trip's with ?tripId=" })
+  findAll(@CurrentUser() user: AuthUser, @Query('tripId') tripId?: string) {
+    return tripId
+      ? this.mediaService.findByTrip(user.id, tripId)
+      : this.mediaService.findAll(user.id);
   }
 
   @Get(':id')
-  findById(@Param('id') id: string) {
-    return this.mediaService.findById(id);
+  findById(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.mediaService.findById(user.id, id);
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() body: UpdateMediaInput) {
-    const payload = UpdateMediaSchema.parse(body);
-
-    return this.mediaService.update(id, payload);
+  @ApiOperation({ summary: 'Caption a photo or link it to a place' })
+  update(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() body: UpdateMediaInput,
+  ) {
+    return this.mediaService.update(user.id, id, UpdateMediaSchema.parse(body));
   }
 
   @Delete(':id')
