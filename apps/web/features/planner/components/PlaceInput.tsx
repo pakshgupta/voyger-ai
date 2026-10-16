@@ -34,17 +34,23 @@ export function PlaceInput({
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const [query, setQuery] = useState("");
+  const [picked, setPicked] = useState<string | null>(null);
 
   // Look up once typing pauses.
   useEffect(() => {
-    const timer = window.setTimeout(() => setQuery(value.trim()), 250);
+    const timer = window.setTimeout(() => setQuery(value.trim()), 350);
     return () => window.clearTimeout(timer);
   }, [value]);
 
+  // Hold off until the debounced query catches up with the field, and skip a
+  // value that was just picked from the list: it's already a full place.
+  const settled = query === value.trim() && query !== picked;
+
   const suggestions = useQuery({
     queryKey: ["place-suggest", query.toLowerCase()],
-    queryFn: () => placesService.suggest(query),
-    enabled: open && query.length >= 2,
+    // The signal cancels a lookup that's still in flight when the query moves on.
+    queryFn: ({ signal }) => placesService.suggest(query, signal),
+    enabled: open && settled && query.length >= 2,
     staleTime: 60 * 60 * 1000,
     retry: false,
   });
@@ -56,6 +62,7 @@ export function PlaceInput({
 
   const choose = (label: string) => {
     onChange(label);
+    setPicked(label.trim());
     setOpen(false);
     setActive(-1);
   };

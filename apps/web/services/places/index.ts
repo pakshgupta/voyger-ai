@@ -13,7 +13,10 @@ export interface PlaceSuggestion {
 }
 
 export const placesService = {
-  suggest(q: string) {
-    return request.get<PlaceSuggestion[]>("/places/suggest", { params: { q } });
+  suggest(q: string, signal?: AbortSignal) {
+    return request.get<PlaceSuggestion[]>("/places/suggest", {
+      params: { q },
+      signal,
+    });
   },
 };
