@@ -213,6 +213,7 @@ export class TripPlanFactory {
       _id: tripId,
       ownerUserId: new Types.ObjectId(ownerUserId),
       title: clip(plan.tripTitle, TITLE_MAX),
+      destination: clip(plan.destination, TITLE_MAX),
       description: clip(plan.summary, TEXT_MAX),
       // No Place collection exists yet; without one, mint a stand-in id.
       primaryPlaceId: new Types.ObjectId(input.primaryPlaceId),

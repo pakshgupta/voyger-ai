@@ -12,6 +12,8 @@ export type TripStatus =
 export interface TripSummary {
   _id: string;
   title: string;
+  /** Where the trip goes; null on trips the API couldn't place. */
+  destination?: string | null;
   description: string | null;
   startDate: string;
   endDate: string;

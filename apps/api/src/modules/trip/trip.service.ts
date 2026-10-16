@@ -1,5 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { Types } from 'mongoose';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model, Types } from 'mongoose';
+import { TripStay } from 'src/models/stay/tripStay.model';
 import { TripStatus } from 'src/models/trip/trip.enums';
 import { CreateTripInput } from './schema/create-trip.schema';
 import { UpdateTripInput } from './schema/update-trip.schema';
@@ -18,6 +20,8 @@ export class TripService {
   constructor(
     private readonly tripRepository: TripRepository,
     private readonly tripReminders: TripRemindersService,
+    @InjectModel('TripStay')
+    private readonly tripStayModel: Model<TripStay>,
   ) {}
 
   async create(userId: string, payload: CreateTripInput) {
@@ -41,7 +45,29 @@ export class TripService {
   }
 
   async findAll(userId: string) {
-    return this.tripRepository.findAllByUser(userId);
+    const trips = await this.tripRepository.findAllByUser(userId);
+
+    // Trips saved before `destination` existed borrow their stay's name.
+    const unnamed = trips.filter((t) => !t.destination).map((t) => t._id);
+    if (unnamed.length === 0) return trips;
+
+    const stays = await this.tripStayModel
+      .find({ tripId: { $in: unnamed }, isDeleted: false })
+      .sort({ sortOrder: 1 })
+      .select('tripId title')
+      .lean();
+    const placeOf = new Map<string, string>();
+    for (const stay of stays) {
+      const key = String(stay.tripId);
+      if (!placeOf.has(key)) placeOf.set(key, stay.title);
+    }
+
+    return trips.map((trip) => {
+      const json = trip.toJSON();
+      return trip.destination
+        ? json
+        : { ...json, destination: placeOf.get(String(trip._id)) ?? null };
+    });
   }
 
   async findById(id: string) {

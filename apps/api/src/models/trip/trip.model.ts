@@ -25,6 +25,14 @@ const TripSchema = new Schema(
       trim: true,
     },
 
+    /** Where the trip goes, as the traveler typed it ("Mussoorie, India"). */
+    destination: {
+      type: String,
+      default: null,
+      maxlength: 120,
+      trim: true,
+    },
+
     coverMediaId: {
       type: Schema.Types.ObjectId,
       ref: 'Media',

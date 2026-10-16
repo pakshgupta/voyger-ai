@@ -1,7 +1,7 @@
 "use client";
 
 import { formatDistanceToNow } from "date-fns";
-import { BookHeart, Trash2 } from "lucide-react";
+import { BookHeart, MapPin, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 import { EmptyState } from "@/components/core/EmptyState";
@@ -15,18 +15,21 @@ import { cn } from "@/lib/utils";
 import { useDeleteMemory } from "@/queries/memory";
 
 import { MEMORY_KINDS, kindOf, memoryErrorMessage } from "../lib/memories";
+import type { TripSummary } from "@/features/home/types";
+
 import type { Memory, MemoryType } from "../types";
 
 function MemoryCard({
   memory,
-  tripTitle,
+  trip,
   onDelete,
 }: {
   memory: Memory;
-  tripTitle?: string;
+  trip?: TripSummary;
   onDelete: () => void;
 }) {
   const kind = kindOf(memory.type);
+  const place = trip?.destination?.trim();
 
   return (
     <article className="group flex h-full flex-col rounded-2xl border border-line bg-card p-5 shadow-card">
@@ -55,11 +58,17 @@ function MemoryCard({
         {memory.observation}
       </p>
 
-      {(tripTitle || memory.tags.length > 0) && (
+      {(trip || memory.tags.length > 0) && (
         <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-4">
-          {tripTitle && (
+          {trip && (
             <span className="rounded-full bg-ocean-50 px-2.5 py-0.5 text-xs font-semibold text-ocean-800">
-              {tripTitle}
+              {trip.title}
+            </span>
+          )}
+          {place && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-ocean-50 px-2.5 py-0.5 text-xs font-medium text-ocean-800">
+              <MapPin className="size-3 shrink-0" aria-hidden />
+              {place}
             </span>
           )}
           {memory.tags.slice(0, 4).map((tag) => (
@@ -78,7 +87,7 @@ function MemoryCard({
 
 interface MemoryListProps {
   memories?: Memory[];
-  tripTitles: Map<string, string>;
+  trips: Map<string, TripSummary>;
   isLoading: boolean;
   isError: boolean;
   onRetry: () => void;
@@ -87,7 +96,7 @@ interface MemoryListProps {
 
 export function MemoryList({
   memories,
-  tripTitles,
+  trips,
   isLoading,
   isError,
   onRetry,
@@ -173,7 +182,7 @@ export function MemoryList({
           <li key={memory._id}>
             <MemoryCard
               memory={memory}
-              tripTitle={memory.tripId ? tripTitles.get(memory.tripId) : undefined}
+              trip={memory.tripId ? trips.get(memory.tripId) : undefined}
               onDelete={() => {
                 remove.reset();
                 setPendingDelete(memory);

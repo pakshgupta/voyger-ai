@@ -2,6 +2,8 @@ import { z } from 'zod';
 
 export const PlannerSchema = z.object({
   destination: z.string().trim().min(1),
+  /** The traveler's own name for the trip; replaces the AI's title. */
+  tripName: z.string().trim().min(3).max(120).optional(),
   startDate: z.string(),
   endDate: z.string(),
   budget: z.number().positive().optional(),

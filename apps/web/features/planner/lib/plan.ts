@@ -10,6 +10,9 @@ export function toStartBody(values: PlannerFormValues): StartPlanBody {
   return {
     request: {
       destination: values.destination.trim(),
+      ...((values.tripName ?? "").trim() && {
+        tripName: values.tripName.trim(),
+      }),
       startDate: values.startDate,
       endDate: values.endDate,
       travelers: values.travelers,

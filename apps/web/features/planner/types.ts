@@ -230,6 +230,8 @@ export type PlanDecision =
 export interface StartPlanBody {
   request: {
     destination: string;
+    /** The traveler's own name for the trip; Voyager names it otherwise. */
+    tripName?: string;
     startDate: string;
     endDate: string;
     travelers: number;

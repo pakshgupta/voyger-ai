@@ -165,6 +165,17 @@ describe('planner graph', () => {
     expect(view.options).toEqual(EMPTY);
   });
 
+  it("names the trip with the traveler's own name when given", async () => {
+    const { service } = setup([makePlan()]);
+    const input = makeInput();
+    input.request.tripName = 'Spring in Rome';
+
+    const { runId } = service.start('u1', input);
+    const view = await settle(service, 'u1', runId);
+
+    expect(view.plan).toMatchObject({ tripTitle: 'Spring in Rome' });
+  });
+
   it('pauses for approval and persists nothing before a decision', async () => {
     const { service, review } = setup([makePlan()]);
 

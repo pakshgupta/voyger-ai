@@ -55,6 +55,15 @@ export const plannerSchema = z
       .trim()
       .min(2, "Tell Voyager where you'd like to go.")
       .max(120, "That's a bit long. Try a city or region."),
+    /** Optional; blank lets Voyager name the trip. */
+    tripName: z
+      .string()
+      .trim()
+      .max(120, "Keep the name under 120 characters.")
+      .refine(
+        (v) => v === "" || v.length >= 3,
+        "Use at least 3 characters, or leave it blank.",
+      ),
     startDate: z.string().min(1, "Pick a start date."),
     endDate: z.string().min(1, "Pick an end date."),
     travelers: z.number().int().min(1).max(MAX_TRAVELERS),
@@ -116,6 +125,7 @@ export type PlannerFormValues = z.infer<typeof plannerSchema>;
 
 export const defaultFormValues: PlannerFormValues = {
   destination: "",
+  tripName: "",
   startDate: "",
   endDate: "",
   travelers: 2,

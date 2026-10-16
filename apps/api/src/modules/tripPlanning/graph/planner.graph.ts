@@ -150,7 +150,7 @@ export function createPlannerGraph(deps: PlannerGraphDeps) {
         }
       : undefined;
 
-    const plan = await deps.planner.execute(
+    const drafted = await deps.planner.execute(
       state.userId,
       { ...input.request, currency: input.currency },
       revision,
@@ -158,6 +158,10 @@ export function createPlannerGraph(deps: PlannerGraphDeps) {
         ? deps.options.toGrounding(state.options, input.request)
         : undefined,
     );
+    // A name the traveler chose wins over the one the model made up.
+    const plan = input.request.tripName
+      ? { ...drafted, tripTitle: input.request.tripName }
+      : drafted;
 
     return {
       plan,

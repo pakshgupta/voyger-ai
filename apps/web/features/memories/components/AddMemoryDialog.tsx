@@ -173,7 +173,9 @@ function AddMemoryForm({
               <option value="">Not linked to a trip</option>
               {trips.map((trip) => (
                 <option key={trip._id} value={trip._id}>
-                  {trip.title}
+                  {trip.destination
+                    ? `${trip.title} · ${trip.destination}`
+                    : trip.title}
                 </option>
               ))}
             </NativeSelect>

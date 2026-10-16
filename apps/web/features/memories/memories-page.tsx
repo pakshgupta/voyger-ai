@@ -53,6 +53,10 @@ export default function MemoriesPage() {
     if (reflectOn && canOpenRequested) setReflecting(true);
   }, [reflectOn, canOpenRequested]);
 
+  const tripsById = useMemo(
+    () => new Map((trips.data ?? []).map((t) => [t._id, t])),
+    [trips.data],
+  );
   const tripTitles = useMemo(
     () => new Map((trips.data ?? []).map((t) => [t._id, t.title])),
     [trips.data],
@@ -94,7 +98,7 @@ export default function MemoriesPage() {
           <MemoryList
             key={savedCount}
             memories={memories.data}
-            tripTitles={tripTitles}
+            trips={tripsById}
             isLoading={memories.isLoading}
             isError={memories.isError}
             onRetry={() => void memories.refetch()}

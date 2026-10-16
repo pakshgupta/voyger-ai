@@ -166,6 +166,21 @@ export function PlannerForm({ initial, onSubmit }: PlannerFormProps) {
         )}
       />
 
+      <Field
+        label="Name your trip (optional)"
+        error={errors.tripName?.message}
+        hint="Leave blank and Voyager will name it for you."
+      >
+        {(control) => (
+          <Input
+            {...control}
+            {...register("tripName")}
+            maxLength={120}
+            placeholder="Monsoon weekend with friends"
+          />
+        )}
+      </Field>
+
       <Controller
         control={control}
         name="origin"
