@@ -36,7 +36,7 @@ export function AuthShell({ mode }: { mode: AuthMode }) {
         </header>
 
         <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-8">
-          <p className="eyebrow text-sunset-700">{eyebrow}</p>
+          <p className="eyebrow text-ocean-700">{eyebrow}</p>
 
           <h1 className="heading-1 mt-3 text-foreground">{title}</h1>
 
@@ -48,8 +48,8 @@ export function AuthShell({ mode }: { mode: AuthMode }) {
         </div>
 
         <footer className="caption">
-          © {new Date().getFullYear()} Voyager. Plan beautifully, travel calmly,
-          remember forever.
+          © {new Date().getFullYear()} Voyager. Voyager never books or charges
+          anything.
         </footer>
       </main>
 
@@ -71,13 +71,14 @@ export function AuthShell({ mode }: { mode: AuthMode }) {
           <div className="absolute inset-0 bg-linear-to-t from-ocean-900/90 via-ocean-900/25 to-ocean-900/10" />
 
           <figure className="absolute inset-x-0 bottom-0 p-12 xl:p-16">
-            <blockquote className="heading-2 max-w-md text-paper">
-              Travel isn&rsquo;t about places. It&rsquo;s about who you become.
+            <blockquote className="heading-2 max-w-md text-white">
+              A plan you can afford, built from real places, that you approve
+              before anything is saved.
             </blockquote>
 
-            <figcaption className="mt-4 text-sm text-paper/80">
-              Voyager learns how you travel and shapes journeys that feel
-              uniquely yours.
+            <figcaption className="mt-4 max-w-md text-sm text-white/80">
+              Hotels, restaurants and weather for your dates, checked against
+              your budget. You stay in charge of every step.
             </figcaption>
           </figure>
         </div>

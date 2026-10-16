@@ -1,4 +1,4 @@
-import { CalendarDays, ListChecks, Sun, Users } from "lucide-react";
+import { CalendarDays, ListChecks, MapPin, Sun, Users } from "lucide-react";
 import Link from "next/link";
 
 import { StatusBadge } from "@/components/core/badges/StatusBadge";
@@ -42,13 +42,13 @@ function Numeral({ countdown }: { countdown: Countdown }) {
     <div className="relative">
       <p
         className={cn(
-          "font-display font-medium leading-none tracking-tight",
-          text.big.length > 3 ? "text-6xl" : "text-8xl",
+          "font-display font-bold leading-none tracking-tight tabular-nums",
+          text.big.length > 3 ? "text-4xl" : "text-6xl",
         )}
       >
         {text.big}
       </p>
-      <p className="mt-2 text-lg font-medium text-white/90">{text.small}</p>
+      <p className="mt-2 text-sm font-medium text-white/80">{text.small}</p>
     </div>
   );
 }
@@ -59,44 +59,52 @@ export function NextUpCard({ trip }: { trip: TripSummary }) {
   const travelingNow = status === "traveling";
 
   return (
-    <article className="grid overflow-hidden rounded-3xl border border-line bg-card shadow-card lg:grid-cols-[1.25fr_1fr]">
-      <div className="flex flex-col p-6 sm:p-8 lg:p-10">
+    <article className="grid overflow-hidden rounded-3xl border border-line bg-card shadow-card lg:grid-cols-[1.6fr_1fr]">
+      <div className="flex flex-col p-6 sm:p-8">
         <div className="flex flex-wrap items-center gap-3">
           <StatusBadge status={status} />
-          <span className="eyebrow text-lagoon-700">
+          <span className="text-sm font-semibold text-ink-soft">
             {countdownLabel(countdown)}
           </span>
         </div>
 
-        <h2 className="heading-1 mt-4 text-foreground">{trip.title}</h2>
-
-        {trip.description && (
-          <p className="lead mt-3 line-clamp-2">{trip.description}</p>
+        <h2 className="heading-1 mt-3 text-foreground">{trip.title}</h2>
+        {trip.destination && (
+          <p className="mt-1 flex items-center gap-1.5 text-sm text-ink-soft">
+            <MapPin className="size-4 text-ink-mute" aria-hidden />
+            {trip.destination}
+          </p>
         )}
 
-        <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-3 text-sm text-ink-soft">
+        {trip.description && (
+          <p className="mt-3 line-clamp-2 max-w-xl text-[0.9375rem] leading-relaxed text-ink-soft">
+            {trip.description}
+          </p>
+        )}
+
+        <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-soft">
           <li className="flex items-center gap-2">
-            <CalendarDays className="size-4 text-ocean-600" aria-hidden />
+            <CalendarDays className="size-4 text-ink-mute" aria-hidden />
             {formatDateRange(trip.startDate, trip.endDate)}
           </li>
           <li className="flex items-center gap-2">
-            <Sun className="size-4 text-sunset-700" aria-hidden />
+            <Sun className="size-4 text-ink-mute" aria-hidden />
             {plural(trip.totalDays, "day")}
           </li>
           <li className="flex items-center gap-2">
-            <Users className="size-4 text-lagoon-600" aria-hidden />
+            <Users className="size-4 text-ink-mute" aria-hidden />
             {plural(trip.totalTravelers, "traveler")}
           </li>
           {trip.totalActivities > 0 && (
             <li className="flex items-center gap-2">
-              <ListChecks className="size-4 text-gold-700" aria-hidden />
+              <ListChecks className="size-4 text-ink-mute" aria-hidden />
               {plural(trip.totalActivities, "activity", "activities")}
             </li>
           )}
         </ul>
 
-        <div className="mt-8 flex flex-wrap gap-3 lg:mt-auto lg:pt-8">
-          <Button asChild size="lg">
+        <div className="mt-6 flex flex-wrap gap-3 lg:mt-auto lg:pt-6">
+          <Button asChild>
             <Link
               href={
                 travelingNow ? ROUTES.TODAY : `${ROUTES.TRIP}?id=${trip._id}`
@@ -111,7 +119,7 @@ export function NextUpCard({ trip }: { trip: TripSummary }) {
       <div
         aria-hidden
         className={cn(
-          "relative flex min-h-52 items-end overflow-hidden bg-gradient-to-br p-8 text-white lg:min-h-0 lg:p-10",
+          "relative flex min-h-40 items-end overflow-hidden bg-gradient-to-br p-6 text-white sm:p-8 lg:min-h-0",
           postcardGradient(trip._id),
         )}
       >

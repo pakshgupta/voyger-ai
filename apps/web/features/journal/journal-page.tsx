@@ -168,7 +168,7 @@ export default function JournalPage() {
                   <p className="eyebrow text-white/80">
                     {formatDateRange(trip.startDate, trip.endDate)}
                   </p>
-                  <h1 className="mt-2 font-display text-4xl font-medium leading-tight sm:text-5xl">
+                  <h1 className="mt-2 heading-1 text-white">
                     {trip.title}
                   </h1>
                   <p className="mt-2 text-white/85">

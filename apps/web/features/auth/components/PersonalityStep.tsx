@@ -16,7 +16,7 @@ export function PersonalityStep() {
 
   return (
     <div>
-      <h2 className="text-center text-6xl font-black">
+      <h2 className="text-center heading-display">
         How do you love to travel?
       </h2>
 

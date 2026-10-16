@@ -6,7 +6,6 @@ import { AppShell } from "@/components/app-shell";
 import { Skeleton } from "@/components/core/Skeleton";
 
 import { BudgetGate } from "./components/BudgetGate";
-import { HowItWorks } from "./components/HowItWorks";
 import { PlanProblem, SavedCard } from "./components/Outcomes";
 import { PlanReview } from "./components/PlanReview";
 import { PlannerForm } from "./components/PlannerForm";
@@ -118,14 +117,13 @@ export default function PlannerPage() {
 
       case "form":
         return (
-          <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className="mx-auto max-w-4xl">
             {/* Remounts once the profile arrives, so its defaults apply. */}
             <PlannerForm
               key={profile ? "profile" : "default"}
               initial={initial}
               onSubmit={flow.submit}
             />
-            <HowItWorks />
           </div>
         );
     }
@@ -137,12 +135,11 @@ export default function PlannerPage() {
     <AppShell>
       <div className="mx-auto w-full max-w-6xl px-6 py-8 md:py-12 lg:px-10">
         {showIntro && (
-          <header className="mb-8 max-w-2xl space-y-3 md:mb-10">
-            <p className="eyebrow text-sunset-700">Plan with Voyager</p>
+          <header className="mx-auto mb-6 max-w-4xl space-y-2 md:mb-8">
             <h1 className="heading-display">Where to next?</h1>
             <p className="lead">
-              Tell Voyager the basics and it will draft a day-by-day plan for
-              you to review.
+              Tell Voyager the basics. You&rsquo;ll get a day-by-day draft built
+              from real places, costed against your budget, to review and change.
             </p>
           </header>
         )}

@@ -17,7 +17,7 @@ export function MetricCard({ icon, value, label, helper }: MetricCardProps) {
         {icon}
       </div>
 
-      <h3 className="mt-6 text-4xl font-bold">{value}</h3>
+      <h3 className="mt-6 text-2xl font-bold">{value}</h3>
 
       <p className="mt-2 font-semibold">{label}</p>
 

@@ -12,7 +12,7 @@ interface Props {
 export function SectionHeading({ children, eyebrow, className }: Props) {
   return (
     <div className={cn("space-y-2", className)}>
-      {eyebrow && <p className="eyebrow text-sunset-700">{eyebrow}</p>}
+      {eyebrow && <p className="eyebrow text-ocean-700">{eyebrow}</p>}
       <h2 className="heading-2 text-foreground">{children}</h2>
     </div>
   );

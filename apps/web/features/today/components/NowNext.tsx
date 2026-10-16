@@ -42,12 +42,12 @@ export function NowNext({
   return (
     <section
       aria-label="Now and next"
-      className="overflow-hidden rounded-3xl bg-gradient-to-br from-sunset-600 to-sunset-800 p-6 text-white shadow-card sm:p-8"
+      className="overflow-hidden rounded-3xl bg-gradient-to-br from-ocean-800 to-ocean-700 p-6 text-white shadow-card sm:p-8"
     >
       {current && (
         <div>
           <p className="eyebrow text-white/80">Now · until {current.end}</p>
-          <h2 className="mt-2 font-display text-3xl font-medium leading-tight sm:text-4xl">
+          <h2 className="mt-2 heading-1 text-white">
             {current.title}
           </h2>
         </div>
@@ -66,7 +66,7 @@ export function NowNext({
             className={
               current
                 ? "mt-1.5 flex items-center gap-2 text-lg font-semibold"
-                : "mt-2 font-display text-3xl font-medium leading-tight sm:text-4xl"
+                : "mt-2 heading-1 text-white"
             }
           >
             {current && <ArrowRight className="size-5 shrink-0" aria-hidden />}

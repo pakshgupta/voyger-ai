@@ -158,7 +158,7 @@ export function SavedTripView({
                 className="aspect-[16/9] w-full sm:aspect-auto sm:w-48"
               />
               <div className="flex-1 p-4 sm:p-5">
-                <p className="eyebrow inline-flex items-center gap-1.5 text-sunset-700">
+                <p className="eyebrow inline-flex items-center gap-1.5 text-ocean-700">
                   <Sparkles className="size-3.5" aria-hidden /> Your base
                 </p>
                 <h2 className="heading-3 mt-1">{plan.stay.name}</h2>

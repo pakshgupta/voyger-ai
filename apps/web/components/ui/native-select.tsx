@@ -17,7 +17,7 @@ function NativeSelect({
       <select
         data-slot="select"
         className={cn(
-          "h-11 w-full appearance-none rounded-lg border border-input bg-card pl-3.5 pr-10 text-base text-foreground",
+          "h-10 w-full appearance-none rounded-lg border border-input bg-card pl-3 pr-9 text-base text-foreground shadow-soft sm:text-[0.9375rem]",
           "transition-[border-color,box-shadow] duration-150 ease-out-soft hover:border-ink-mute",
           "outline-none focus-visible:border-ocean-600 focus-visible:ring-4 focus-visible:ring-ocean-500/20",
           "disabled:cursor-not-allowed disabled:opacity-60",

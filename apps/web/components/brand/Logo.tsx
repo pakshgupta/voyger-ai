@@ -7,18 +7,18 @@ export function LogoMark({ className }: { className?: string }) {
   return (
     <svg
       viewBox="0 0 32 32"
-      className={cn("size-9", className)}
+      className={cn("size-8", className)}
       aria-hidden
       focusable="false"
     >
-      <rect width="32" height="32" rx="9" className="fill-ocean-700" />
+      <rect width="32" height="32" rx="8" className="fill-ocean-700" />
       <path
         d="M8 9.5 16 23.5 24 9.5"
         fill="none"
         strokeWidth="2.6"
         strokeLinecap="round"
         strokeLinejoin="round"
-        className="stroke-paper"
+        className="stroke-white"
       />
       <circle cx="24" cy="9.5" r="2.6" className="fill-sunset-500" />
     </svg>
@@ -45,7 +45,7 @@ export function Logo({ href = "/", className, tone = "default" }: LogoProps) {
       <LogoMark />
       <span
         className={cn(
-          "font-display text-[1.375rem] font-semibold tracking-tight",
+          "font-display text-lg font-bold tracking-tight",
           tone === "inverse" ? "text-paper" : "text-ink",
         )}
       >

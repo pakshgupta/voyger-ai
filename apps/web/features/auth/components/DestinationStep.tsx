@@ -12,7 +12,7 @@ export function DestinationStep() {
 
   return (
     <div>
-      <h1 className="text-center text-6xl font-black">Dream Destinations</h1>
+      <h1 className="text-center heading-display">Dream Destinations</h1>
 
       <p className="mt-6 text-center text-muted-foreground">
         Pick as many as you'd love to visit.

@@ -94,7 +94,7 @@ export default function DesignPage() {
       <div className="mx-auto max-w-5xl space-y-16 px-6 py-12">
         <header className="space-y-4">
           <Logo />
-          <p className="eyebrow text-sunset-700">Design system</p>
+          <p className="eyebrow text-ocean-700">Design system</p>
           <h1 className="heading-display">Colour, by feeling.</h1>
           <p className="lead max-w-2xl">
             Every colour has one emotional job. If a screen needs a new colour,

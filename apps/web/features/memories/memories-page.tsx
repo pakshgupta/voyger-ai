@@ -67,7 +67,7 @@ export default function MemoriesPage() {
       <div className="mx-auto w-full max-w-6xl space-y-14 px-6 py-8 md:py-12 lg:px-10">
         <header className="flex flex-wrap items-end justify-between gap-6">
           <div className="max-w-2xl space-y-3">
-            <p className="eyebrow text-sunset-700">Memories</p>
+            <p className="eyebrow text-ocean-700">Memories</p>
             <h1 className="heading-display">Moments worth keeping</h1>
             <p className="lead">
               Everything you save here helps Voyager plan trips that feel like

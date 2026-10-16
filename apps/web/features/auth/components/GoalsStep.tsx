@@ -10,7 +10,7 @@ export function GoalsStep() {
 
   return (
     <div>
-      <h1 className="text-center text-6xl font-black">What excites you?</h1>
+      <h1 className="text-center heading-display">What excites you?</h1>
 
       <div className="mt-20 flex flex-wrap justify-center gap-5">
         {goalsMock.map((goal) => (

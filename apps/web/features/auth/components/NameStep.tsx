@@ -21,7 +21,7 @@ export function NameStep() {
         Let's begin
       </div>
 
-      <h1 className="mt-8 text-6xl font-black">
+      <h1 className="mt-8 heading-display">
         What should Voyager call you?
       </h1>
 

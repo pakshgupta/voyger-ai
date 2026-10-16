@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
 interface SectionHeadingProps {
-  /** Small uppercase label above the title. */
+  /** Small label above the title. */
   badge?: string;
   title: string;
   description?: string;
@@ -18,13 +18,13 @@ export function SectionHeading({
 }: SectionHeadingProps) {
   return (
     <div className="flex items-end justify-between gap-4">
-      <div className="space-y-2">
-        {badge && <p className="eyebrow text-sunset-700">{badge}</p>}
+      <div className="space-y-1">
+        {badge && <p className="eyebrow text-ink-mute">{badge}</p>}
 
         <h2 className="heading-2 text-foreground">{title}</h2>
 
         {description && (
-          <p className="max-w-2xl text-ink-soft">{description}</p>
+          <p className="max-w-2xl text-sm text-ink-soft">{description}</p>
         )}
       </div>
 

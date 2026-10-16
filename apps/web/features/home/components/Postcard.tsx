@@ -8,10 +8,10 @@ import { postcardIndex } from "../lib/trips";
  * text above 4.5:1.
  */
 const GRADIENTS = [
-  "from-ocean-700 to-lagoon-700",
-  "from-sunset-700 to-sunset-500",
-  "from-lagoon-700 to-ocean-600",
-  "from-ocean-800 to-ocean-500",
+  "from-ocean-900 to-ocean-700",
+  "from-lagoon-800 to-lagoon-700",
+  "from-ocean-800 to-lagoon-700",
+  "from-ink to-ocean-800",
 ] as const;
 
 export function postcardGradient(id: string) {

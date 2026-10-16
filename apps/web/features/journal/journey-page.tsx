@@ -109,7 +109,7 @@ function StopCard({ stop, index, paused }: { stop: Stop; index: number; paused: 
       <PhotoStack stop={stop} paused={paused} />
 
       <div className="max-w-md rounded-3xl bg-card/95 p-5 text-foreground shadow-lift backdrop-blur">
-        <p className="eyebrow text-sunset-700">
+        <p className="eyebrow text-ocean-700">
           Stop {index} · Day {stop.dayNumber} · {stop.time}
         </p>
         <h2 className="mt-1 font-display text-2xl font-medium leading-tight sm:text-3xl">

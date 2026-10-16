@@ -2,12 +2,12 @@ import Welcome from "@/components/Welcome";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Voyager AI — Your AI Travel Companion",
+  title: "Voyager · Plan the trip you can actually take",
   description:
-    "Plan beautifully, travel calmly, remember forever. Meet Voyager — the AI companion that turns every trip into a story.",
+    "Voyager drafts a day-by-day plan from real hotels, restaurants and weather, checks it against your budget, and waits for your approval before anything is saved.",
   openGraph: {
-    title: "Voyager AI",
-    description: "Plan beautifully, travel calmly, remember forever.",
+    title: "Voyager",
+    description: "Plan the trip you can actually take.",
   },
 };
 

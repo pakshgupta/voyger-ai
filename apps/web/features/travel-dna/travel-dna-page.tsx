@@ -193,7 +193,7 @@ export default function TravelDNAPage() {
       <div className="mx-auto w-full max-w-6xl space-y-10 px-6 py-8 md:py-12 lg:px-10">
         <header className="flex flex-wrap items-end justify-between gap-6">
           <div className="max-w-2xl space-y-3">
-            <p className="eyebrow text-sunset-700">Travel DNA</p>
+            <p className="eyebrow text-ocean-700">Travel DNA</p>
             <h1 className="heading-display">How you travel</h1>
             <p className="lead">
               A portrait of your travel taste, learned from your memories and

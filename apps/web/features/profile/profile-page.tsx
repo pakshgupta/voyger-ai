@@ -126,7 +126,7 @@ function Stats({ stats }: { stats: Profile["stats"] }) {
           key={tile.label}
           className="rounded-2xl border border-line bg-card p-5 shadow-soft"
         >
-          <p className="font-display text-4xl font-semibold tabular-nums">
+          <p className="font-display text-2xl font-bold tabular-nums">
             {tile.value.toLocaleString()}
           </p>
           <p className="mt-1 text-sm font-semibold">{tile.label}</p>

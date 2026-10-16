@@ -17,7 +17,7 @@ export function RhythmStep() {
 
   return (
     <div className="text-center">
-      <h2 className="text-6xl font-black">What's your travel rhythm?</h2>
+      <h2 className="heading-display">What's your travel rhythm?</h2>
 
       <div className="mt-20 space-y-5">
         {options.map((option) => (

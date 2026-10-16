@@ -158,7 +158,7 @@ function Traveling({ view }: { view: TodayTrip }) {
   return (
     <div className="space-y-8">
       <header className="space-y-3">
-        <p className="eyebrow text-sunset-700">
+        <p className="eyebrow text-ocean-700">
           Day {view.dayNumber} of {view.trip.totalDays} · {place}
         </p>
         <h1 className="heading-display">

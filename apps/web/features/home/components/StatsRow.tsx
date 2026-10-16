@@ -14,11 +14,11 @@ interface TileProps {
 
 function StatTile({ icon, tone, value, label }: TileProps) {
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-line bg-card p-4 shadow-soft sm:flex-row sm:items-center sm:gap-4 sm:p-5">
+    <div className="flex flex-col gap-3 rounded-2xl border border-line bg-card p-4 shadow-soft sm:flex-row sm:items-center sm:gap-3.5">
       <div
         aria-hidden
         className={cn(
-          "grid size-10 shrink-0 place-items-center rounded-xl sm:size-12 [&_svg]:size-5",
+          "grid size-9 shrink-0 place-items-center rounded-lg sm:size-10 [&_svg]:size-[1.125rem]",
           tone,
         )}
       >
@@ -26,11 +26,11 @@ function StatTile({ icon, tone, value, label }: TileProps) {
       </div>
 
       <div>
-        <p className="font-display text-3xl font-medium leading-none tracking-tight text-foreground sm:text-4xl">
+        <p className="font-display text-2xl font-bold leading-none tracking-tight text-foreground tabular-nums">
           {value}
         </p>
 
-        <p className="mt-1.5 text-sm leading-tight text-ink-soft">{label}</p>
+        <p className="mt-1 text-[0.8125rem] leading-tight text-ink-soft">{label}</p>
       </div>
     </div>
   );
@@ -60,13 +60,13 @@ export function StatsRow({ trips, memories }: StatsRowProps) {
       />
       <StatTile
         icon={<Sun />}
-        tone="bg-lagoon-50 text-lagoon-700"
+        tone="bg-ocean-50 text-ocean-700"
         value={String(daysTravelled)}
         label="Days travelled"
       />
       <StatTile
         icon={<BookHeart />}
-        tone="bg-gold-100 text-gold-foreground"
+        tone="bg-ocean-50 text-ocean-700"
         value={memories ? String(memories.length) : "–"}
         label={memories?.length === 1 ? "Memory saved" : "Memories saved"}
       />
