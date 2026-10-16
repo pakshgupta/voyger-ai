@@ -1,4 +1,3 @@
-import heroPhoto from "@/assets/dest-kyoto.jpg";
 import memoryFriends from "@/assets/memory-friends.jpg";
 import memoryLisbon from "@/assets/memory-lisbon.jpg";
 import memoryParis from "@/assets/memory-paris.jpg";
@@ -22,6 +21,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { Logo } from "@/components/brand/Logo";
+import { HeroShowcase } from "@/components/landing/HeroShowcase";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -106,55 +106,6 @@ function PreviewRow({
         <span className="block text-xs text-ink-mute">{note}</span>
       </span>
     </li>
-  );
-}
-
-function PlanPreview() {
-  return (
-    <div className="rounded-2xl border border-line bg-card shadow-lift">
-      <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
-        <div>
-          <p className="text-sm font-bold">Kyoto, slow and green</p>
-          <p className="text-xs text-ink-mute">12 – 15 Apr · 2 travelers</p>
-        </div>
-        <span className="inline-flex items-center gap-1 rounded-full bg-lagoon-50 px-2 py-0.5 text-xs font-semibold text-lagoon-800">
-          <CloudSun className="size-3.5" aria-hidden /> 18°
-        </span>
-      </div>
-
-      <div className="px-4 pt-3">
-        <div className="flex gap-1.5 text-xs font-semibold">
-          {["Day 1", "Day 2", "Day 3", "Day 4"].map((d, i) => (
-            <span
-              key={d}
-              className={cn(
-                "rounded-md px-2.5 py-1",
-                i === 1 ? "bg-ocean-700 text-white" : "bg-paper-deep text-ink-soft",
-              )}
-            >
-              {d}
-            </span>
-          ))}
-        </div>
-        <ul className="mt-1 divide-y divide-line">
-          <PreviewRow time="08:30" title="Fushimi Inari, early" note="Before the crowds · free" Icon={MapPin} pinned />
-          <PreviewRow time="12:30" title="Lunch at Vermillion" note="Local café · about ¥2,400" Icon={Coins} />
-          <PreviewRow time="15:00" title="Tofuku-ji gardens" note="Moss and maples · ¥600" Icon={MapPin} />
-        </ul>
-      </div>
-
-      <div className="mx-4 mb-4 mt-2 rounded-xl bg-paper p-3">
-        <div className="flex items-center justify-between text-xs">
-          <span className="font-semibold text-moss-700">Fits your budget</span>
-          <span className="text-ink-mute">¥118,000 of ¥140,000</span>
-        </div>
-        <div className="relative mt-2 h-2 overflow-hidden rounded-full bg-paper-deeper">
-          <span className="absolute inset-y-0 left-0 w-[46%] bg-ocean-600" />
-          <span className="absolute inset-y-0 left-[46%] w-[14%] bg-gold-300" />
-          <span className="absolute inset-y-0 left-[60%] w-[20%] bg-sunset-400" />
-        </div>
-      </div>
-    </div>
   );
 }
 
@@ -357,7 +308,7 @@ export default function Welcome() {
 
       <main>
         {/* ---- Hero ---- */}
-        <Section className="pb-16 pt-12 sm:pt-16 lg:pb-24 lg:pt-20">
+        <Section className="pb-16 pt-10 sm:pt-14 lg:pb-20 lg:pt-14">
           <div className="grid items-center gap-12 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
             <div>
               <p className="inline-flex items-center gap-2 rounded-full border border-line bg-card px-3 py-1 text-xs font-semibold text-ink-soft shadow-soft">
@@ -392,21 +343,7 @@ export default function Welcome() {
               </ul>
             </div>
 
-            <div className="relative mx-auto w-full max-w-md lg:max-w-none">
-              <div className="relative overflow-hidden rounded-3xl">
-                <Image
-                  src={heroPhoto}
-                  alt="A quiet temple path in Kyoto"
-                  priority
-                  className="aspect-[4/5] w-full object-cover sm:aspect-[5/5] lg:aspect-[4/5]"
-                  sizes="(min-width: 1024px) 480px, 90vw"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-ink/30 via-transparent to-transparent" />
-              </div>
-              <div className="relative -mt-40 px-4 sm:-mt-48 sm:px-8 lg:absolute lg:-left-16 lg:bottom-8 lg:mt-0 lg:w-[22rem] lg:px-0">
-                <PlanPreview />
-              </div>
-            </div>
+            <HeroShowcase />
           </div>
         </Section>
 
