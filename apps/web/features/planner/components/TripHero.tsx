@@ -90,8 +90,8 @@ export function TripHero({
       Icon: Wallet,
       // The whole trip: the stay is usually the biggest part.
       text: stayCost
-        ? `About ${formatMoney(stayCost + activitiesCost, currency)} in all (stay ${formatMoney(stayCost, currency)})${budget ? ` of ${formatMoney(budget, currency)}` : ""}`
-        : `About ${formatMoney(activitiesCost, currency)} on activities and meals${budget ? ` of ${formatMoney(budget, currency)}` : ""}`,
+        ? `About ${formatMoney(stayCost + activitiesCost, currency)} for the trip (stay ${formatMoney(stayCost, currency)})${budget ? `, budget ${formatMoney(budget, currency)}` : ""}`
+        : `About ${formatMoney(activitiesCost, currency)} for travel, meals and activities${budget ? `, budget ${formatMoney(budget, currency)}` : ""}`,
     },
   ].filter((fact): fact is { Icon: typeof MapPin; text: string } =>
     Boolean(fact),

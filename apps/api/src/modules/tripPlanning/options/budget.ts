@@ -110,3 +110,60 @@ export function stayCostFor(
       h.name.toLowerCase().includes(wanted),
   )?.stay;
 }
+
+/**
+ * A cheapest stay above this share of the budget leaves too little for
+ * getting there, meals and activities: no plan can fit, so ask first.
+ */
+export const UNWORKABLE_STAY_SHARE = 0.8;
+
+/** Why a budget can't cover the trip, shown before any plan is drafted. */
+export interface BudgetWarning {
+  budget: number;
+  nights: number;
+  days: number;
+  stayType: 'hotel' | 'budget';
+  /** The cheapest stay with a listed price. */
+  cheapest: { name: string; nightly: number; stay: number };
+}
+
+/**
+ * Null when the budget could work, or when there's nothing to judge it by
+ * (no budget, no stay needed, or no listed prices).
+ */
+export function budgetWarning(
+  request: {
+    budget?: number | null;
+    startDate: string;
+    endDate: string;
+    stayType?: 'hotel' | 'budget' | 'none';
+  },
+  hotels: HotelOption[],
+): BudgetWarning | null {
+  const stayType = request.stayType ?? 'hotel';
+  if (!request.budget || stayType === 'none') return null;
+
+  const guide = guideBudget({
+    budget: request.budget,
+    startDate: request.startDate,
+    endDate: request.endDate,
+    hotels,
+  });
+  const cheapest = guide.cheapest;
+
+  if (!cheapest || cheapest.stay <= request.budget * UNWORKABLE_STAY_SHARE) {
+    return null;
+  }
+
+  return {
+    budget: request.budget,
+    nights: guide.nights,
+    days: guide.days,
+    stayType,
+    cheapest: {
+      name: cheapest.name,
+      nightly: cheapest.nightly,
+      stay: cheapest.stay,
+    },
+  };
+}

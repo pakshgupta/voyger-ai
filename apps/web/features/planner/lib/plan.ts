@@ -50,6 +50,57 @@ export function planCost(plan: Plan): number {
     .reduce((sum, activity) => sum + (activity.estimatedCost ?? 0), 0);
 }
 
+const LONG_HAUL = /\b(train|bus|flight|fly|drive)\b/i;
+const OUT_OR_BACK = /\b(from|to|back|return)\b/i;
+
+/**
+ * What getting there and back costs: the journey legs the planner adds on the
+ * first and last day (it names the origin, or reads like "Train back to…").
+ */
+export function journeyCost(plan: Plan, from?: string): number {
+  const origin = from?.split(",")[0]?.trim().toLowerCase();
+  const ends = [plan.itinerary[0], plan.itinerary.at(-1)].filter(
+    (day, i, all): day is Plan["itinerary"][number] =>
+      Boolean(day) && all.indexOf(day) === i,
+  );
+
+  return ends
+    .flatMap((day) => day.activities)
+    .filter((a) => {
+      const text = `${a.title} ${a.description}`;
+      return (
+        (origin && origin.length > 2 && text.toLowerCase().includes(origin)) ||
+        (LONG_HAUL.test(a.title) && OUT_OR_BACK.test(a.title))
+      );
+    })
+    .reduce((sum, a) => sum + (a.estimatedCost ?? 0), 0);
+}
+
+/**
+ * Roughly how many days `budget` covers, keeping the same getting-there cost
+ * and the same spend per day and per night. Null when not even one day fits.
+ */
+export function daysThatFit(input: {
+  budget: number;
+  travelCost: number;
+  nightly: number;
+  daily: number;
+}): number | null {
+  const { budget, travelCost, nightly, daily } = input;
+  if (nightly + daily <= 0) return null;
+
+  // travel + nightly * (days - 1) + daily * days <= budget
+  const days = Math.floor((budget - travelCost + nightly) / (nightly + daily));
+  return days >= 1 ? days : null;
+}
+
+/** A round budget just above `total`: 34,316 -> 35,000; 1,234 -> 1,300. */
+export function roundBudgetUp(total: number): number {
+  if (total <= 0) return 0;
+  const step = 10 ** Math.max(0, Math.floor(Math.log10(total)) - 1);
+  return Math.ceil(total / step) * step;
+}
+
 /** A friendly line for an HTTP-style status reported by the planner run. */
 export function failureMessage(statusCode: number): string {
   switch (statusCode) {

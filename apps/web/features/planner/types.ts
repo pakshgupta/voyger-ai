@@ -41,6 +41,8 @@ export interface Plan {
 
 export type PlanRunStatus =
   | "drafting"
+  /** The budget can't cover the cheapest stay; see `budgetWarning`. */
+  | "awaiting_budget"
   | "awaiting_approval"
   | "approved"
   | "saved"
@@ -221,6 +223,18 @@ export interface PlanRun {
   /** How many drafts the planner has produced so far. */
   generations: number;
   result: SavedTrip | null;
+  /** Set while status is "awaiting_budget". */
+  budgetWarning?: BudgetWarning;
+}
+
+/** Why the budget can't work, found before any plan is drafted. */
+export interface BudgetWarning {
+  budget: number;
+  nights: number;
+  days: number;
+  stayType: "hotel" | "budget";
+  /** The cheapest stay with a listed price. */
+  cheapest: { name: string; nightly: number; stay: number };
 }
 
 export type PlanDecision =

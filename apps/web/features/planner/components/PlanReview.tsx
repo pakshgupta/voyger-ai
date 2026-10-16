@@ -20,7 +20,7 @@ import {
   voyagerPicks,
   type Venue,
 } from "../lib/picks";
-import { planCost } from "../lib/plan";
+import { journeyCost, planCost, tripLength } from "../lib/plan";
 import type { PlannerFormValues } from "../schema";
 import {
   MAX_GENERATIONS,
@@ -62,6 +62,8 @@ interface PlanReviewProps {
   onRequestChanges: (feedback: string) => void;
   onRebuild: (picks: PlanPicks) => void;
   onDiscard: () => void;
+  /** Plans again from the form with these details changed. */
+  onAdjust: (patch: Partial<PlannerFormValues>) => void;
 }
 
 type TabKey =
@@ -103,6 +105,7 @@ export function PlanReview({
   onRequestChanges,
   onRebuild,
   onDiscard,
+  onAdjust,
 }: PlanReviewProps) {
   const [tab, setTab] = useState<TabKey>("itinerary");
   const [picks, setPicks] = useState<PlanPicks>(initialPicks ?? EMPTY_PICKS);
@@ -113,6 +116,7 @@ export function PlanReview({
   const voyager = useMemo(() => voyagerPicks(plan, options), [plan, options]);
 
   const activitiesCost = planCost(plan);
+  const travelCost = journeyCost(plan, options?.journey?.from ?? form.origin);
   const budget = form.budget ? Number(form.budget) : null;
   const nights = nightsOf(form);
   const canRebuild = generations < MAX_GENERATIONS;
@@ -175,12 +179,16 @@ export function PlanReview({
         <BudgetCheck
           budget={budget}
           currency={form.currency}
+          startDate={form.startDate}
+          days={tripLength(form)}
           nights={nights}
-          activitiesCost={activitiesCost}
+          travelCost={travelCost}
+          activitiesCost={activitiesCost - travelCost}
           hotel={yourFigures.hotel}
           hotels={options.hotels.items}
           local={options.local}
-          noStay={form.stayType === "none"}
+          stayType={form.stayType ?? "hotel"}
+          onAdjust={onAdjust}
           // Voyager's estimate applies to the stay it chose, not a swap.
           estimatedNightly={
             yourFigures.hotel?.name === plan.stay?.name

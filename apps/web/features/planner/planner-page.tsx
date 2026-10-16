@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { Skeleton } from "@/components/core/Skeleton";
 
+import { BudgetGate } from "./components/BudgetGate";
 import { HowItWorks } from "./components/HowItWorks";
 import { PlanProblem, SavedCard } from "./components/Outcomes";
 import { PlanReview } from "./components/PlanReview";
@@ -51,6 +52,18 @@ export default function PlannerPage() {
           />
         );
 
+      case "budget":
+        if (!run?.budgetWarning || !form) return null;
+
+        return (
+          <BudgetGate
+            warning={run.budgetWarning}
+            form={form}
+            onChange={flow.changeAfterBudget}
+            onPlanAnyway={flow.planAnyway}
+          />
+        );
+
       case "saving":
         return <SavingProgress />;
 
@@ -70,6 +83,10 @@ export default function PlannerPage() {
             onRequestChanges={flow.requestChanges}
             onRebuild={flow.rebuild}
             onDiscard={flow.discard}
+            onAdjust={(patch) => {
+              flow.submit({ ...form, ...patch });
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
           />
         );
 

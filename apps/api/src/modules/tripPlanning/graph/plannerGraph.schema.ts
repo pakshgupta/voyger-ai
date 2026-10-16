@@ -49,4 +49,12 @@ export const PlanDecisionSchema = z.union([
 
 export type PlanDecision = z.infer<typeof PlanDecisionSchema>;
 
+/** The traveler's answer when the budget can't cover the cheapest stay. */
+export const BudgetAnswerSchema = z.object({
+  /** Plan anyway; false ends the run so they can change their details. */
+  proceed: z.boolean(),
+});
+
+export type BudgetAnswer = z.infer<typeof BudgetAnswerSchema>;
+
 export const PlanRunIdSchema = z.string().uuid();

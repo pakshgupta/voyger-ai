@@ -14,9 +14,11 @@ import { JwtAuthGuard } from '../auth/guards/jwt.auth.guard';
 import type { AuthUser } from '../auth/interfaces/auth-user.interface';
 import { PlannerGraphService } from './graph/plannerGraph.service';
 import {
+  BudgetAnswerSchema,
   PlanDecisionSchema,
   PlanRunIdSchema,
   StartPlanRunSchema,
+  type BudgetAnswer,
   type PlanDecision,
   type StartPlanRunInput,
 } from './graph/plannerGraph.schema';
@@ -96,5 +98,19 @@ export class TripPlanningController {
     @Body(new ZodValidationPipe(PlanDecisionSchema)) body: PlanDecision,
   ) {
     return this.plannerGraphService.decide(user.id, runId, body);
+  }
+
+  @Post('runs/:runId/budget')
+  @HttpCode(200)
+  @ApiOperation({
+    summary:
+      'Plan anyway, or stop to change details, when the budget cannot cover the cheapest stay',
+  })
+  answerBudget(
+    @CurrentUser() user: AuthUser,
+    @Param('runId', new ZodValidationPipe(PlanRunIdSchema)) runId: string,
+    @Body(new ZodValidationPipe(BudgetAnswerSchema)) body: BudgetAnswer,
+  ) {
+    return this.plannerGraphService.answerBudget(user.id, runId, body);
   }
 }

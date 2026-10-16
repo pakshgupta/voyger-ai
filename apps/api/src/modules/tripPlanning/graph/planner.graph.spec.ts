@@ -176,6 +176,77 @@ describe('planner graph', () => {
     expect(view.plan).toMatchObject({ tripTitle: 'Spring in Rome' });
   });
 
+  describe('budget check', () => {
+    /** 2 nights at 450 = 900 of a 1000 budget: the cheapest stay won't do. */
+    const dearHotels = (): TripOptions => ({
+      ...EMPTY,
+      hotels: {
+        status: 'ok',
+        items: [
+          { id: 'h1', name: 'Hotel Dear', nightlyPrice: 450, mapsUrl: '', source: 't' },
+          { id: 'h2', name: 'Hotel Dearer', nightlyPrice: 900, mapsUrl: '', source: 't' },
+        ],
+      },
+    });
+
+    const beginWithBudget = (service: PlannerGraphService, budget: number) => {
+      const input = makeInput();
+      input.request.budget = budget;
+      const { runId } = service.start('u1', input);
+      return settle(service, 'u1', runId);
+    };
+
+    it('asks before drafting when the cheapest stay leaves no room', async () => {
+      const { service, execute, options } = setup([makePlan()]);
+      options.gather.mockResolvedValue(dearHotels());
+
+      const view = await beginWithBudget(service, 1000);
+
+      expect(view.status).toBe('awaiting_budget');
+      expect(view.budgetWarning).toEqual({
+        budget: 1000,
+        nights: 2,
+        days: 3,
+        stayType: 'hotel',
+        cheapest: { name: 'Hotel Dear', nightly: 450, stay: 900 },
+      });
+      expect(execute).not.toHaveBeenCalled();
+    });
+
+    it('drafts after "plan anyway"', async () => {
+      const { service, execute, options } = setup([makePlan()]);
+      options.gather.mockResolvedValue(dearHotels());
+      const { runId } = await beginWithBudget(service, 1000);
+
+      await service.answerBudget('u1', runId, { proceed: true });
+
+      expect(await settle(service, 'u1', runId)).toMatchObject({
+        status: 'awaiting_approval',
+      });
+      expect(execute).toHaveBeenCalledTimes(1);
+    });
+
+    it('ends the run, unplanned, to change details', async () => {
+      const { service, execute, options } = setup([makePlan()]);
+      options.gather.mockResolvedValue(dearHotels());
+      const { runId } = await beginWithBudget(service, 1000);
+
+      const view = await service.answerBudget('u1', runId, { proceed: false });
+
+      expect(view.status).toBe('rejected');
+      expect(execute).not.toHaveBeenCalled();
+    });
+
+    it("doesn't ask when the budget can work", async () => {
+      const { service, options } = setup([makePlan()]);
+      options.gather.mockResolvedValue(dearHotels());
+
+      const view = await beginWithBudget(service, 5000);
+
+      expect(view.status).toBe('awaiting_approval');
+    });
+  });
+
   it('pauses for approval and persists nothing before a decision', async () => {
     const { service, review } = setup([makePlan()]);
 

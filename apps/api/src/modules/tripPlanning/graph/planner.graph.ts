@@ -19,9 +19,14 @@ import type {
 } from '../options/trip-options.types';
 import type { DraftTripPlanInput } from '../schema/draft-trip-plan.schema';
 import { ReviewTripPlanSchema } from '../schema/review-trip-plan.schema';
-import { guideBudget } from '../options/budget';
+import {
+  budgetWarning,
+  guideBudget,
+  type BudgetWarning,
+} from '../options/budget';
 import { budgetIssues, validatePlan } from './plan-validation';
 import {
+  BudgetAnswerSchema,
   PlanDecisionSchema,
   type PlanPicks,
   type StartPlanRunInput,
@@ -32,6 +37,7 @@ export const MAX_PLAN_GENERATIONS = 3;
 
 export type PlanRunStatus =
   | 'drafting'
+  | 'awaiting_budget'
   | 'awaiting_approval'
   | 'approved'
   | 'saved'
@@ -76,6 +82,12 @@ export interface PlannerGraphDeps {
   maxGenerations?: number;
 }
 
+/** Payload surfaced when the budget can't cover even the cheapest stay. */
+export interface BudgetCheckRequest {
+  type: 'budget_check';
+  warning: BudgetWarning;
+}
+
 /** Payload surfaced to the human when the run pauses for approval. */
 export interface PlanApprovalRequest {
   type: 'plan_approval';
@@ -108,7 +120,11 @@ type State = typeof PlannerState.State;
 export type PlannerGraphState = State;
 
 /**
- *   START -> gather -> generate -> validate --ok--> approval --approved--> persist -> END
+ *   START -> gather -> budgetCheck -> generate -> validate --ok--> approval --approved--> persist -> END
+ *
+ *   budgetCheck: pauses only when the budget can't cover the cheapest stay;
+ *   "change details" ends the run there, "plan anyway" carries on.
+ *
  *                         ^           |                 |
  *                         |   issues, budget left       +--rejected + feedback, budget left
  *                         +-----------+-----------------+
@@ -139,6 +155,22 @@ export function createPlannerGraph(deps: PlannerGraphDeps) {
     });
 
     return { options, stage: 'drafting' as const };
+  };
+
+  const budgetCheck = (state: State) => {
+    // Pauses the run when no listed stay leaves room in the budget, before a
+    // paid model call. Side-effect free: it re-runs on resume.
+    const { request } = requireInput(state);
+    const warning = budgetWarning(request, state.options?.hotels.items ?? []);
+
+    if (!warning) return {};
+
+    const payload: BudgetCheckRequest = { type: 'budget_check', warning };
+    const answer = BudgetAnswerSchema.parse(interrupt(payload));
+
+    return answer.proceed
+      ? { stage: 'drafting' as const }
+      : { status: 'rejected' as const };
   };
 
   const generate = async (state: State) => {
@@ -258,13 +290,20 @@ export function createPlannerGraph(deps: PlannerGraphDeps) {
 
   return new StateGraph(PlannerState)
     .addNode('gather', gather)
+    .addNode('budgetCheck', budgetCheck)
     .addNode('generate', generate)
     .addNode('validate', validate)
     .addNode('fail', fail)
     .addNode('approval', approval)
     .addNode('persist', persist)
     .addEdge(START, 'gather')
-    .addEdge('gather', 'generate')
+    .addEdge('gather', 'budgetCheck')
+    .addConditionalEdges(
+      'budgetCheck',
+      // The traveler chose to change their details instead: end the run.
+      (state) => (state.status === 'rejected' ? END : 'generate'),
+      ['generate', END],
+    )
     .addEdge('generate', 'validate')
     .addConditionalEdges(
       'validate',

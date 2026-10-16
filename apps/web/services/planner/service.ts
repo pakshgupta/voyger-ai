@@ -33,4 +33,12 @@ export const plannerService = {
       AI_TIMEOUT,
     );
   },
+
+  /** When the budget can't cover the cheapest stay: plan anyway, or stop. */
+  answerBudget(runId: string, proceed: boolean) {
+    return request.post<PlanRun, { proceed: boolean }>(
+      plannerEndpoints.budget(runId),
+      { proceed },
+    );
+  },
 };

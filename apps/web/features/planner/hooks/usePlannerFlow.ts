@@ -52,6 +52,7 @@ export type PlannerPhase =
   | "restoring"
   | "form"
   | "planning"
+  | "budget"
   | "saving"
   | "review"
   | "saved"
@@ -74,6 +75,7 @@ export function usePlannerFlow() {
   const [run, setRun] = useState<PlanRun | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [restoring, setRestoring] = useState(true);
+  const [answeringBudget, setAnsweringBudget] = useState(false);
 
   // Remember the form behind the current run, for storage and "edit details".
   const formRef = useRef<PlannerFormValues | null>(null);
@@ -93,7 +95,9 @@ export function usePlannerFlow() {
     setErrorMessage(null);
 
     if (
-      (next.status === "drafting" || next.status === "awaiting_approval") &&
+      (next.status === "drafting" ||
+        next.status === "awaiting_budget" ||
+        next.status === "awaiting_approval") &&
       current
     ) {
       writeStored({ runId: next.runId, form: current });
@@ -124,6 +128,7 @@ export function usePlannerFlow() {
 
         if (
           restored.status === "awaiting_approval" ||
+          restored.status === "awaiting_budget" ||
           restored.status === "drafting"
         ) {
           setForm(stored.form);
@@ -245,6 +250,41 @@ export function usePlannerFlow() {
     decide.reset();
   }, [start, decide]);
 
+  /** The budget can't cover the cheapest stay, and the traveler plans anyway. */
+  const planAnyway = useCallback(() => {
+    if (!run) return;
+
+    setAnsweringBudget(true);
+    plannerService
+      .answerBudget(run.runId, true)
+      .then(accept)
+      .catch((error) => {
+        writeStored(null);
+        setRun(null);
+        setErrorMessage(planErrorMessage(error));
+      })
+      .finally(() => setAnsweringBudget(false));
+  }, [run, accept]);
+
+  /**
+   * Ends a run paused on its budget, then plans again with `patch` applied,
+   * or goes back to the form when there's no patch.
+   */
+  const changeAfterBudget = useCallback(
+    (patch?: Partial<PlannerFormValues>) => {
+      // Nothing to wait for: the old run is only released.
+      if (run) plannerService.answerBudget(run.runId, false).catch(() => {});
+
+      if (patch && form) submit({ ...form, ...patch });
+      else {
+        writeStored(null);
+        setRun(null);
+        setErrorMessage(null);
+      }
+    },
+    [run, form, submit],
+  );
+
   const phase: PlannerPhase = (() => {
     if (restoring) return "restoring";
     if (start.isPending) return "planning";
@@ -256,7 +296,9 @@ export function usePlannerFlow() {
       if (!decision.feedback && !decision.picks) return "review";
     }
     if (errorMessage) return "error";
+    if (answeringBudget) return "planning";
     if (run?.status === "drafting") return "planning";
+    if (run?.status === "awaiting_budget") return "budget";
     if (run?.status === "awaiting_approval") return "review";
     if (run?.status === "saved") return "saved";
     if (run?.status === "failed") return "failed";
@@ -276,6 +318,8 @@ export function usePlannerFlow() {
     /** Re-plan the days around the venues the traveler picked. */
     rebuild: (picks: PlanPicks) => decideRun({ approved: false, picks }),
     discard: () => decideRun({ approved: false }),
+    planAnyway,
+    changeAfterBudget,
     reset,
     editDetails,
     /** Re-run the last submitted form (after an error or a failed plan). */

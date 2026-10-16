@@ -22,14 +22,17 @@ import {
 } from './planner.graph';
 import { hasPicks } from './plan-picks';
 import type {
+  BudgetAnswer,
   PlanDecision,
   PlanPicks,
   StartPlanRunInput,
 } from './plannerGraph.schema';
+import { budgetWarning, type BudgetWarning } from '../options/budget';
 
 export const PLANNER_CHECKPOINTER = Symbol('PLANNER_CHECKPOINTER');
 
 const APPROVAL_NODE = 'approval';
+const BUDGET_NODE = 'budgetCheck';
 
 /** A failure to show the traveler (never raw provider output). */
 export interface PlanRunError {
@@ -56,6 +59,8 @@ export interface PlanRunView {
   generations: number;
   /** Set once the plan was saved. */
   result: unknown;
+  /** Set while the run waits for an answer about a budget that can't work. */
+  budgetWarning?: BudgetWarning;
   /**
    * The last background step failed. With a draft already on screen this is a
    * failed *revision*: the previous draft is still there to approve.
@@ -195,6 +200,42 @@ export class PlannerGraphService {
     return this.view(userId, runId);
   }
 
+  /**
+   * Answers a run paused because the budget can't cover the cheapest stay:
+   * plan anyway (drafts in the background), or end it to change the details.
+   */
+  async answerBudget(
+    userId: string,
+    runId: string,
+    answer: BudgetAnswer,
+  ): Promise<PlanRunView> {
+    const key = this.threadId(userId, runId);
+
+    if (this.runs.get(key)?.running) {
+      throw new ConflictException('This plan run is already being processed.');
+    }
+
+    const snapshot = await this.snapshot(userId, runId);
+
+    if (!snapshot.next.includes(BUDGET_NODE)) {
+      throw new ConflictException('This plan run is not waiting on its budget.');
+    }
+
+    const resume = () =>
+      this.graph.invoke(
+        new Command({ resume: answer }),
+        this.config(userId, runId),
+      );
+
+    if (answer.proceed) {
+      this.runInBackground(userId, runId, resume);
+      return this.view(userId, runId);
+    }
+
+    await resume();
+    return this.view(userId, runId);
+  }
+
   private runInBackground(
     userId: string,
     runId: string,
@@ -260,7 +301,11 @@ export class PlannerGraphService {
 
     const state = values as PlannerGraphState;
     const hasDraft = Boolean(state.plan);
-    const awaiting = snapshot.next.includes(APPROVAL_NODE) && !meta?.running;
+    const awaitingBudget =
+      snapshot.next.includes(BUDGET_NODE) && !meta?.running;
+    const awaiting =
+      (snapshot.next.includes(APPROVAL_NODE) || awaitingBudget) &&
+      !meta?.running;
 
     // A failure is reported once. Without any draft the run is over; with a
     // draft (a failed revision) the draft stays available to approve.
@@ -277,13 +322,23 @@ export class PlannerGraphService {
       }
     }
 
-    const status: PlanRunStatus | 'error' = awaiting
-      ? 'awaiting_approval'
-      : meta?.running
-        ? 'drafting'
-        : state.status;
+    const status: PlanRunStatus | 'error' = awaitingBudget
+      ? 'awaiting_budget'
+      : awaiting
+        ? 'awaiting_approval'
+        : meta?.running
+          ? 'drafting'
+          : state.status;
 
     const view = this.snapshotView(runId, state, status, error);
+
+    if (awaitingBudget) {
+      const warning = budgetWarning(
+        state.input!.request,
+        state.options?.hotels.items ?? [],
+      );
+      if (warning) view.budgetWarning = warning;
+    }
 
     if (!awaiting && !meta?.running) {
       await this.discard(userId, runId);

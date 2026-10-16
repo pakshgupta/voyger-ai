@@ -259,9 +259,10 @@ export function buildPlannerPrompt(input: {
         `- The stay should cost at most about ${money(b.stayLimit)}. Recommend a hotel marked [FITS BUDGET]; prefer the best-rated one that fits.`,
         `- That leaves about ${money(b.dailySpend)} per day for the whole group's meals, tickets and transport. Choose restaurants and activities in that range (street food, local cafes, free viewpoints and walks are good).`,
         b.tight && b.cheapest
-          ? `- No listed hotel fits: the cheapest, ${b.cheapest.name}, costs ${money(b.cheapest.stay)} for the stay. Recommend it, keep everything else as cheap as possible, and say plainly in the summary that the budget is tight for this trip.`
+          ? `- No listed hotel fits: the cheapest, ${b.cheapest.name}, costs ${money(b.cheapest.stay)} for the stay. Recommend it and keep everything else as cheap as possible.`
           : '',
         '- Never quote a price in the summary or stay reason that differs from the figures above.',
+        "- Don't say in the summary whether the plan fits the budget, or call it tight: the app shows the real totals beside it.",
       ]
         .filter(Boolean)
         .join('\n'),
