@@ -83,3 +83,27 @@ export function wantsFlights(
   if (mode !== 'unsure') return false;
   return straightKm === null || straightKm >= FLIGHT_WORTHWHILE_KM;
 }
+
+/** Roads wind; straight-line distance undercounts them by about this much. */
+const ROAD_FACTOR = 1.3;
+
+/** Rough door-to-door speeds over land, stops included (km/h). */
+const SPEED_KMH: Partial<Record<TravelMode, number>> = {
+  train: 50,
+  bus: 40,
+  own_vehicle: 50,
+};
+
+/**
+ * About how many hours the journey takes one way over land, or null for
+ * flights and unknown distances (or modes) where it can't be guessed.
+ */
+export function journeyHours(
+  mode: TravelMode,
+  straightKm: number | null,
+): number | null {
+  const speed = SPEED_KMH[mode];
+  if (!speed || straightKm === null) return null;
+
+  return Math.max(1, Math.round((straightKm * ROAD_FACTOR) / speed));
+}

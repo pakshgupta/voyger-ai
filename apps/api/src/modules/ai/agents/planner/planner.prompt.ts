@@ -32,12 +32,16 @@ export interface PlannerGrounding {
     fits?: boolean;
     /** hostel / guest_house: budget stays, usually without a listed price. */
     category?: 'hotel' | 'hostel' | 'guest_house';
+    /** Straight-line km from the destination's centre, when known. */
+    centreKm?: number;
   }[];
   /** Getting there, as the traveler said. */
   journey?: {
     from: string;
     mode: 'flight' | 'train' | 'bus' | 'own_vehicle' | 'unsure';
     straightKm: number | null;
+    /** About how long it takes one way over land; null when unknown. */
+    hours?: number | null;
   };
   /** Where they'll sleep: a hotel, a budget stay, or nothing to book. */
   stayType?: 'hotel' | 'budget' | 'none';
@@ -47,7 +51,7 @@ export interface PlannerGrounding {
     stayLimit: number;
     dailySpend: number;
     tight: boolean;
-    cheapest?: { name: string; stay: number };
+    cheapest?: { name: string; stay: number; centreKm?: number };
   };
   /** Day-by-day weather for the trip dates, when known. */
   weather?: {
@@ -63,6 +67,18 @@ export interface PlannerGrounding {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** A journey this long takes most of a day: day 1 is for travelling. */
+const LONG_JOURNEY_HOURS = 8;
+
+/** Longer than this, the traveler has to leave the day before. */
+const OVERNIGHT_JOURNEY_HOURS = 16;
+
+/** A stay further than this from the centre needs a daily commute. */
+const FAR_FROM_CENTRE_KM = 12;
+
+/** A stay in one place this long gets a day trip or two. */
+const DAY_TRIP_MIN_DAYS = 5;
 
 /** Day-by-day calendar so the model can't miscount ("Day 1 — Wed 14 Oct 2026"). */
 export function describeDays(startDate: string, endDate: string): string[] {
@@ -160,7 +176,13 @@ export function buildPlannerPrompt(input: {
           : h.fits
             ? ' [FITS BUDGET]'
             : ' [OVER BUDGET]';
-      return `${h.name}${kind}${stars(h.rating)}${price}${fit}`;
+      const where =
+        h.centreKm === undefined
+          ? ''
+          : h.centreKm > FAR_FROM_CENTRE_KM
+            ? `, ${h.centreKm} km from the centre [FAR]`
+            : `, ${h.centreKm} km from the centre`;
+      return `${h.name}${kind}${stars(h.rating)}${price}${where}${fit}`;
     };
 
     sections.push(
@@ -191,6 +213,14 @@ export function buildPlannerPrompt(input: {
                 ? 'Places to stay. The traveler wants a BUDGET stay: recommend ONE hostel or guest house (copy its name exactly into "stay") unless none suits; plan days around it; day 1 can start with check-in:'
                 : 'Places the traveler may stay at. Recommend ONE of them in "stay" (copy its name exactly) and plan days around it; day 1 can start with check-in:',
               bulletList(grounding.hotels.map(hotelLine)),
+              ...(grounding.hotels.some(
+                (h) => (h.centreKm ?? 0) > FAR_FROM_CENTRE_KM,
+              )
+                ? [
+                    '',
+                    'A stay marked [FAR] is well outside the centre (often by the airport or a highway). Prefer one closer in at a similar price; if you do recommend a [FAR] one, add the daily trip into the centre as an activity with its cost, and say why in the stay reason.',
+                  ]
+                : []),
             ]),
       ].join('\n'),
     );
@@ -212,11 +242,25 @@ export function buildPlannerPrompt(input: {
       unsure: `They haven't decided how to get there from ${journey.from} (${distance}). Pick the most sensible and affordable way for that distance, add it on day 1 and the last day with an estimated cost, and name it in the summary.`,
     };
 
+    const hours = journey.hours ?? null;
+    const lastDay = days.length;
+
     sections.push(
       [
         '## Getting there',
         `- ${how[journey.mode]}`,
         '- Travel costs count towards the budget.',
+        ...(hours !== null && hours >= OVERNIGHT_JOURNEY_HOURS
+          ? [
+              `- The journey takes about ${hours} hours each way, more than a day. Day 1 starts with ARRIVAL after an overnight journey (put the arrival as day 1's first activity, with the fare), then check-in and a light, nearby plan. Say in travelTips that they must leave the day before the trip starts.`,
+              `- Day ${lastDay} is a departure day: only a morning activity near the stay, then the return journey. Say in travelTips that they get home the day after.`,
+            ]
+          : hours !== null && hours >= LONG_JOURNEY_HOURS
+            ? [
+                `- The journey takes about ${hours} hours each way. Day 1 is mostly travel: plan nothing at the destination before a realistic arrival time, then only check-in, dinner and something close by.`,
+                `- On day ${lastDay}, plan only what fits before the return departure, leaving time to reach the station or stop.`,
+              ]
+            : []),
       ].join('\n'),
     );
   }
@@ -234,6 +278,19 @@ export function buildPlannerPrompt(input: {
       ]
         .filter(Boolean)
         .join('\n'),
+    );
+  }
+
+  if (days.length >= DAY_TRIP_MIN_DAYS && stayType !== 'none') {
+    const trips = days.length >= 9 ? 'two or three' : 'one or two';
+
+    sections.push(
+      [
+        '## Day trips',
+        `- ${days.length} days is long for one place. Include ${trips} full-day trips to well-known places within about 150 km by road, returning to the stay the same night, on days that aren't the first or last.`,
+        '- Give the transport for each day trip its own activity with an estimated cost for the group (shared or public transport on a small budget).',
+        '- Name the day trips in the summary.',
+      ].join('\n'),
     );
   }
 
@@ -259,7 +316,7 @@ export function buildPlannerPrompt(input: {
         `- The stay should cost at most about ${money(b.stayLimit)}. Recommend a hotel marked [FITS BUDGET]; prefer the best-rated one that fits.`,
         `- That leaves about ${money(b.dailySpend)} per day for the whole group's meals, tickets and transport. Choose restaurants and activities in that range (street food, local cafes, free viewpoints and walks are good).`,
         b.tight && b.cheapest
-          ? `- No listed hotel fits: the cheapest, ${b.cheapest.name}, costs ${money(b.cheapest.stay)} for the stay. Recommend it and keep everything else as cheap as possible.`
+          ? `- No listed hotel fits: the cheapest, ${b.cheapest.name}, costs ${money(b.cheapest.stay)} for the stay${(b.cheapest.centreKm ?? 0) > FAR_FROM_CENTRE_KM ? ` but is ${b.cheapest.centreKm} km from the centre; compare it with the cheapest one closer in, counting the daily travel` : ''}. Recommend the cheaper overall and keep everything else as cheap as possible.`
           : '',
         '- Never quote a price in the summary or stay reason that differs from the figures above.',
         "- Don't say in the summary whether the plan fits the budget, or call it tight: the app shows the real totals beside it.",

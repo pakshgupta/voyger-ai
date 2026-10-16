@@ -1,7 +1,12 @@
 import type { PlannerPlanInput } from 'src/modules/ai/agents/planner/planner.schema';
 import { buildPlannerPrompt } from 'src/modules/ai/agents/planner/planner.prompt';
 import { budgetIssues } from '../graph/plan-validation';
-import { guideBudget, nightsBetween, stayCostFor } from './budget';
+import {
+  budgetWarning,
+  guideBudget,
+  nightsBetween,
+  stayCostFor,
+} from './budget';
 import type { HotelOption } from './trip-options.types';
 
 const hotel = (
@@ -172,5 +177,50 @@ describe('planner prompt with a budget', () => {
     expect(prompt).toContain('[OVER BUDGET]');
     expect(prompt).toContain('at most about 10000 INR');
     expect(prompt).toContain('about 2750 INR per day');
+  });
+});
+
+describe('budgetWarning', () => {
+  // Hyderabad, 16-29 Dec (13 nights), 2 travelers, 20,000 INR.
+  const trip = {
+    budget: 20000,
+    startDate: '2026-12-16',
+    endDate: '2026-12-29',
+  };
+  const stay = (
+    id: string,
+    nightlyPrice: number | undefined,
+    category?: HotelOption['category'],
+  ): HotelOption => ({
+    id,
+    name: id,
+    nightlyPrice,
+    category,
+    mapsUrl: '',
+    source: 't',
+  });
+  const options = [
+    stay('Hotel ORIGIN', 1806, 'hotel'),
+    stay('Zostel', undefined, 'hostel'),
+    stay('Charminar Homestay', undefined, 'guest_house'),
+  ];
+
+  it('stops a hotel trip the cheapest hotel already outprices', () => {
+    expect(
+      budgetWarning({ ...trip, stayType: 'hotel' }, options)?.cheapest.name,
+    ).toBe('Hotel ORIGIN');
+  });
+
+  it("doesn't judge a budget stay by hotel prices (no loop back to the warning)", () => {
+    expect(budgetWarning({ ...trip, stayType: 'budget' }, options)).toBeNull();
+  });
+
+  it('judges a budget stay by listed budget stays', () => {
+    expect(
+      budgetWarning({ ...trip, stayType: 'budget' }, [
+        ...options,
+        stay('Pricey Hostel', 1500, 'hostel'),
+      ])?.cheapest.name,
+    ).toBe('Pricey Hostel');
   });
 });

@@ -23,6 +23,8 @@ export interface PricedHotel {
   stay: number;
   /** The stay leaves enough of the budget for the rest of the trip. */
   fits: boolean;
+  /** Straight-line km from the destination's centre, when known. */
+  centreKm?: number;
 }
 
 export interface BudgetGuide {
@@ -71,6 +73,7 @@ export function guideBudget(input: {
         nightly: h.nightlyPrice!,
         stay,
         fits: stay <= stayLimit,
+        ...(h.centreKm !== undefined && { centreKm: h.centreKm }),
       };
     })
     .sort((a, b) => Number(b.fits) - Number(a.fits) || a.stay - b.stay);
@@ -124,7 +127,7 @@ export interface BudgetWarning {
   days: number;
   stayType: 'hotel' | 'budget';
   /** The cheapest stay with a listed price. */
-  cheapest: { name: string; nightly: number; stay: number };
+  cheapest: { name: string; nightly: number; stay: number; centreKm?: number };
 }
 
 /**
@@ -143,11 +146,19 @@ export function budgetWarning(
   const stayType = request.stayType ?? 'hotel';
   if (!request.budget || stayType === 'none') return null;
 
+  // A budget-stay search lists hotels too, but those aren't what the traveler
+  // will book: judge only by hostels and guest houses. They rarely list a
+  // price, and then there's nothing to judge by, so don't stop the plan.
+  const candidates =
+    stayType === 'budget'
+      ? hotels.filter((h) => h.category && h.category !== 'hotel')
+      : hotels;
+
   const guide = guideBudget({
     budget: request.budget,
     startDate: request.startDate,
     endDate: request.endDate,
-    hotels,
+    hotels: candidates,
   });
   const cheapest = guide.cheapest;
 
@@ -164,6 +175,7 @@ export function budgetWarning(
       name: cheapest.name,
       nightly: cheapest.nightly,
       stay: cheapest.stay,
+      ...(cheapest.centreKm !== undefined && { centreKm: cheapest.centreKm }),
     },
   };
 }

@@ -17,6 +17,7 @@ import { formatMoney, inLocal } from "@/features/trip/lib/itinerary";
 import { cn } from "@/lib/utils";
 
 import { isPicked, type Venue } from "../lib/picks";
+import { FAR_FROM_CENTRE_KM } from "../lib/plan";
 import type {
   FlightOption,
   HotelOption,
@@ -364,6 +365,21 @@ export function HotelsPanel({
                     <div className="mt-1.5">
                       <Rating rating={hotel.rating} count={hotel.reviewCount} />
                     </div>
+                    {hotel.centreKm !== undefined && (
+                      <p
+                        className={cn(
+                          "mt-1 inline-flex items-center gap-1 text-xs",
+                          hotel.centreKm > FAR_FROM_CENTRE_KM
+                            ? "font-semibold text-sunset-700"
+                            : "text-ink-soft",
+                        )}
+                      >
+                        <MapPin className="size-3" aria-hidden />
+                        {hotel.centreKm} km from the centre
+                        {hotel.centreKm > FAR_FROM_CENTRE_KM &&
+                          ": add daily travel"}
+                      </p>
+                    )}
                     {hotel.nightlyPrice ? (
                       <p className="mt-3 text-sm">
                         <span className="font-display text-xl font-semibold">

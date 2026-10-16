@@ -94,6 +94,16 @@ export function daysThatFit(input: {
   return days >= 1 ? days : null;
 }
 
+/** Same as the API (planner.prompt.ts): further than this needs a daily commute. */
+export const FAR_FROM_CENTRE_KM = 12;
+
+/** ", 25 km from the centre" for a stay out of town; nothing when close or unknown. */
+export function farNote(centreKm?: number): string {
+  return centreKm !== undefined && centreKm > FAR_FROM_CENTRE_KM
+    ? `, ${centreKm} km from the centre`
+    : "";
+}
+
 /** A round budget just above `total`: 34,316 -> 35,000; 1,234 -> 1,300. */
 export function roundBudgetUp(total: number): number {
   if (total <= 0) return 0;

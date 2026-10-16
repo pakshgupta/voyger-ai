@@ -13,7 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/features/trip/lib/itinerary";
 
-import { roundBudgetUp } from "../lib/plan";
+import { farNote, roundBudgetUp } from "../lib/plan";
 import type { PlannerFormValues } from "../schema";
 import type { BudgetWarning } from "../types";
 
@@ -101,7 +101,8 @@ export function BudgetGate({
             </h2>
             <p className="text-sm text-ink-soft">
               The cheapest {warning.stayType === "hotel" ? "hotel" : "stay"} we
-              found, {cheapest.name}, costs {money(cheapest.stay)} for{" "}
+              found, {cheapest.name}
+              {farNote(cheapest.centreKm)}, costs {money(cheapest.stay)} for{" "}
               {plural(nights, "night")}
               {share >= 1
                 ? ", more than your whole budget"

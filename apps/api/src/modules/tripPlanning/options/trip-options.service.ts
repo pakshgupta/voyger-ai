@@ -23,11 +23,23 @@ import type {
   WeatherOutlook,
 } from './trip-options.types';
 import { exchangeRate, listedCurrency } from './fx';
-import { describeWeatherCode, isWetDay, tripWeather } from './trip-weather';
+import {
+  describeWeatherCode,
+  isWetDay,
+  placePosition,
+  tripWeather,
+} from './trip-weather';
 import { VENUE_LOCATOR, type VenueLocator } from './venue-locator';
 import { guideBudget, nightsBetween } from './budget';
 import { localCurrencyFor } from './local-currency';
-import { journeyFor, wantsFlights, type TravelMode } from './journey';
+import {
+  haversineKm,
+  journeyFor,
+  roundKm,
+  journeyHours,
+  wantsFlights,
+  type TravelMode,
+} from './journey';
 
 /** Per section: a slow provider must not hold up the whole plan. */
 export const SECTION_TIMEOUT_MS = 25_000;
@@ -127,6 +139,7 @@ export class TripOptionsService {
       [...hotels.items, ...restaurants.items, ...places.items],
       request.destination,
     );
+    await this.measureFromCentre(hotels.items, request.destination);
 
     return {
       hotels,
@@ -137,6 +150,26 @@ export class TripOptionsService {
       ...(local && { local }),
       ...(trip && { journey: trip }),
     };
+  }
+
+  /**
+   * How far each located stay is from the destination's centre, so one out by
+   * the airport isn't passed off as the obvious cheap choice.
+   */
+  private async measureFromCentre(hotels: HotelOption[], destination: string) {
+    const centre = await placePosition(destination).catch(() => null);
+    if (!centre) return;
+
+    for (const hotel of hotels) {
+      if (hotel.latitude === undefined || hotel.longitude === undefined) continue;
+
+      hotel.centreKm = roundKm(
+        haversineKm(centre, {
+          latitude: hotel.latitude,
+          longitude: hotel.longitude,
+        }),
+      );
+    }
   }
 
   /**
@@ -315,6 +348,7 @@ export class TripOptionsService {
                 : undefined,
             fits: priced?.fits,
             category: h.category,
+            centreKm: h.centreKm,
           };
         })
         // Ones that fit first, so the model sees them first.
@@ -323,6 +357,7 @@ export class TripOptionsService {
         from: options.journey.from,
         mode: options.journey.mode,
         straightKm: options.journey.straightKm,
+        hours: journeyHours(options.journey.mode, options.journey.straightKm),
       },
       stayType: trip?.stayType,
       budget: guide
@@ -334,6 +369,7 @@ export class TripOptionsService {
             cheapest: guide.cheapest && {
               name: guide.cheapest.name,
               stay: guide.cheapest.stay,
+              centreKm: guide.cheapest.centreKm,
             },
           }
         : undefined,

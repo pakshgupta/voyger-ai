@@ -318,10 +318,13 @@ describe('TripOptionsService', () => {
           stay: undefined,
           fits: undefined,
           category: undefined,
+          // Measured from the destination's centre.
+          centreKm: 1,
         },
       ],
-      // Delhi to Kanazawa: far enough that flights are searched.
-      journey: { from: 'Delhi', mode: 'unsure', straightKm: 5550 },
+      // Delhi to Kanazawa: far enough that flights are searched; no land
+      // journey time is guessed for an undecided mode.
+      journey: { from: 'Delhi', mode: 'unsure', straightKm: 5550, hours: null },
       stayType: undefined,
       budget: undefined,
       weather: {

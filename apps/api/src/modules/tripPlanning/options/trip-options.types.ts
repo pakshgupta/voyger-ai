@@ -47,6 +47,8 @@ export interface HotelOption {
   /** For the trip map; missing when the venue couldn't be located. */
   latitude?: number;
   longitude?: number;
+  /** Straight-line km from the destination's centre, when both are known. */
+  centreKm?: number;
   source: string;
 }
 

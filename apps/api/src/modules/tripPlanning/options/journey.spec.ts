@@ -1,5 +1,5 @@
 import { buildPlannerPrompt } from 'src/modules/ai/agents/planner/planner.prompt';
-import { haversineKm, roundKm, wantsFlights } from './journey';
+import { haversineKm, journeyHours, roundKm, wantsFlights } from './journey';
 
 describe('journey', () => {
   it('measures distance between places', () => {
@@ -75,5 +75,81 @@ describe('planner prompt for road trips and no-stay trips', () => {
     expect(prompt).toContain(
       '- Zostel (hostel), rated 4.6, price not listed (estimate it if you recommend it)',
     );
+  });
+});
+
+describe('long journeys, long stays and far hotels', () => {
+  const request = {
+    destination: 'Hyderabad',
+    startDate: '2026-12-15',
+    endDate: '2026-12-26',
+    currency: 'INR',
+    travelers: 2,
+    interests: [],
+    origin: 'Dehradun',
+  };
+  const grounding = (
+    straightKm: number,
+    hotels: { name: string; centreKm?: number }[] = [],
+  ) => ({
+    restaurants: [],
+    places: [],
+    hotels,
+    journey: {
+      from: 'Dehradun',
+      mode: 'train' as const,
+      straightKm,
+      hours: journeyHours('train', straightKm),
+    },
+  });
+
+  it('guesses land journey hours, never for flights or unknown distances', () => {
+    // Dehradun to Hyderabad: 1440 km straight, well over a day by train.
+    expect(journeyHours('train', 1440)).toBe(37);
+    expect(journeyHours('bus', 200)).toBe(7);
+    expect(journeyHours('flight', 1440)).toBeNull();
+    expect(journeyHours('unsure', 1440)).toBeNull();
+    expect(journeyHours('train', null)).toBeNull();
+  });
+
+  it('starts with arrival after a journey of more than a day', () => {
+    const prompt = buildPlannerPrompt({ request, grounding: grounding(1440) });
+
+    expect(prompt).toContain('about 37 hours each way, more than a day');
+    expect(prompt).toContain('leave the day before the trip starts');
+    expect(prompt).toContain('Day 12 is a departure day');
+  });
+
+  it('keeps day 1 for travel on a long journey', () => {
+    const prompt = buildPlannerPrompt({ request, grounding: grounding(400) });
+
+    expect(prompt).toContain('about 10 hours each way. Day 1 is mostly travel');
+    expect(prompt).not.toContain('more than a day');
+  });
+
+  it('adds day trips to a long stay in one place, not to a short one', () => {
+    expect(
+      buildPlannerPrompt({ request, grounding: grounding(100) }),
+    ).toContain('Include two or three full-day trips');
+    expect(
+      buildPlannerPrompt({
+        request: { ...request, endDate: '2026-12-17' },
+        grounding: grounding(100),
+      }),
+    ).not.toContain('## Day trips');
+  });
+
+  it('flags stays far from the centre', () => {
+    const prompt = buildPlannerPrompt({
+      request,
+      grounding: grounding(100, [
+        { name: 'Hotel Airport', centreKm: 25 },
+        { name: 'Hotel Central', centreKm: 2 },
+      ]),
+    });
+
+    expect(prompt).toMatch(/Hotel Airport.*, 25 km from the centre \[FAR\]/);
+    expect(prompt).toMatch(/Hotel Central.*, 2 km from the centre$/m);
+    expect(prompt).toContain('A stay marked [FAR] is well outside the centre');
   });
 });

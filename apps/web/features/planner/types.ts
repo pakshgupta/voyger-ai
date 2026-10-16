@@ -85,6 +85,8 @@ export interface HotelOption {
   /** For the trip map; missing when the venue couldn't be located. */
   latitude?: number;
   longitude?: number;
+  /** Straight-line km from the destination's centre, when known. */
+  centreKm?: number;
   source: string;
 }
 
@@ -234,7 +236,7 @@ export interface BudgetWarning {
   days: number;
   stayType: "hotel" | "budget";
   /** The cheapest stay with a listed price. */
-  cheapest: { name: string; nightly: number; stay: number };
+  cheapest: { name: string; nightly: number; stay: number; centreKm?: number };
 }
 
 export type PlanDecision =

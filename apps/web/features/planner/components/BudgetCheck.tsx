@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { formatMoney, inLocal } from "@/features/trip/lib/itinerary";
 import { cn } from "@/lib/utils";
 
-import { daysThatFit, roundBudgetUp } from "../lib/plan";
+import { daysThatFit, farNote, roundBudgetUp } from "../lib/plan";
 import type { PlannerFormValues, StayType } from "../schema";
 import type { HotelOption, LocalCurrency } from "../types";
 
@@ -238,7 +238,8 @@ export function BudgetCheck({
               >
                 <span className="text-sm">
                   <span className="font-semibold">{h.name}</span>
-                  {h.rating ? ` · ${h.rating.toFixed(1)}★` : ""} · {money(s)} for{" "}
+                  {h.rating ? ` · ${h.rating.toFixed(1)}★` : ""}
+                  {farNote(h.centreKm).replace(", ", " · ")} · {money(s)} for{" "}
                   {plural(nights, "night")}
                 </span>
                 <Button size="xs" variant="outline" onClick={() => onChooseHotel(h.id)}>
@@ -256,8 +257,8 @@ export function BudgetCheck({
       {over && stayTooDear && !fitting.length && (
         <p className="mt-4 text-sm text-foreground">
           {alreadyCheapest
-            ? `${hotel!.name} is already the cheapest listed hotel, at ${money(stay!)} for ${plural(nights, "night")}.`
-            : `The cheapest listed hotel, ${cheapestOther!.hotel.name}, costs ${money(cheapestOther!.stay)} for ${plural(nights, "night")}.`}{" "}
+            ? `${hotel!.name} is already the cheapest listed hotel, at ${money(stay!)} for ${plural(nights, "night")}${farNote(hotel!.centreKm)}.`
+            : `The cheapest listed hotel, ${cheapestOther!.hotel.name}${farNote(cheapestOther!.hotel.centreKm)}, costs ${money(cheapestOther!.stay)} for ${plural(nights, "night")}.`}{" "}
           No hotel fits {money(budget)} for this trip.
         </p>
       )}
