@@ -15,6 +15,7 @@ import { selectNextTrip } from "@/features/home/lib/trips";
 import { useDashboardTrips } from "@/queries/dashboard";
 import { useItinerary } from "@/queries/trip";
 
+import { DeleteTripButton } from "./components/DeleteTripButton";
 import { ItineraryView } from "./components/ItineraryView";
 import { SavedTripView } from "./components/SavedTripView";
 import { TripBanner } from "./components/TripBanner";
@@ -22,7 +23,7 @@ import { PlannerNotes, TripSummaryCard } from "./components/TripSidebar";
 import { TripSkeleton } from "./components/TripSkeleton";
 import { flattenDays } from "./lib/itinerary";
 
-function BackLink({ tripId }: { tripId?: string }) {
+function BackLink({ tripId, title }: { tripId?: string; title?: string }) {
   return (
     <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
       <Link
@@ -44,6 +45,7 @@ function BackLink({ tripId }: { tripId?: string }) {
               <MessageCircle /> Ask Voyager about this trip
             </Link>
           </Button>
+          <DeleteTripButton tripId={tripId} title={title ?? "this trip"} />
         </div>
       )}
     </div>
@@ -166,7 +168,10 @@ export default function TripPage() {
   return (
     <AppShell>
       <div className="mx-auto w-full max-w-6xl px-6 py-8 md:py-10 lg:px-10">
-        <BackLink tripId={itinerary.data?.trip._id} />
+        <BackLink
+          tripId={itinerary.data?.trip._id}
+          title={itinerary.data?.trip.title}
+        />
         {body}
       </div>
     </AppShell>

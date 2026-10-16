@@ -40,6 +40,11 @@ export const tripService = {
   removePlan(id: UUID) {
     return request.delete<unknown>(tripEndpoints.activity(id));
   },
+
+  /** Deletes the trip and its plan; memories and photos are kept. */
+  deleteTrip(id: UUID) {
+    return request.delete<unknown>(tripEndpoints.details(id));
+  },
 };
 
 export interface NewPlan {

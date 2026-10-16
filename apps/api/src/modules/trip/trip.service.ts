@@ -1,6 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
+import { Activity } from 'src/models/activity/activity.model';
+import { TripDay } from 'src/models/day/tripDay.model';
 import { TripStay } from 'src/models/stay/tripStay.model';
 import { TripStatus } from 'src/models/trip/trip.enums';
 import { CreateTripInput } from './schema/create-trip.schema';
@@ -22,6 +24,10 @@ export class TripService {
     private readonly tripReminders: TripRemindersService,
     @InjectModel('TripStay')
     private readonly tripStayModel: Model<TripStay>,
+    @InjectModel('TripDay')
+    private readonly tripDayModel: Model<TripDay>,
+    @InjectModel('Activity')
+    private readonly activityModel: Model<Activity>,
   ) {}
 
   async create(userId: string, payload: CreateTripInput) {
@@ -72,7 +78,7 @@ export class TripService {
 
   async findById(id: string) {
     const trip = await this.tripRepository.findById(id);
-    if (!trip) {
+    if (!trip || trip.get('isDeleted')) {
       throw new NotFoundException('Trip not found');
     }
 
@@ -93,10 +99,31 @@ export class TripService {
     return updated;
   }
 
+  /**
+   * Soft-deletes the trip with its stays, days and plans, and cancels its
+   * reminders. Memories and photos stay: they're the traveler's, not the
+   * trip's, and only lose their link to it.
+   */
   async delete(id: string, ownerUserId: string) {
     await this.ensureTripOwner(id, ownerUserId);
     await this.tripReminders.cancelForTrip(id);
-    return this.tripRepository.deleteById(id);
+
+    const gone = { isDeleted: true, deletedAt: new Date() };
+    const stayIds = await this.tripStayModel
+      .find({ tripId: id, isDeleted: false })
+      .distinct('_id');
+    const dayIds = await this.tripDayModel
+      .find({ stayId: { $in: stayIds }, isDeleted: false })
+      .distinct('_id');
+
+    await this.activityModel.updateMany(
+      { tripDayId: { $in: dayIds }, isDeleted: false },
+      gone,
+    );
+    await this.tripDayModel.updateMany({ _id: { $in: dayIds } }, gone);
+    await this.tripStayModel.updateMany({ _id: { $in: stayIds } }, gone);
+
+    return this.tripRepository.softDeleteById(id);
   }
 
   async ensureTripOwner(tripId: string, ownerUserId: string) {
