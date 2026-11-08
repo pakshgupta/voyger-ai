@@ -9,6 +9,21 @@ const optionalText = (max: number) =>
     .nullable()
     .optional();
 
+/** Someone to tell if something happens on a trip. */
+export const EmergencyContactSchema = z.object({
+  name: z.string().trim().min(1, 'Add a name').max(80),
+  phone: z
+    .string()
+    .trim()
+    .regex(
+      /^\+?[0-9][0-9\s-]{6,18}$/,
+      'Use a phone number with the country code, e.g. +91 98765 43210',
+    ),
+  relation: optionalText(40),
+});
+
+export type EmergencyContact = z.infer<typeof EmergencyContactSchema>;
+
 /** What a traveler can change about themselves. Omitted fields are kept. */
 export const UpdateProfileSchema = z.object({
   preferredName: optionalText(80),
@@ -21,6 +36,7 @@ export const UpdateProfileSchema = z.object({
     .transform((value) => value.toUpperCase())
     .nullable()
     .optional(),
+  emergencyContacts: z.array(EmergencyContactSchema).max(5).optional(),
 });
 
 export type UpdateProfileInput = z.infer<typeof UpdateProfileSchema>;
@@ -40,6 +56,11 @@ export interface ProfileView {
   bio: string | null;
   homeCity: string | null;
   currency: string | null;
+  emergencyContacts: {
+    name: string;
+    phone: string;
+    relation: string | null;
+  }[];
   memberSince: string;
   stats: {
     trips: number;

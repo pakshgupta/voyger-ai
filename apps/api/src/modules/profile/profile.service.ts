@@ -1,7 +1,10 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import type { UserProfile } from 'src/models/profile/userProfile.model';
+import type {
+  EmergencyContactRecord,
+  UserProfile,
+} from 'src/models/profile/userProfile.model';
 import type { TripStay } from 'src/models/stay/tripStay.model';
 
 import { MemoryService } from '../memory/memory.service';
@@ -160,6 +163,13 @@ export class ProfileService {
       bio: profile?.bio ?? null,
       homeCity: profile?.homeCity ?? null,
       currency: profile?.currency ?? null,
+      emergencyContacts: (
+        (profile?.emergencyContacts ?? []) as EmergencyContactRecord[]
+      ).map((c) => ({
+        name: c.name,
+        phone: c.phone,
+        relation: c.relation ?? null,
+      })),
       memberSince: new Date(
         (user as { createdAt?: Date }).createdAt ?? Date.now(),
       ).toISOString(),

@@ -8,5 +8,6 @@ export * from "./notification";
 export * from "./planner";
 export * from "./recommendation";
 export * from "./reflection";
+export * from "./safety";
 export * from "./travel-dna";
 export * from "./trip";

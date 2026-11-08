@@ -2,6 +2,7 @@
 
 import { format, parseISO } from "date-fns";
 import {
+  LifeBuoy,
   CalendarDays,
   Hotel,
   Map as MapIcon,
@@ -193,6 +194,17 @@ function Traveling({ view }: { view: TodayTrip }) {
               )
             }
           />
+
+          <Link
+            href={`/safety?id=${view.trip._id}`}
+            className="flex items-center justify-between gap-3 rounded-xl border border-line bg-card px-4 py-3 text-sm transition-colors hover:bg-paper"
+          >
+            <span className="inline-flex items-center gap-2 font-semibold">
+              <LifeBuoy className="size-4 text-brick-700" aria-hidden />
+              Need help? Emergency numbers and help nearby
+            </span>
+            <span aria-hidden className="text-ink-soft">→</span>
+          </Link>
 
           {view.today && (
             <DayActions

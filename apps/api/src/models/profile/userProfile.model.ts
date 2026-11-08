@@ -53,6 +53,19 @@ const UserProfileSchema = new Schema(
       maxlength: 3,
     },
 
+    /** People to tell if something happens on a trip (at most 5). */
+    emergencyContacts: {
+      type: [
+        {
+          _id: false,
+          name: { type: String, required: true, trim: true, maxlength: 80 },
+          /** With the country code, e.g. "+91 98765 43210". */
+          phone: { type: String, required: true, trim: true, maxlength: 20 },
+          relation: { type: String, default: null, trim: true, maxlength: 40 },
+        },
+      ],
+      default: [],
+    },
     countryCode: {
       type: String,
       default: null,
@@ -79,6 +92,13 @@ const UserProfileSchema = new Schema(
 );
 
 applyBaseSchema(UserProfileSchema);
+
+/** One of `emergencyContacts` (Mongoose infers the array loosely). */
+export interface EmergencyContactRecord {
+  name: string;
+  phone: string;
+  relation?: string | null;
+}
 
 export type UserProfile = InferSchemaType<typeof UserProfileSchema>;
 export type UserProfileDocument = HydratedDocument<UserProfile>;

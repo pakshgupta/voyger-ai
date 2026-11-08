@@ -56,6 +56,6 @@ import { TripPlanningService } from './tripPlanning.service';
     // In-memory: runs do not survive restarts or span instances.
     { provide: PLANNER_CHECKPOINTER, useFactory: () => new MemorySaver() },
   ],
-  exports: [TripPlanningService],
+  exports: [TripPlanningService, ItineraryService],
 })
 export class TripPlanningModule {}
