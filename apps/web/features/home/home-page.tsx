@@ -73,9 +73,9 @@ export default function HomePage() {
             onRetry={() => void trips.refetch()}
           />
         ) : (
-          <div className="space-y-12">
-            <header className="flex flex-wrap items-end justify-between gap-6">
-              <div className="space-y-3">
+          <div className="space-y-8">
+            <header className="flex flex-wrap items-end justify-between gap-4">
+              <div className="space-y-1.5">
                 <p className="eyebrow text-ink-soft">
                   {format(now, "EEEE, d MMMM")}
                 </p>
@@ -92,7 +92,7 @@ export default function HomePage() {
 
               {/* The one sunset moment on this screen. First-run has its own. */}
               {nextTrip && (
-                <Button asChild size="lg" variant="accent">
+                <Button asChild variant="accent">
                   <Link href={ROUTES.PLANNER}>
                     <Sparkles /> Plan with Voyager
                   </Link>

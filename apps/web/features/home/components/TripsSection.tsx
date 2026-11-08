@@ -1,4 +1,4 @@
-import { startOfDay } from "date-fns";
+import { format, startOfDay } from "date-fns";
 import Link from "next/link";
 
 import { StatusBadge } from "@/components/core/badges/StatusBadge";
@@ -8,43 +8,57 @@ import { cn } from "@/lib/utils";
 import { calendarDate } from "@/lib/dates";
 import { displayStatus, formatDateRange, plural } from "../lib/trips";
 import type { TripSummary } from "../types";
-import { PostcardArcs, postcardGradient } from "./Postcard";
+import { postcardGradient } from "./Postcard";
 import { SectionHeading } from "./SectionHeading";
 
 const MAX_TRIPS = 6;
 
+/**
+ * A trip as a compact row: a small date tile (the trip's colour), the name,
+ * and the essentials. Rows scan faster than tall cards with empty banners.
+ */
 function TripCard({ trip }: { trip: TripSummary }) {
+  const start = calendarDate(trip.startDate);
+
   return (
     <Link
       href={`${ROUTES.TRIP}?id=${trip._id}`}
-      className="group flex w-full flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-card outline-none transition-[transform,box-shadow] duration-300 ease-out-soft hover:-translate-y-0.5 hover:shadow-lift focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+      className="group flex w-full min-w-0 items-center gap-3 rounded-xl border border-line bg-card p-3 outline-none transition-colors hover:border-line-strong hover:bg-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <div
         aria-hidden
         className={cn(
-          "relative h-14 overflow-hidden bg-gradient-to-br sm:h-20",
+          "relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-gradient-to-br text-white",
           postcardGradient(trip._id),
         )}
       >
-        <PostcardArcs className="-right-4 -top-8 size-48" />
+        <span className="text-center leading-none">
+          <span className="block text-[0.625rem] font-semibold uppercase tracking-wide opacity-85">
+            {format(start, "MMM")}
+          </span>
+          <span className="block text-lg font-semibold tabular-nums">
+            {format(start, "d")}
+          </span>
+        </span>
       </div>
 
-      <div className="flex flex-1 flex-col p-5">
-        <StatusBadge status={displayStatus(trip)} className="self-start" />
-
-        <h3 className="heading-3 mt-3 line-clamp-2 text-foreground group-hover:text-ocean-700">
+      <div className="min-w-0 flex-1">
+        <h3 className="truncate text-[0.9375rem] font-semibold text-foreground group-hover:text-ocean-700">
           {trip.title}
         </h3>
-
-        <p className="mt-1 text-sm text-ink-soft">
-          {formatDateRange(trip.startDate, trip.endDate)}
-        </p>
-
-        <p className="caption mt-auto pt-4">
-          {plural(trip.totalDays, "day")} ·{" "}
-          {plural(trip.totalTravelers, "traveler")}
+        <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem] text-ink-soft">
+          <span>{formatDateRange(trip.startDate, trip.endDate)}</span>
+          <span aria-hidden>·</span>
+          <span>
+            {plural(trip.totalDays, "day")}, {plural(trip.totalTravelers, "traveler")}
+          </span>
         </p>
       </div>
+
+      <StatusBadge
+        status={displayStatus(trip)}
+        className="hidden shrink-0 sm:inline-flex"
+      />
     </Link>
   );
 }
@@ -76,12 +90,12 @@ export function TripsSection({
   if (shown.length === 0) return null;
 
   return (
-    <section className="space-y-6">
+    <section className="space-y-4">
       <SectionHeading badge="Trips" title={title} />
 
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid gap-2.5 md:grid-cols-2">
         {shown.map((trip) => (
-          <li key={trip._id} className="flex">
+          <li key={trip._id} className="flex min-w-0">
             <TripCard trip={trip} />
           </li>
         ))}

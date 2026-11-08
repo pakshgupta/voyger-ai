@@ -47,12 +47,15 @@ import { TripHero } from "./TripHero";
 import { VenuePhoto } from "./VenuePhoto";
 import { WeatherStrip } from "./WeatherStrip";
 import { BudgetCheck } from "./BudgetCheck";
+import { TravelOptions } from "./TravelOptions";
 
 interface PlanReviewProps {
   plan: Plan;
   options: TripOptions | null;
   /** What the current draft was rebuilt around, if anything. */
   initialPicks?: PlanPicks | null;
+  /** The way there the plan is built around; null means Voyager's pick. */
+  travelId?: string | null;
   form: PlannerFormValues;
   generations: number;
   busy: boolean;
@@ -67,7 +70,7 @@ interface PlanReviewProps {
 }
 
 type TabKey =
-  "itinerary" | "map" | "stay" | "eat" | "do" | "flights" | "compare";
+  "itinerary" | "map" | "stay" | "eat" | "do" | "travel" | "compare";
 
 const TAB =
   "-mb-px inline-flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-3 py-2.5 text-sm font-semibold text-ink-soft outline-none transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-[state=active]:border-ocean-700 data-[state=active]:text-ocean-800";
@@ -97,6 +100,7 @@ export function PlanReview({
   plan,
   options,
   initialPicks,
+  travelId,
   form,
   generations,
   busy,
@@ -116,7 +120,15 @@ export function PlanReview({
   const voyager = useMemo(() => voyagerPicks(plan, options), [plan, options]);
 
   const activitiesCost = planCost(plan);
-  const travelCost = journeyCost(plan, options?.journey?.from ?? form.origin);
+  // The chosen way there carries its own (high) fare estimate, and the plan
+  // leaves those legs uncosted. Older runs have only the costed legs.
+  const travel = options?.travel?.items.find(
+    (o) => o.id === (travelId ?? options?.travel?.chosenId),
+  );
+  const travelCost =
+    travel?.fareHigh ??
+    journeyCost(plan, options?.journey?.from ?? form.origin);
+  const otherCosts = travel ? activitiesCost : activitiesCost - travelCost;
   const budget = form.budget ? Number(form.budget) : null;
   const nights = nightsOf(form);
   const canRebuild = generations < MAX_GENERATIONS;
@@ -166,8 +178,10 @@ export function PlanReview({
         endDate={form.endDate}
         travelers={form.travelers}
         currency={form.currency}
-        activitiesCost={activitiesCost}
+        activitiesCost={otherCosts}
         stayCost={yourFigures.stayCost}
+        travelCost={travelCost}
+        travelTitle={travel?.title}
         journey={options?.journey}
         budget={budget}
         weather={options?.weather}
@@ -183,7 +197,7 @@ export function PlanReview({
           days={tripLength(form)}
           nights={nights}
           travelCost={travelCost}
-          activitiesCost={activitiesCost - travelCost}
+          activitiesCost={otherCosts}
           hotel={yourFigures.hotel}
           hotels={options.hotels.items}
           local={options.local}
@@ -234,8 +248,8 @@ export function PlanReview({
             <Tabs.Trigger value="do" className={TAB}>
               Things to do {count(options?.places)}
             </Tabs.Trigger>
-            <Tabs.Trigger value="flights" className={TAB}>
-              Flights {count(options?.flights)}
+            <Tabs.Trigger value="travel" className={TAB}>
+              Getting there {count(options?.travel)}
             </Tabs.Trigger>
             <Tabs.Trigger value="compare" className={TAB}>
               Voyager vs you
@@ -316,8 +330,17 @@ export function PlanReview({
               <Tabs.Content value="do" className="outline-none">
                 <PlacesPanel section={options.places} picking={picking} />
               </Tabs.Content>
-              <Tabs.Content value="flights" className="outline-none">
-                <FlightsPanel section={options.flights} />
+              <Tabs.Content value="travel" className="space-y-6 outline-none">
+                {options.travel && (
+                  <TravelOptions
+                    travel={options.travel}
+                    currency={form.currency}
+                    selectedId={travel?.id}
+                  />
+                )}
+                {(options.flights.items.length > 0 || !options.travel) && (
+                  <FlightsPanel section={options.flights} />
+                )}
               </Tabs.Content>
               <Tabs.Content value="compare" className="outline-none">
                 <ComparePanel

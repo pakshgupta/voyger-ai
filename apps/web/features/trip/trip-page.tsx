@@ -1,7 +1,14 @@
 "use client";
 
 import { isAxiosError } from "axios";
-import { ArrowLeft, MapPinOff, Images, MessageCircle, Plane } from "lucide-react";
+import {
+  ArrowLeft,
+  Images,
+  LifeBuoy,
+  MapPinOff,
+  MessageCircle,
+  Plane,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo } from "react";
@@ -25,7 +32,7 @@ import { flattenDays } from "./lib/itinerary";
 
 function BackLink({ tripId, title }: { tripId?: string; title?: string }) {
   return (
-    <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+    <div className="mb-4 flex items-center justify-between gap-3">
       <Link
         href={ROUTES.DASHBOARD}
         className="inline-flex items-center gap-1.5 rounded-sm text-sm font-semibold text-ocean-700 underline-offset-4 hover:underline"
@@ -34,15 +41,24 @@ function BackLink({ tripId, title }: { tripId?: string; title?: string }) {
       </Link>
 
       {tripId && (
-        <div className="flex flex-wrap gap-2">
-          <Button asChild variant="outline" size="sm">
-            <Link href={`/journal?id=${tripId}`}>
-              <Images /> Photos &amp; journey
+        // Labels show from tablet up; on a phone the icons keep it one row.
+        <div className="flex gap-1.5">
+          <Button asChild variant="outline" size="sm" aria-label="Help and safety">
+            <Link href={`/safety?id=${tripId}`}>
+              <LifeBuoy className="text-brick-700" />
+              <span className="hidden sm:inline">Help &amp; safety</span>
             </Link>
           </Button>
-          <Button asChild variant="outline" size="sm">
+          <Button asChild variant="outline" size="sm" aria-label="Photos and journey">
+            <Link href={`/journal?id=${tripId}`}>
+              <Images />
+              <span className="hidden sm:inline">Photos &amp; journey</span>
+            </Link>
+          </Button>
+          <Button asChild variant="outline" size="sm" aria-label="Ask Voyager about this trip">
             <Link href={`${ROUTES.COMPANION}?trip=${tripId}`}>
-              <MessageCircle /> Ask Voyager about this trip
+              <MessageCircle />
+              <span className="hidden sm:inline">Ask Voyager</span>
             </Link>
           </Button>
           <DeleteTripButton tripId={tripId} title={title ?? "this trip"} />

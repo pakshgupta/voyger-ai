@@ -1,4 +1,7 @@
-import { AI_MODEL_CONFIG } from '../constants/ai-models.config';
+import {
+  AI_MODEL_CONFIG,
+  OPENAI_FALLBACK,
+} from '../constants/ai-models.config';
 import { AITask } from '../types/ai-task.types';
 import { AIModelRouter } from './ai-model.router';
 
@@ -36,10 +39,10 @@ describe('AIModelRouter', () => {
     );
   });
 
-  it('defaults to openai then anthropic without a task', () => {
+  it('defaults to openai with the openai fallback model without a task', () => {
     expect(router.resolveRoute({})).toEqual({
       primary: { provider: 'openai', model: undefined },
-      fallback: { provider: 'anthropic' },
+      fallback: OPENAI_FALLBACK,
     });
   });
 });

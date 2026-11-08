@@ -4,6 +4,7 @@ import iceland from "@/assets/dest-iceland.jpg";
 import kyoto from "@/assets/dest-kyoto.jpg";
 import morocco from "@/assets/dest-morocco.jpg";
 import santorini from "@/assets/dest-santorini.jpg";
+import udaipur from "@/assets/dest-udaipur.jpg";
 import { CloudSun, Coins, MapPin, Pin } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Image, { type StaticImageData } from "next/image";
@@ -25,11 +26,32 @@ interface Slide {
   budget: { used: string; of: string };
   /** Widths (%) of stay, getting there, and meals/sights in the budget bar. */
   bar: [number, number, number];
+  /** Required credit for a licensed photo (CC BY), shown on the photo. */
+  credit?: { text: string; url: string };
 }
 
 // Sample trips, to show what a Voyager plan looks like. Real places, rough
 // but realistic prices.
 const SLIDES: Slide[] = [
+  {
+    photo: udaipur,
+    alt: "The carved sandstone balconies of the City Palace in Udaipur",
+    place: "Udaipur, Rajasthan",
+    title: "Udaipur, lakes and palaces",
+    when: "14 – 17 Jan · 2 travelers",
+    temp: "24°",
+    rows: [
+      { time: "09:00", title: "City Palace, at opening", note: "Before the tour groups · ₹600 for two", pinned: true },
+      { time: "13:00", title: "Thali at Natraj", note: "Rajasthani thali · about ₹700", food: true },
+      { time: "17:30", title: "Sunset boat on Lake Pichola", note: "From Rameshwar Ghat · ₹1,000" },
+    ],
+    budget: { used: "₹24,600", of: "₹30,000" },
+    bar: [36, 30, 16],
+    credit: {
+      text: "Photo: Hirumon, CC BY 3.0",
+      url: "https://commons.wikimedia.org/wiki/File:City_Palace_Udaipur_Rajasthan_India.JPG",
+    },
+  },
   {
     photo: kyoto,
     alt: "Cherry blossom over a temple roof in Kyoto",
@@ -157,6 +179,17 @@ export function HeroShowcase() {
         })}
 
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/55 via-transparent to-ink/10" />
+
+        {slide.credit && (
+          <a
+            href={slide.credit.url}
+            target="_blank"
+            rel="noreferrer"
+            className="absolute bottom-2 right-3 z-10 text-[0.625rem] text-white/75 hover:text-white"
+          >
+            {slide.credit.text}
+          </a>
+        )}
 
         {/* Where we are, top left. */}
         <AnimatePresence mode="wait">

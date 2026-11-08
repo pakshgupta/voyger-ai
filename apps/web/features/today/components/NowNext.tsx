@@ -23,7 +23,7 @@ export function NowNext({
 
   if (!current && !next) {
     return (
-      <section className="flex items-center gap-4 rounded-3xl border border-line bg-card p-6 shadow-card sm:p-8">
+      <section className="flex items-center gap-4 rounded-2xl border border-line bg-card p-6 shadow-card sm:p-8">
         <div className="grid size-12 shrink-0 place-items-center rounded-2xl bg-ocean-50 text-ocean-700">
           <Moon className="size-6" aria-hidden />
         </div>
@@ -42,7 +42,7 @@ export function NowNext({
   return (
     <section
       aria-label="Now and next"
-      className="overflow-hidden rounded-3xl bg-gradient-to-br from-ocean-800 to-ocean-700 p-6 text-white shadow-card sm:p-8"
+      className="overflow-hidden rounded-2xl bg-gradient-to-br from-ocean-800 to-ocean-700 p-6 text-white shadow-card sm:p-8"
     >
       {current && (
         <div>

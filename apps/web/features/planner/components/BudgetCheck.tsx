@@ -20,7 +20,8 @@ import type { HotelOption, LocalCurrency } from "../types";
 
 /** Same rules as the API (tripPlanning/options/budget.ts). */
 const STAY_SHARE = 0.5;
-const TOLERANCE = 1.1;
+/** The budget is a ceiling: nothing over it counts as fitting. */
+const TOLERANCE = 1;
 
 const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
 
@@ -159,7 +160,7 @@ export function BudgetCheck({
     <section
       aria-labelledby="budget-heading"
       className={cn(
-        "rounded-3xl border p-5 sm:p-6",
+        "rounded-2xl border p-5 sm:p-6",
         over ? "border-sunset-300 bg-sunset-50/60" : "border-line bg-card",
       )}
     >
@@ -296,8 +297,9 @@ export function BudgetCheck({
 
       <p className="caption mt-3 inline-flex items-center gap-1.5">
         <Wallet className="size-3.5" aria-hidden />
-        Hotel prices are listing prices converted at today&apos;s ECB rate, not
-        quotes. Check before you book.
+        Travel is counted at the high end of Voyager&apos;s fare estimate. Hotel
+        prices are listings converted at today&apos;s rate, not quotes. Check
+        before you book.
       </p>
     </section>
   );

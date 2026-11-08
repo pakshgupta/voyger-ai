@@ -32,9 +32,10 @@ export function DeleteTripButton({
           remove.reset();
           setOpen(true);
         }}
+        aria-label="Delete trip"
         className="text-brick-700 hover:text-brick-700"
       >
-        <Trash2 /> Delete trip
+        <Trash2 /> <span className="hidden sm:inline">Delete trip</span>
       </Button>
 
       <Dialog open={open} onOpenChange={(next) => !remove.isPending && setOpen(next)}>

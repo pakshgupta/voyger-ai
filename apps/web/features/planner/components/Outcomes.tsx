@@ -16,7 +16,7 @@ export function SavedCard({
   onPlanAnother: () => void;
 }) {
   return (
-    <div className="bg-gradient-dawn mx-auto max-w-xl rounded-3xl border border-line p-8 text-center sm:p-12">
+    <div className="bg-gradient-dawn mx-auto max-w-xl rounded-2xl border border-line p-8 text-center sm:p-12">
       <div className="mx-auto grid size-16 place-items-center rounded-2xl bg-lagoon-50 text-lagoon-700">
         <CheckCircle2 className="size-8" aria-hidden />
       </div>
@@ -30,11 +30,11 @@ export function SavedCard({
       </p>
 
       <div className="mt-8 flex flex-wrap justify-center gap-3">
-        <Button asChild size="lg">
+        <Button asChild>
           <Link href={`${ROUTES.TRIP}?id=${trip.tripId}`}>Open your trip</Link>
         </Button>
 
-        <Button variant="outline" size="lg" onClick={onPlanAnother}>
+        <Button variant="outline" onClick={onPlanAnother}>
           Plan another
         </Button>
       </div>

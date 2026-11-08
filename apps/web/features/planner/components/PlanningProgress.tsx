@@ -38,7 +38,7 @@ export function PlanningProgress({
     <div
       role="status"
       aria-live="polite"
-      className="bg-gradient-dawn mx-auto max-w-xl rounded-3xl border border-line p-8 text-center sm:p-12"
+      className="bg-gradient-dawn mx-auto max-w-xl rounded-2xl border border-line p-8 text-center sm:p-12"
     >
       <div className="mx-auto grid size-16 place-items-center rounded-2xl bg-card text-sunset-600 shadow-card">
         <Sparkles className="size-7 animate-pulse-soft motion-reduce:animate-none" />
@@ -102,7 +102,7 @@ export function SavingProgress() {
   return (
     <div
       role="status"
-      className="mx-auto max-w-md rounded-3xl border border-line bg-card p-10 text-center shadow-card"
+      className="mx-auto max-w-md rounded-2xl border border-line bg-card p-10 text-center shadow-card"
     >
       <p className="heading-3">Saving your trip…</p>
       <p className="mt-2 text-ink-soft">Just a moment.</p>

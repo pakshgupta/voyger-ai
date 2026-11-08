@@ -2,6 +2,7 @@
 
 import { format, parseISO } from "date-fns";
 import {
+  LifeBuoy,
   CalendarDays,
   Hotel,
   Map as MapIcon,
@@ -44,7 +45,7 @@ function TodaySkeleton() {
         <Skeleton className="h-4 w-40" />
         <Skeleton className="h-12 w-72" />
       </div>
-      <Skeleton className="h-40 w-full rounded-3xl" />
+      <Skeleton className="h-40 w-full rounded-2xl" />
       <div className="space-y-3">
         <Skeleton className="h-24 w-full rounded-2xl" />
         <Skeleton className="h-24 w-full rounded-2xl" />
@@ -85,7 +86,7 @@ function Sidebar({
   return (
     <aside className="space-y-5">
       {view.stay && (
-        <section className="rounded-3xl border border-line bg-card p-5 shadow-soft sm:p-6">
+        <section className="rounded-2xl border border-line bg-card p-5 shadow-soft sm:p-6">
           <div className="flex items-center gap-2">
             <Hotel className="size-4 text-ocean-700" aria-hidden />
             <h2 className="heading-3">Your base</h2>
@@ -96,7 +97,7 @@ function Sidebar({
       )}
 
       {tomorrow && (
-        <section className="rounded-3xl border border-line bg-card p-5 shadow-soft sm:p-6">
+        <section className="rounded-2xl border border-line bg-card p-5 shadow-soft sm:p-6">
           <div className="flex items-center gap-2">
             <CalendarDays className="size-4 text-ocean-700" aria-hidden />
             <h2 className="heading-3">Tomorrow</h2>
@@ -193,6 +194,17 @@ function Traveling({ view }: { view: TodayTrip }) {
               )
             }
           />
+
+          <Link
+            href={`/safety?id=${view.trip._id}`}
+            className="flex items-center justify-between gap-3 rounded-xl border border-line bg-card px-4 py-3 text-sm transition-colors hover:bg-paper"
+          >
+            <span className="inline-flex items-center gap-2 font-semibold">
+              <LifeBuoy className="size-4 text-brick-700" aria-hidden />
+              Need help? Emergency numbers and help nearby
+            </span>
+            <span aria-hidden className="text-ink-soft">→</span>
+          </Link>
 
           {view.today && (
             <DayActions

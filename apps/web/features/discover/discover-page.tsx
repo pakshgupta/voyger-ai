@@ -25,7 +25,7 @@ function Finding() {
         Voyager is looking at what it knows about you and picking places. This
         takes a few seconds the first time.
       </p>
-      <Skeleton className="h-[26rem] rounded-3xl" />
+      <Skeleton className="h-[26rem] rounded-2xl" />
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {[0, 1, 2].map((i) => (
           <Skeleton key={i} className="h-96 rounded-2xl" />
@@ -40,7 +40,7 @@ export default function DiscoverPage() {
   // Prices follow the traveler's chosen currency once the profile is known.
   const currency = profile.isPending
     ? undefined
-    : (profile.data?.currency ?? "USD");
+    : (profile.data?.currency ?? "INR");
 
   const discover = useDiscover(currency);
   const refresh = useRefreshDiscover(currency);

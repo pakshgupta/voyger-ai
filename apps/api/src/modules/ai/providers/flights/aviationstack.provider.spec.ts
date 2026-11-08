@@ -106,6 +106,56 @@ describe('AviationstackProvider', () => {
     expect(flights[0].price).toBeUndefined();
   });
 
+  it('uses the route recent flights as the schedule for the date, in one call', async () => {
+    const recent = (
+      number: string,
+      date: string,
+      dep: string,
+      arr: string,
+    ) => ({
+      flight_date: date,
+      departure: { iata: 'BOM', scheduled: `${date}T${dep}:00+00:00` },
+      arrival: { iata: 'DED', scheduled: `${date}T${arr}:00+00:00` },
+      airline: { name: 'IndiGo' },
+      flight: { iata: number },
+    });
+    get.mockResolvedValueOnce({
+      data: {
+        data: [
+          recent('6E5156', '2026-11-07', '15:40', '17:55'),
+          recent('AI2741', '2026-11-07', '07:40', '09:55'),
+          // The same flight on another day is one schedule entry.
+          recent('6E5156', '2026-11-06', '15:40', '17:55'),
+          {
+            ...recent('AI9999', '2026-11-07', '10:00', '12:00'),
+            flight: { iata: 'AI9999', codeshared: {} },
+          },
+        ],
+      },
+    });
+
+    const { flights } = await provider.search({
+      origin: 'BOM',
+      destination: 'DED',
+      departureDate: '2026-11-25',
+    });
+
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(get).toHaveBeenCalledWith(
+      '/flights',
+      expect.objectContaining({
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+        params: expect.objectContaining({ dep_iata: 'BOM', arr_iata: 'DED' }),
+      }),
+    );
+    expect(
+      flights.map((f) => [f.flightNumber, f.departureAt, f.arrivalAt]),
+    ).toEqual([
+      ['AI2741', '2026-11-25T07:40', '2026-11-25T09:55'],
+      ['6E5156', '2026-11-25T15:40', '2026-11-25T17:55'],
+    ]);
+  });
+
   it('returns no flights when nothing matches the route', async () => {
     get.mockResolvedValue({
       data: {

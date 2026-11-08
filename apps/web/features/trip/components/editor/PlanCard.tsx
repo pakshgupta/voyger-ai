@@ -61,21 +61,27 @@ function TimeLabel({ item }: { item: PlanItem }) {
   const pinned = item.pinnedAt !== null;
 
   return (
-    <div className="w-16 shrink-0 pt-0.5 text-right sm:w-[4.5rem]">
+    <div className="w-12 shrink-0 pt-0.5 text-right sm:w-[4.5rem]">
       <motion.p
         key={item.start}
         initial={{ opacity: 0.2, y: -3 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35 }}
         className={cn(
-          "font-display text-lg leading-tight tabular-nums",
+          "text-[0.9375rem] leading-tight tabular-nums sm:font-display sm:text-lg",
           pinned ? "font-semibold text-foreground" : "font-medium text-ink-soft",
         )}
       >
         {pinned ? "" : <span aria-hidden>~</span>}
         {formatClock(item.start)}
       </motion.p>
-      <p className="mt-0.5 inline-flex items-center gap-1 text-[0.6875rem] font-semibold uppercase tracking-wide text-ink-mute">
+      <p
+        className={cn(
+          "mt-0.5 items-center gap-1 text-[0.6875rem] font-semibold uppercase tracking-wide text-ink-mute",
+          // "~" already says "about" on a phone; a pin still shows.
+          pinned ? "inline-flex" : "hidden sm:inline-flex",
+        )}
+      >
         {pinned ? (
           <>
             <Pin className="size-3 text-sunset-700" aria-hidden /> Pinned
@@ -129,7 +135,7 @@ export function PlanCard({
         animate={{ opacity: 1, scale: 1 }}
         transition={{ type: "spring", stiffness: 500, damping: 40 }}
         className={cn(
-          "group flex items-start gap-3 rounded-2xl border bg-card p-3 shadow-soft transition-shadow sm:gap-4 sm:p-4",
+          "group flex items-start gap-2 rounded-xl border bg-card p-2.5 transition-shadow sm:gap-4 sm:p-4",
           isDragging
             ? "border-ocean-300 shadow-lift ring-2 ring-ocean-200"
             : clashTitle
@@ -143,7 +149,7 @@ export function PlanCard({
           type="button"
           aria-label={`Move ${item.title}`}
           disabled={disabled}
-          className="-ml-1 mt-1 grid size-9 shrink-0 cursor-grab touch-none place-items-center rounded-lg text-ink-mute outline-none transition-colors hover:bg-paper-deep hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring active:cursor-grabbing disabled:invisible"
+          className="-ml-1 mt-0.5 grid size-7 shrink-0 cursor-grab sm:size-9 touch-none place-items-center rounded-lg text-ink-mute outline-none transition-colors hover:bg-paper-deep hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring active:cursor-grabbing disabled:invisible"
           {...attributes}
           {...listeners}
         >
@@ -177,7 +183,7 @@ export function PlanCard({
 
           <h4
             className={cn(
-              "heading-3 mt-1 leading-snug",
+              "mt-1 text-[0.9375rem] font-semibold leading-snug",
               skipped && "line-through decoration-ink-mute",
             )}
           >

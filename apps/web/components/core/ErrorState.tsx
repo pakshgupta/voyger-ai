@@ -27,7 +27,7 @@ export function ErrorState({
     <div
       role="alert"
       className={cn(
-        "flex flex-col items-center justify-center rounded-3xl border border-line bg-card px-6 py-16 text-center shadow-card",
+        "flex flex-col items-center justify-center rounded-2xl border border-line bg-card px-6 py-16 text-center shadow-card",
         className,
       )}
     >

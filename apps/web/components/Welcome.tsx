@@ -6,14 +6,15 @@ import {
   BedDouble,
   CalendarClock,
   Check,
-  CloudSun,
   Coins,
   Hand,
+  LifeBuoy,
   Lock,
   MapPin,
   Pin,
   ShieldCheck,
   Train,
+  TrainFront,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
@@ -351,10 +352,10 @@ export default function Welcome() {
         <div className="border-y border-line bg-card px-4 py-5 sm:px-6">
           <ul className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-8 gap-y-2 text-sm font-medium text-ink-soft">
             {[
-              { Icon: BedDouble, t: "Live hotel and restaurant listings" },
-              { Icon: CloudSun, t: "Forecasts for your exact dates" },
-              { Icon: Coins, t: "Daily exchange rates" },
-              { Icon: MapPin, t: "Maps of every day" },
+              { Icon: TrainFront, t: "Nearest airport and railway station" },
+              { Icon: Coins, t: "Your budget is a hard limit" },
+              { Icon: BedDouble, t: "Real hotels, with prices" },
+              { Icon: LifeBuoy, t: "Help and safety on every trip" },
             ].map(({ Icon, t }) => (
               <li key={t} className="flex items-center gap-2">
                 <Icon className="size-4 text-ocean-600" aria-hidden /> {t}

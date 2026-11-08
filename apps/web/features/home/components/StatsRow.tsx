@@ -14,24 +14,23 @@ interface TileProps {
 
 function StatTile({ icon, tone, value, label }: TileProps) {
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-line bg-card p-4 shadow-soft sm:flex-row sm:items-center sm:gap-3.5">
+    <div className="flex items-center gap-2.5 px-3 py-3 sm:px-4">
       <div
         aria-hidden
         className={cn(
-          "grid size-9 shrink-0 place-items-center rounded-lg sm:size-10 [&_svg]:size-[1.125rem]",
+          "hidden size-8 shrink-0 place-items-center rounded-lg sm:grid [&_svg]:size-4",
           tone,
         )}
       >
         {icon}
       </div>
 
-      <div>
-        <p className="font-display text-2xl font-bold leading-none tracking-tight text-foreground tabular-nums">
+      <p className="leading-tight">
+        <span className="block text-lg font-semibold tabular-nums text-foreground">
           {value}
-        </p>
-
-        <p className="mt-1 text-[0.8125rem] leading-tight text-ink-soft">{label}</p>
-      </div>
+        </span>
+        <span className="text-xs text-ink-soft">{label}</span>
+      </p>
     </div>
   );
 }
@@ -49,9 +48,12 @@ export function StatsRow({ trips, memories }: StatsRowProps) {
   const daysTravelled = counted
     .filter((t) => DONE.has(t.status))
     .reduce((sum, t) => sum + t.totalDays, 0);
+  // Before the first trip is over, days planned says more than a zero.
+  const daysPlanned = counted.reduce((sum, t) => sum + t.totalDays, 0);
+  const days = daysTravelled > 0 ? daysTravelled : daysPlanned;
 
   return (
-    <div className="grid grid-cols-3 gap-3 sm:gap-4">
+    <div className="grid grid-cols-3 divide-x divide-line rounded-xl border border-line bg-card">
       <StatTile
         icon={<Luggage />}
         tone="bg-ocean-50 text-ocean-700"
@@ -61,8 +63,8 @@ export function StatsRow({ trips, memories }: StatsRowProps) {
       <StatTile
         icon={<Sun />}
         tone="bg-ocean-50 text-ocean-700"
-        value={String(daysTravelled)}
-        label="Days travelled"
+        value={String(days)}
+        label={daysTravelled > 0 ? "Days travelled" : "Days planned"}
       />
       <StatTile
         icon={<BookHeart />}

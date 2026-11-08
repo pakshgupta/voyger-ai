@@ -1,11 +1,10 @@
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import type { PlannerGrounding } from 'src/modules/ai/agents/planner/planner.prompt';
-import type { AirportResolver } from 'src/modules/ai/providers/flights/airport-resolver.interface';
+import { GettingThereAgent } from 'src/modules/ai/agents/gettingThere/gettingThere.agent';
 import type { FlightProvider } from 'src/modules/ai/providers/flights/flight-provider.interface';
 import type { HotelProvider } from 'src/modules/ai/providers/hotels/hotel-provider.interface';
 import type { PlacesProvider } from 'src/modules/ai/providers/places/places-provider.interface';
 import {
-  AIRPORT_RESOLVER,
   FLIGHT_PROVIDER,
   HOTEL_PROVIDER,
   PLACES_PROVIDER,
@@ -14,6 +13,7 @@ import {
 import type { RestaurantProvider } from 'src/modules/ai/providers/restaurants/restaurant-provider.interface';
 import type {
   FlightOption,
+  GettingThere,
   HotelOption,
   OptionSection,
   OptionsRequest,
@@ -25,24 +25,32 @@ import type {
 import { exchangeRate, listedCurrency } from './fx';
 import {
   describeWeatherCode,
+  destinationCountry,
   isWetDay,
   placePosition,
   tripWeather,
 } from './trip-weather';
 import { VENUE_LOCATOR, type VenueLocator } from './venue-locator';
-import { guideBudget, nightsBetween } from './budget';
+import {
+  budgetAfterTravel,
+  guideBudget,
+  MIN_DAILY_INR,
+  nightsBetween,
+} from './budget';
 import { localCurrencyFor } from './local-currency';
 import {
   haversineKm,
   journeyFor,
   roundKm,
   journeyHours,
-  wantsFlights,
   type TravelMode,
 } from './journey';
+import { chosenTravel, gatherGettingThere } from './getting-there';
 
 /** Per section: a slow provider must not hold up the whole plan. */
 export const SECTION_TIMEOUT_MS = 25_000;
+/** Travel options include a model call on top of the lookups. */
+export const TRAVEL_TIMEOUT_MS = 60_000;
 
 const HOTELS = 10;
 /** Always include this many of the cheapest listed hotels. */
@@ -50,8 +58,14 @@ const CHEAPEST_HOTELS = 4;
 const BUDGET_STAYS_PER_KIND = 5;
 const RESTAURANTS = 12;
 const PLACES = 12;
-const FLIGHTS = 6;
-/** Coordinates looked up per run (each is a paid Google call). */
+/**
+ * Government rest houses are mapped as guest houses, but the public can't
+ * book them (officers' and departmental guest houses, circuit houses).
+ */
+export const OFFICIAL_STAY =
+  /\b(government|govt\.?|officers?'?|circuit house|inspection bungalow|forest rest house|pwd|survey of india|cantonment|army|air force|navy|railways? (rest|guest) house|ongc|ntpc|bsnl)\b/i;
+
+/** Coordinates looked up per run. */
 const MAX_LOOKUPS = 12;
 const LOOKUP_TIMEOUT_MS = 8_000;
 
@@ -71,9 +85,9 @@ const unavailable = <T>(what: string): OptionSection<T> => ({
   note: `Live ${what} aren't available right now. The plan can still be made without them.`,
 });
 
-/** A Google Maps search for a named place in the destination. */
+/** An OpenStreetMap search for a named place in the destination. */
 export const mapsUrl = (name: string, destination: string) =>
-  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name}, ${destination}`)}`;
+  `https://www.openstreetmap.org/search?query=${encodeURIComponent(`${name}, ${destination}`)}`;
 
 /** "$271" / "₹12,450" / "€1.234" -> 271 / 12450 / 1234; ranges use the low end. */
 export function parseListedPrice(display?: string): number | undefined {
@@ -105,7 +119,7 @@ export class TripOptionsService {
     private readonly restaurants: RestaurantProvider,
     @Inject(PLACES_PROVIDER) private readonly places: PlacesProvider,
     @Inject(FLIGHT_PROVIDER) private readonly flights: FlightProvider,
-    @Inject(AIRPORT_RESOLVER) private readonly airports: AirportResolver,
+    private readonly gettingThere: GettingThereAgent,
     @Optional()
     @Inject(VENUE_LOCATOR)
     private readonly locator?: VenueLocator,
@@ -115,24 +129,20 @@ export class TripOptionsService {
     const mode = request.travelMode ?? 'unsure';
     const journey = journeyFor(request.origin, request.destination, mode);
 
-    const [hotels, restaurants, places, flights, weather, local, trip] =
+    const [hotels, restaurants, places, travel, weather, local, trip, floor] =
       await Promise.all([
         this.section('hotels', () => this.findStays(request)),
         this.section('restaurants', () => this.findRestaurants(request)),
         this.section('things to do', () => this.findPlaces(request)),
-        this.section('flights', async () => {
-          const j = await journey;
-          return wantsFlights(mode, j?.straightKm ?? null)
-            ? this.findFlights(request)
-            : notSearched<FlightOption>(
-                mode === 'unsure'
-                  ? `It's only about ${j?.straightKm} km away, so flights weren't searched.`
-                  : `You're going ${MODE_WORDS[mode]}, so flights weren't searched.`,
-              );
-        }),
+        this.section(
+          'ways to get there',
+          () => this.findTravel(request),
+          TRAVEL_TIMEOUT_MS,
+        ),
         this.section('weather', () => this.findWeather(request)),
         localCurrencyFor(request.destination, request.currency),
         journey,
+        costFloorFor(request.destination, request.currency),
       ]);
 
     await this.locateMissing(
@@ -145,11 +155,20 @@ export class TripOptionsService {
       hotels,
       restaurants,
       places,
-      flights,
+      flights: flightsFrom(travel, request, mode),
+      travel,
       weather,
       ...(local && { local }),
       ...(trip && { journey: trip }),
+      ...(floor && { costFloor: floor }),
     };
+  }
+
+  private findTravel(request: OptionsRequest): Promise<GettingThere> {
+    return gatherGettingThere(
+      { agent: this.gettingThere, flights: this.flights },
+      request,
+    );
   }
 
   /**
@@ -161,7 +180,8 @@ export class TripOptionsService {
     if (!centre) return;
 
     for (const hotel of hotels) {
-      if (hotel.latitude === undefined || hotel.longitude === undefined) continue;
+      if (hotel.latitude === undefined || hotel.longitude === undefined)
+        continue;
 
       hotel.centreKm = roundKm(
         haversineKm(centre, {
@@ -252,7 +272,7 @@ export class TripOptionsService {
     const seen = new Set<string>();
     return results.flat().flatMap(({ place, category }): HotelOption[] => {
       const key = place.name.toLowerCase();
-      if (seen.has(key)) return [];
+      if (seen.has(key) || OFFICIAL_STAY.test(place.name)) return [];
       seen.add(key);
 
       return [
@@ -308,12 +328,20 @@ export class TripOptionsService {
       startDate: string;
       endDate: string;
       stayType?: 'hotel' | 'budget' | 'none';
+      travelId?: string | null;
     },
   ): PlannerGrounding {
-    const guide =
+    // Travel is paid first, at the high estimate; the stay and the days are
+    // planned inside what's left.
+    const afterTravel =
       trip?.budget && trip.budget > 0
+        ? budgetAfterTravel(trip.budget, options, trip.travelId)
+        : null;
+    const travel = chosenTravel(options.travel, trip?.travelId);
+    const guide =
+      afterTravel && trip
         ? guideBudget({
-            budget: trip.budget,
+            budget: afterTravel.remaining,
             startDate: trip.startDate,
             endDate: trip.endDate,
             hotels: options.hotels.items,
@@ -357,11 +385,30 @@ export class TripOptionsService {
         from: options.journey.from,
         mode: options.journey.mode,
         straightKm: options.journey.straightKm,
-        hours: journeyHours(options.journey.mode, options.journey.straightKm),
+        hours:
+          travel?.hoursOneWay ??
+          journeyHours(options.journey.mode, options.journey.straightKm),
+      },
+      travel: travel && {
+        title: travel.title,
+        mode: travel.mode,
+        legs: travel.legs.map((l) => ({
+          mode: l.mode,
+          from: l.from,
+          to: l.to,
+          hours: l.hours,
+          note: l.note,
+        })),
+        hoursOneWay: travel.hoursOneWay,
+        fareHigh: travel.fareHigh,
+        headline: options.travel?.headline,
       },
       stayType: trip?.stayType,
       budget: guide
         ? {
+            total: trip?.budget ?? 0,
+            travel: travel?.fareHigh ?? 0,
+            remaining: afterTravel?.remaining ?? 0,
             nights: guide.nights,
             stayLimit: guide.stayLimit,
             dailySpend: guide.dailySpend,
@@ -389,18 +436,19 @@ export class TripOptionsService {
     };
   }
 
-  private async section<T>(
+  private async section<T, S extends OptionSection<T> = OptionSection<T>>(
     label: string,
-    run: () => Promise<OptionSection<T>>,
-  ): Promise<OptionSection<T>> {
+    run: () => Promise<S>,
+    timeoutMs = SECTION_TIMEOUT_MS,
+  ): Promise<S> {
     try {
-      return await withTimeout(run(), SECTION_TIMEOUT_MS);
+      return await withTimeout(run(), timeoutMs);
     } catch (error) {
       this.logger.warn(
         `Options for ${label} failed: ${error instanceof Error ? error.message : String(error)}`,
       );
 
-      return unavailable<T>(label);
+      return unavailable<T>(label) as S;
     }
   }
 
@@ -517,95 +565,83 @@ export class TripOptionsService {
   private findWeather(request: OptionsRequest): Promise<WeatherOutlook> {
     return tripWeather(request.destination, request.startDate, request.endDate);
   }
-
-  private async findFlights(
-    request: OptionsRequest,
-  ): Promise<OptionSection<FlightOption>> {
-    if (!request.origin) {
-      return {
-        status: 'needs_origin',
-        items: [],
-        note: 'Add where you are flying from to see flight options.',
-      };
-    }
-
-    const links = [flightSearchLink(request)];
-
-    const [origin, destination] = await Promise.all([
-      this.airports.resolveIataCode(request.origin),
-      this.airports.resolveIataCode(request.destination),
-    ]);
-
-    if (!origin || !destination) {
-      const missing = !origin ? request.origin : request.destination;
-
-      return {
-        status: 'empty',
-        items: [],
-        note: `We couldn't match an airport for ${missing}. Search by city to compare nearby airports.`,
-        links,
-      };
-    }
-
-    try {
-      const result = await this.flights.search({
-        origin,
-        destination,
-        departureDate: request.startDate,
-        returnDate: request.endDate,
-        adults: request.travelers,
-        currencyCode: request.currency,
-        maxResults: FLIGHTS,
-      });
-
-      const section = toSection(
-        result.flights.slice(0, FLIGHTS).map((f): FlightOption => ({
-          id: f.id,
-          airline: f.airline,
-          flightNumber: f.flightNumber,
-          origin: f.origin,
-          destination: f.destination,
-          departureAt: f.departureAt,
-          arrivalAt: f.arrivalAt,
-          duration: f.duration,
-          stops: f.stops,
-          price: f.price,
-          currency: f.currency,
-          source: f.source,
-        })),
-        `No non-stop scheduled flights were found from ${origin} to ${destination} on ${request.startDate}. Connecting flights can still exist, so compare them on a flight search.`,
-      );
-
-      return section.status === 'ok'
-        ? {
-            ...section,
-            note: 'Non-stop schedules for your departure day. Fares are not included, so compare prices on a flight search.',
-            links,
-          }
-        : { ...section, links };
-    } catch (error) {
-      this.logger.warn(
-        `Flight search failed: ${error instanceof Error ? error.message : String(error)}`,
-      );
-
-      return {
-        status: 'unavailable',
-        items: [],
-        note: `Live fares for ${origin} to ${destination} aren't available right now. Compare them on a flight search.`,
-        links,
-      };
-    }
-  }
 }
 
-/** A pre-filled search on Google Flights, which also handles nearby airports. */
-export function flightSearchLink(request: OptionsRequest) {
-  const query = `Flights from ${request.origin} to ${request.destination} on ${request.startDate} through ${request.endDate}`;
+/** Skyscanner India's search for the outbound flight, to compare live fares. */
+export function flightSearchLink(
+  origin: string,
+  destination: string,
+  date: string,
+) {
+  const yymmdd = date.slice(2).replace(/-/g, '');
 
   return {
-    label: 'Compare fares on Google Flights',
-    url: `https://www.google.com/travel/flights?q=${encodeURIComponent(query)}`,
+    label: 'Compare live fares on Skyscanner',
+    url: `https://www.skyscanner.co.in/transport/flights/${origin.toLowerCase()}/${destination.toLowerCase()}/${yymmdd}/`,
   };
+}
+
+/**
+ * The flights section, from the schedules the travel step found (one search
+ * per run: Aviationstack is tightly rate limited).
+ */
+export function flightsFrom(
+  travel: GettingThere,
+  request: OptionsRequest,
+  mode: TravelMode,
+): OptionSection<FlightOption> {
+  if (travel.status === 'needs_origin') {
+    return {
+      status: 'needs_origin',
+      items: [],
+      note: 'Add where you are flying from to see flight options.',
+    };
+  }
+
+  const flightOptions = travel.items.filter((o) => o.mode === 'flight');
+  const pick =
+    chosenTravel(travel)?.mode === 'flight'
+      ? chosenTravel(travel)
+      : flightOptions[0];
+  const items = pick?.flights ?? flightOptions.flatMap((o) => o.flights ?? []);
+  const sample = items[0];
+  const links = sample
+    ? [flightSearchLink(sample.origin, sample.destination, request.startDate)]
+    : [];
+
+  if (items.length) {
+    return {
+      status: 'ok',
+      items,
+      note: 'Non-stop flights that fly this route. Fares are not included, so compare prices before you book.',
+      links,
+    };
+  }
+
+  if (travel.status === 'unavailable') {
+    return {
+      status: 'unavailable',
+      items: [],
+      note: "Live flight schedules aren't available right now.",
+    };
+  }
+
+  // Travel couldn't be worked out at all (a place wasn't found): say why.
+  if (!travel.items.length && travel.note) {
+    return notSearched(travel.note);
+  }
+
+  if (mode !== 'flight' && mode !== 'unsure') {
+    return notSearched(
+      `You're going ${MODE_WORDS[mode]}, so flights weren't searched.`,
+    );
+  }
+
+  return notSearched(
+    flightOptions.length
+      ? 'No non-stop schedules were found for this route. Connecting flights can still exist.'
+      : "Flying isn't a practical way to make this trip.",
+  );
 }
 
 const MODE_WORDS: Record<TravelMode, string> = {
@@ -615,6 +651,23 @@ const MODE_WORDS: Record<TravelMode, string> = {
   own_vehicle: 'by your own vehicle',
   unsure: '',
 };
+
+/**
+ * The leanest realistic day per person, in the trip currency. Undefined
+ * when there's no rate to convert with: then nothing is assumed.
+ */
+export async function costFloorFor(
+  destination: string,
+  currency: string,
+): Promise<{ dailyPerPerson: number } | undefined> {
+  const country = await destinationCountry(destination).catch(() => null);
+  // Unknown is not "abroad": assume nothing rather than the wrong thing.
+  if (!country) return undefined;
+  const inr = country === 'IN' ? MIN_DAILY_INR.domestic : MIN_DAILY_INR.abroad;
+  const rate = await exchangeRate('INR', currency).catch(() => null);
+
+  return rate ? { dailyPerPerson: Math.round(inr * rate) } : undefined;
+}
 
 /** A section that was deliberately not searched, with the reason. */
 function notSearched<T>(note: string): OptionSection<T> {

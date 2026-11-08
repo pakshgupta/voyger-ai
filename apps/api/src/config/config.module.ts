@@ -4,7 +4,6 @@ import { ProviderConfigService } from './provider-config.service';
 
 import {
   amadeusConfig,
-  googleConfig,
   openAIConfig,
   openWeatherConfig,
   resendConfig,
@@ -15,13 +14,7 @@ import {
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      load: [
-        openWeatherConfig,
-        googleConfig,
-        openAIConfig,
-        amadeusConfig,
-        resendConfig,
-      ],
+      load: [openWeatherConfig, openAIConfig, amadeusConfig, resendConfig],
     }),
   ],
   providers: [ProviderConfigService],

@@ -1,7 +1,6 @@
 import { ConfigService } from '@nestjs/config';
 
 import type { AIRequest } from '../types/ai.request.type';
-import { AnthropicProvider } from './anthropic.provider';
 import { OpenAIProvider } from './openai.provider';
 
 const config = (values: Record<string, string>) =>
@@ -105,61 +104,5 @@ describe('OpenAIProvider messages', () => {
       { role: 'user', content: 'u' },
     ]);
     expect(response.toolCalls).toBeUndefined();
-  });
-});
-
-describe('AnthropicProvider messages', () => {
-  it('merges tool results into one user turn and parses tool_use', async () => {
-    const provider = new AnthropicProvider(config({ ANTHROPIC_API_KEY: 'k' }));
-    const create = jest.fn().mockResolvedValue({
-      content: [
-        { type: 'text', text: 'done' },
-        { type: 'tool_use', id: 't1', name: 'search', input: { q: 'z' } },
-      ],
-      stop_reason: 'tool_use',
-      usage: { input_tokens: 1, output_tokens: 2 },
-    });
-    (provider as unknown as { client: unknown }).client = {
-      messages: { create },
-    };
-
-    const response = await provider.chat(request);
-    const args = (create.mock.calls as unknown[][])[0][0] as {
-      system: string;
-      messages: unknown[];
-      tools: unknown[];
-    };
-
-    expect(args.system).toBe('be brief');
-    expect(args.messages).toEqual([
-      { role: 'user', content: [{ type: 'text', text: 'find x' }] },
-      {
-        role: 'assistant',
-        content: [
-          { type: 'text', text: 'ok' },
-          { type: 'tool_use', id: 'c1', name: 'search', input: { q: 'x' } },
-          { type: 'tool_use', id: 'c2', name: 'search', input: { q: 'y' } },
-        ],
-      },
-      {
-        role: 'user',
-        content: [
-          { type: 'tool_result', tool_use_id: 'c1', content: 'r1' },
-          {
-            type: 'tool_result',
-            tool_use_id: 'c2',
-            content: 'boom',
-            is_error: true,
-          },
-        ],
-      },
-    ]);
-    expect(args.tools).toEqual([
-      { name: 'search', description: 'find', input_schema: { type: 'object' } },
-    ]);
-    expect(response.content).toBe('done');
-    expect(response.toolCalls).toEqual([
-      { id: 't1', name: 'search', arguments: { q: 'z' } },
-    ]);
   });
 });

@@ -1,7 +1,9 @@
 import type {
+  BudgetAnswer,
   PlanDecision,
   PlanRun,
   StartPlanBody,
+  StayAnswer,
 } from "@/features/planner/types";
 
 import { request } from "../api";
@@ -34,11 +36,30 @@ export const plannerService = {
     );
   },
 
-  /** When the budget can't cover the cheapest stay: plan anyway, or stop. */
-  answerBudget(runId: string, proceed: boolean) {
-    return request.post<PlanRun, { proceed: boolean }>(
+  /** Step 1: how to get there and back (or stop to change details). */
+  answerTravel(runId: string, answer: BudgetAnswer) {
+    return request.post<PlanRun, BudgetAnswer>(
+      plannerEndpoints.travel(runId),
+      answer,
+    );
+  },
+
+  /** Step 2: where to stay, or `hotelId: null` to let Voyager choose. */
+  answerStay(runId: string, answer: StayAnswer) {
+    return request.post<PlanRun, StayAnswer>(
+      plannerEndpoints.stay(runId),
+      answer,
+    );
+  },
+
+  /**
+   * When the budget can't cover the trip: carry on with a way there that
+   * fits (`travelId`), or stop to change the details.
+   */
+  answerBudget(runId: string, answer: BudgetAnswer) {
+    return request.post<PlanRun, BudgetAnswer>(
       plannerEndpoints.budget(runId),
-      { proceed },
+      answer,
     );
   },
 };

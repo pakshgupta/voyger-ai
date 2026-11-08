@@ -20,14 +20,19 @@ import type {
 import type { DraftTripPlanInput } from '../schema/draft-trip-plan.schema';
 import { ReviewTripPlanSchema } from '../schema/review-trip-plan.schema';
 import {
-  budgetWarning,
+  budgetAfterTravel,
+  checkFeasibility,
   guideBudget,
-  type BudgetWarning,
+  type Feasibility,
 } from '../options/budget';
 import { budgetIssues, validatePlan } from './plan-validation';
+import { clearDoubleCounts } from './plan-costs';
+import { chosenTravel } from '../options/getting-there';
+import { stayStep, travelStep } from '../options/steps';
 import {
   BudgetAnswerSchema,
   PlanDecisionSchema,
+  StayAnswerSchema,
   type PlanPicks,
   type StartPlanRunInput,
 } from './plannerGraph.schema';
@@ -37,6 +42,10 @@ export const MAX_PLAN_GENERATIONS = 3;
 
 export type PlanRunStatus =
   | 'drafting'
+  /** Step 1: choosing how to get there and back. */
+  | 'awaiting_travel'
+  /** Step 2: choosing where to stay. */
+  | 'awaiting_stay'
   | 'awaiting_budget'
   | 'awaiting_approval'
   | 'approved'
@@ -70,6 +79,7 @@ export interface PlannerGraphDeps {
         startDate: string;
         endDate: string;
         stayType?: 'hotel' | 'budget' | 'none';
+        travelId?: string | null;
       },
     ): PlannerGrounding;
   };
@@ -82,10 +92,13 @@ export interface PlannerGraphDeps {
   maxGenerations?: number;
 }
 
-/** Payload surfaced when the budget can't cover even the cheapest stay. */
+/**
+ * Payload surfaced when the budget can't cover even the leanest version of
+ * the trip: why, and what would make it work.
+ */
 export interface BudgetCheckRequest {
   type: 'budget_check';
-  warning: BudgetWarning;
+  feasibility: Feasibility;
 }
 
 /** Payload surfaced to the human when the run pauses for approval. */
@@ -110,6 +123,10 @@ const PlannerState = Annotation.Root({
   feedback: last<string[]>(() => []),
   /** What the traveler last asked the plan to be rebuilt around. */
   picks: last<PlanPicks | null>(() => null),
+  /** The way there the plan is built around; null means Voyager's pick. */
+  travelId: last<string | null>(() => null),
+  /** The stay the traveler chose; null lets Voyager choose. */
+  stayId: last<string | null>(() => null),
   generations: last<number>(() => 0),
   stage: last<PlanStage>(() => 'finding_options'),
   status: last<PlanRunStatus>(() => 'drafting'),
@@ -120,10 +137,20 @@ type State = typeof PlannerState.State;
 export type PlannerGraphState = State;
 
 /**
- *   START -> gather -> budgetCheck -> generate -> validate --ok--> approval --approved--> persist -> END
+ *   START -> gather -> travelChoice -> budgetCheck -> stayChoice -> generate -> validate --ok--> approval --approved--> persist -> END
  *
- *   budgetCheck: pauses only when the budget can't cover the cheapest stay;
- *   "change details" ends the run there, "plan anyway" carries on.
+ *   The traveler decides step by step before anything is drafted:
+ *   travelChoice: how to get there and back (pauses when there are options);
+ *   only a way that fits the budget can be chosen.
+ *   stayChoice: where to stay (pauses when there are stays to pick from), or
+ *   let Voyager choose; a stay that leaves too little is refused.
+ *   Either step can end the run so the traveler can change their details.
+ *
+ *   budgetCheck: pauses only when the budget can't cover even the leanest
+ *   version of the trip (travel there and back, the cheapest stay, frugal
+ *   days). The traveler can switch to a way there that fits; otherwise the
+ *   run ends so they can change the details. There is no "plan anyway": a
+ *   plan that can't fit would only pretend to.
  *
  *                         ^           |                 |
  *                         |   issues, budget left       +--rejected + feedback, budget left
@@ -152,24 +179,57 @@ export function createPlannerGraph(deps: PlannerGraphDeps) {
       travelMode: request.travelMode,
       stayType: request.stayType,
       budget: request.budget,
+      userId: state.userId,
     });
 
     return { options, stage: 'drafting' as const };
   };
 
-  const budgetCheck = (state: State) => {
-    // Pauses the run when no listed stay leaves room in the budget, before a
-    // paid model call. Side-effect free: it re-runs on resume.
+  const travelChoice = (state: State) => {
+    // Step 1. Side-effect free: everything before interrupt() re-runs on resume.
     const { request } = requireInput(state);
-    const warning = budgetWarning(request, state.options?.hotels.items ?? []);
+    const step = travelStep(request, state.options);
+    if (!step) return {};
 
-    if (!warning) return {};
+    const answer = BudgetAnswerSchema.parse(interrupt(step));
 
-    const payload: BudgetCheckRequest = { type: 'budget_check', warning };
-    const answer = BudgetAnswerSchema.parse(interrupt(payload));
+    // The service checks the choice exists and fits before resuming.
+    return answer.proceed && answer.travelId
+      ? { travelId: answer.travelId }
+      : { status: 'rejected' as const };
+  };
+
+  const stayChoice = (state: State) => {
+    // Step 2. Side-effect free, as above.
+    const { request } = requireInput(state);
+    const step = stayStep(request, state.options, state.travelId);
+    if (!step) return {};
+
+    const answer = StayAnswerSchema.parse(interrupt(step));
 
     return answer.proceed
-      ? { stage: 'drafting' as const }
+      ? { stayId: answer.hotelId ?? null, stage: 'drafting' as const }
+      : { status: 'rejected' as const };
+  };
+
+  const budgetCheck = (state: State) => {
+    // Pauses the run when the budget can't cover the trip, before a paid
+    // model call. Side-effect free: it re-runs on resume.
+    const { request } = requireInput(state);
+    const feasibility = checkFeasibility(
+      request,
+      state.options,
+      state.travelId,
+    );
+
+    if (!feasibility || feasibility.fits) return {};
+
+    const payload: BudgetCheckRequest = { type: 'budget_check', feasibility };
+    const answer = BudgetAnswerSchema.parse(interrupt(payload));
+
+    // The service only lets a run go on with a way there that fits.
+    return answer.proceed && answer.travelId
+      ? { travelId: answer.travelId, stage: 'drafting' as const }
       : { status: 'rejected' as const };
   };
 
@@ -182,18 +242,39 @@ export function createPlannerGraph(deps: PlannerGraphDeps) {
         }
       : undefined;
 
+    const grounding = state.options
+      ? deps.options.toGrounding(state.options, {
+          ...input.request,
+          travelId: state.travelId,
+        })
+      : undefined;
+    // The traveler chose the stay: it's the only one the planner may use.
+    const chosenStay = state.stayId
+      ? state.options?.hotels.items.find((h) => h.id === state.stayId)
+      : undefined;
+    if (grounding && chosenStay) {
+      grounding.hotels = grounding.hotels.filter(
+        (h) => h.name === chosenStay.name,
+      );
+    }
+
     const drafted = await deps.planner.execute(
       state.userId,
       { ...input.request, currency: input.currency },
       revision,
-      state.options
-        ? deps.options.toGrounding(state.options, input.request)
-        : undefined,
+      grounding,
+    );
+    // Travel and the stay are costed apart: clear them from the activities
+    // so they aren't counted twice.
+    const costed = clearDoubleCounts(
+      drafted,
+      chosenTravel(state.options?.travel, state.travelId),
+      input.request.destination,
     );
     // A name the traveler chose wins over the one the model made up.
     const plan = input.request.tripName
-      ? { ...drafted, tripTitle: input.request.tripName }
-      : drafted;
+      ? { ...costed, tripTitle: input.request.tripName }
+      : costed;
 
     return {
       plan,
@@ -208,10 +289,14 @@ export function createPlannerGraph(deps: PlannerGraphDeps) {
   const validate = (state: State) => {
     const { request, currency } = requireInput(state);
     const plan = state.plan as PlannerResponse;
+    // Travel is paid first; the stay and the days share what's left.
+    const afterTravel = request.budget
+      ? budgetAfterTravel(request.budget, state.options, state.travelId)
+      : null;
     const guide =
-      request.budget && state.options
+      afterTravel && state.options
         ? guideBudget({
-            budget: request.budget,
+            budget: afterTravel.remaining,
             startDate: request.startDate,
             endDate: request.endDate,
             hotels: state.options.hotels.items,
@@ -219,7 +304,12 @@ export function createPlannerGraph(deps: PlannerGraphDeps) {
         : null;
     const issues = [
       ...validatePlan(plan, request),
-      ...budgetIssues(plan, { ...request, currency }, guide),
+      ...budgetIssues(
+        plan,
+        { ...request, currency },
+        guide,
+        afterTravel?.travel,
+      ),
     ];
 
     return {
@@ -262,6 +352,8 @@ export function createPlannerGraph(deps: PlannerGraphDeps) {
         ...(decision.feedback ? [decision.feedback] : []),
       ],
       picks: hasPicks(decision.picks) ? decision.picks : state.picks,
+      // A hotel picked at review replaces the one chosen at step 2.
+      stayId: decision.picks?.hotelId ?? state.stayId,
     };
   };
 
@@ -281,54 +373,78 @@ export function createPlannerGraph(deps: PlannerGraphDeps) {
         travelers: request.travelers,
         plan: state.plan,
       }),
-      // Kept with the trip so it shows what the review showed.
-      { options: state.options, picks: state.picks },
+      // Kept with the trip so it shows what the review showed, including the
+      // way there the plan was built around.
+      {
+        options:
+          state.options?.travel && state.travelId
+            ? {
+                ...state.options,
+                travel: { ...state.options.travel, chosenId: state.travelId },
+              }
+            : state.options,
+        picks: state.picks,
+      },
     );
 
     return { status: 'saved' as const, result };
   };
 
-  return new StateGraph(PlannerState)
-    .addNode('gather', gather)
-    .addNode('budgetCheck', budgetCheck)
-    .addNode('generate', generate)
-    .addNode('validate', validate)
-    .addNode('fail', fail)
-    .addNode('approval', approval)
-    .addNode('persist', persist)
-    .addEdge(START, 'gather')
-    .addEdge('gather', 'budgetCheck')
-    .addConditionalEdges(
-      'budgetCheck',
-      // The traveler chose to change their details instead: end the run.
-      (state) => (state.status === 'rejected' ? END : 'generate'),
-      ['generate', END],
-    )
-    .addEdge('generate', 'validate')
-    .addConditionalEdges(
-      'validate',
-      (state) => {
-        if (state.issues.length === 0) return 'approval';
+  return (
+    new StateGraph(PlannerState)
+      .addNode('gather', gather)
+      .addNode('travelChoice', travelChoice)
+      .addNode('budgetCheck', budgetCheck)
+      .addNode('stayChoice', stayChoice)
+      .addNode('generate', generate)
+      .addNode('validate', validate)
+      .addNode('fail', fail)
+      .addNode('approval', approval)
+      .addNode('persist', persist)
+      .addEdge(START, 'gather')
+      .addEdge('gather', 'travelChoice')
+      // At any step the traveler may choose to change their details: end there.
+      .addConditionalEdges(
+        'travelChoice',
+        (state) => (state.status === 'rejected' ? END : 'budgetCheck'),
+        ['budgetCheck', END],
+      )
+      .addConditionalEdges(
+        'budgetCheck',
+        (state) => (state.status === 'rejected' ? END : 'stayChoice'),
+        ['stayChoice', END],
+      )
+      .addConditionalEdges(
+        'stayChoice',
+        (state) => (state.status === 'rejected' ? END : 'generate'),
+        ['generate', END],
+      )
+      .addEdge('generate', 'validate')
+      .addConditionalEdges(
+        'validate',
+        (state) => {
+          if (state.issues.length === 0) return 'approval';
 
-        return state.generations < maxGenerations ? 'generate' : 'fail';
-      },
-      ['approval', 'generate', 'fail'],
-    )
-    .addConditionalEdges(
-      'approval',
-      (state) => {
-        if (state.status === 'approved') return 'persist';
+          return state.generations < maxGenerations ? 'generate' : 'fail';
+        },
+        ['approval', 'generate', 'fail'],
+      )
+      .addConditionalEdges(
+        'approval',
+        (state) => {
+          if (state.status === 'approved') return 'persist';
 
-        // Rejected: revise only when the reviewer said what to change.
-        return state.feedback.length > 0 && state.generations < maxGenerations
-          ? 'generate'
-          : END;
-      },
-      ['persist', 'generate', END],
-    )
-    .addEdge('fail', END)
-    .addEdge('persist', END)
-    .compile({ checkpointer: deps.checkpointer });
+          // Rejected: revise only when the reviewer said what to change.
+          return state.feedback.length > 0 && state.generations < maxGenerations
+            ? 'generate'
+            : END;
+        },
+        ['persist', 'generate', END],
+      )
+      .addEdge('fail', END)
+      .addEdge('persist', END)
+      .compile({ checkpointer: deps.checkpointer })
+  );
 }
 
 function requireInput(state: State): StartPlanRunInput {

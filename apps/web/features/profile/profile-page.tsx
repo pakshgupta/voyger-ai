@@ -57,7 +57,7 @@ function Identity({
   ].filter((f): f is { Icon: typeof Home; text: string } => Boolean(f));
 
   return (
-    <header className="flex flex-col gap-6 rounded-3xl border border-line bg-card p-6 shadow-soft sm:flex-row sm:items-center sm:p-8">
+    <header className="flex flex-col gap-6 rounded-2xl border border-line bg-card p-6 shadow-soft sm:flex-row sm:items-center sm:p-8">
       <div
         aria-hidden
         className="flex size-20 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-ocean-600 to-lagoon-600 font-display text-3xl font-semibold text-white shadow-card sm:size-24"
@@ -308,7 +308,7 @@ export default function ProfilePage() {
       <div className="mx-auto w-full max-w-5xl space-y-10 px-6 py-8 md:py-12 lg:px-10">
         {profile.isPending ? (
           <div className="space-y-6">
-            <Skeleton className="h-44 rounded-3xl" />
+            <Skeleton className="h-44 rounded-2xl" />
             <Skeleton className="h-32 rounded-2xl" />
           </div>
         ) : profile.isError ? (

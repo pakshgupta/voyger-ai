@@ -41,7 +41,11 @@ export interface Plan {
 
 export type PlanRunStatus =
   | "drafting"
-  /** The budget can't cover the cheapest stay; see `budgetWarning`. */
+  /** Step 1: how to get there; see `travelStep`. */
+  | "awaiting_travel"
+  /** Step 2: where to stay; see `stayStep`. */
+  | "awaiting_stay"
+  /** The budget can't cover the trip; see `feasibility`. */
   | "awaiting_budget"
   | "awaiting_approval"
   | "approved"
@@ -80,7 +84,7 @@ export interface HotelOption {
   priceConverted?: boolean;
   /** A key-free image URL, when the provider has one. */
   photoUrl?: string;
-  /** Opens the place on Google Maps. */
+  /** Opens the place on OpenStreetMap. */
   mapsUrl?: string;
   /** For the trip map; missing when the venue couldn't be located. */
   latitude?: number;
@@ -101,7 +105,7 @@ export interface RestaurantOption {
   address?: string;
   /** A key-free image URL, when the provider has one. */
   photoUrl?: string;
-  /** Opens the place on Google Maps. */
+  /** Opens the place on OpenStreetMap. */
   mapsUrl?: string;
   /** For the trip map; missing when the venue couldn't be located. */
   latitude?: number;
@@ -118,7 +122,7 @@ export interface PlaceOption {
   address?: string;
   /** A key-free image URL, when the provider has one. */
   photoUrl?: string;
-  /** Opens the place on Google Maps. */
+  /** Opens the place on OpenStreetMap. */
   mapsUrl?: string;
   /** For the trip map; missing when the venue couldn't be located. */
   latitude?: number;
@@ -139,6 +143,59 @@ export interface FlightOption {
   price?: number;
   currency?: string;
   source: string;
+}
+
+/** One stretch of the journey: "Train Mumbai to Dehradun". */
+export interface TravelLeg {
+  mode:
+    | "flight"
+    | "train"
+    | "bus"
+    | "cab"
+    | "shared_taxi"
+    | "own_vehicle"
+    | "ferry"
+    | "local";
+  from: string;
+  to: string;
+  /** Arrival airport (IATA) or station code, checked against real hubs. */
+  hubCode?: string;
+  hours: number;
+  note?: string;
+}
+
+export type TravelMode = "flight" | "train" | "bus" | "own_vehicle" | "cab";
+
+/**
+ * A way there and back, door to door. Fares are Voyager's estimates for the
+ * whole group, round trip; budgets are checked against the high end.
+ */
+export interface TravelOption {
+  id: string;
+  mode: TravelMode;
+  title: string;
+  legs: TravelLeg[];
+  hoursOneWay: number;
+  fareLow: number;
+  fareHigh: number;
+  why: string;
+  caveats: string[];
+  recommended: boolean;
+  /** Real non-stop schedules for the outbound flight, when found. */
+  flights?: FlightOption[];
+}
+
+export interface Hub {
+  code?: string;
+  name: string;
+  km: number;
+}
+
+export interface GettingThere extends OptionSection<TravelOption> {
+  /** "Mussoorie has no airport or railway station; the gateway is Dehradun..." */
+  headline?: string;
+  chosenId?: string;
+  hubs?: { airports: Hub[]; stations: Hub[] };
 }
 
 export interface WeatherDay {
@@ -163,6 +220,8 @@ export interface TripOptions {
   restaurants: OptionSection<RestaurantOption>;
   places: OptionSection<PlaceOption>;
   flights: OptionSection<FlightOption>;
+  /** Ways there and back with estimated fares (missing on older trips). */
+  travel?: GettingThere;
   /** Missing on runs started before weather existed. */
   weather?: WeatherOutlook;
   /**
@@ -178,6 +237,8 @@ export interface TripOptions {
     /** Straight-line distance, rounded; null when a place wasn't found. */
     straightKm: number | null;
   };
+  /** The least a day costs one person for meals and local travel. */
+  costFloor?: { dailyPerPerson: number };
 }
 
 export interface LocalCurrency {
@@ -215,6 +276,8 @@ export interface PlanRun {
   options: TripOptions | null;
   /** What the plan was last rebuilt around. */
   picks?: PlanPicks | null;
+  /** The way there the plan is built around; null means Voyager's pick. */
+  travelId?: string | null;
   /**
    * The last background step failed. With a draft present this was a failed
    * revision, and the previous draft can still be saved.
@@ -226,17 +289,100 @@ export interface PlanRun {
   generations: number;
   result: SavedTrip | null;
   /** Set while status is "awaiting_budget". */
-  budgetWarning?: BudgetWarning;
+  feasibility?: Feasibility;
+  /** The stay the traveler chose at step 2; null lets Voyager choose. */
+  stayId?: string | null;
+  /** Set while status is "awaiting_travel". */
+  travelStep?: TravelStep;
+  /** Set while status is "awaiting_stay". */
+  stayStep?: StayStep;
 }
 
-/** Why the budget can't work, found before any plan is drafted. */
-export interface BudgetWarning {
+export interface TravelChoice {
+  option: TravelOption;
+  /** The leanest trip going this way; null without a budget. */
+  minimum: number | null;
+  fits: boolean | null;
+}
+
+export interface TravelStep {
+  type: "travel_choice";
+  headline?: string;
+  budget: number | null;
+  choices: TravelChoice[];
+  suggestedId?: string;
+  /** No way there fits the budget. */
+  impossible: boolean;
+}
+
+export interface StayChoice {
+  id: string;
+  name: string;
+  category?: HotelOption["category"];
+  rating?: number;
+  reviewCount?: number;
+  photoUrl?: string;
+  centreKm?: number;
+  nightly?: number;
+  stay?: number;
+  /** Left for meals, tickets and local travel after travel and this stay. */
+  leftForDays?: number;
+  perPersonPerDay?: number;
+  fits: boolean | null;
+}
+
+export interface StayStep {
+  type: "stay_choice";
+  budget: number | null;
+  nights: number;
+  travel?: { id: string; title: string; fareHigh: number };
+  afterTravel: number | null;
+  choices: StayChoice[];
+  suggestedId?: string;
+}
+
+export interface StayAnswer {
+  proceed: boolean;
+  /** Null lets Voyager choose. */
+  hotelId?: string | null;
+}
+
+export interface CostLine {
+  kind: "travel" | "stay" | "daily";
+  label: string;
+  amount: number;
+  detail: string;
+}
+
+/** A change that would make the trip fit. */
+export type FeasibilityFix =
+  | { kind: "travel"; travelId: string; title: string; minimum: number }
+  | { kind: "raise_budget"; budget: number }
+  | { kind: "shorter"; days: number; minimum: number }
+  | { kind: "budget_stay" };
+
+/**
+ * Why the budget can't cover the trip, found before any plan is drafted:
+ * the least it can cost, line by line, and what would make it fit.
+ */
+export interface Feasibility {
   budget: number;
   nights: number;
   days: number;
-  stayType: "hotel" | "budget";
-  /** The cheapest stay with a listed price. */
-  cheapest: { name: string; nightly: number; stay: number; centreKm?: number };
+  travelers: number;
+  travelId?: string;
+  lines: CostLine[];
+  minimum: number;
+  fits: boolean;
+  shortBy: number;
+  reasons: string[];
+  fixes: FeasibilityFix[];
+}
+
+export interface BudgetAnswer {
+  proceed: boolean;
+  /** Go on with this way there (it must fit the budget). */
+  travelId?: string;
 }
 
 export type PlanDecision =

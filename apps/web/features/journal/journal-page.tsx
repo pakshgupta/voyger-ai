@@ -153,14 +153,14 @@ export default function JournalPage() {
 
         {loading ? (
           <div className="space-y-6">
-            <Skeleton className="h-80 w-full rounded-3xl" />
-            <Skeleton className="h-40 w-full rounded-3xl" />
+            <Skeleton className="h-80 w-full rounded-2xl" />
+            <Skeleton className="h-40 w-full rounded-2xl" />
           </div>
         ) : itinerary.isError || !journal || !trip ? (
           <ErrorState title="We couldn't open this journal" onRetry={() => void itinerary.refetch()} />
         ) : (
           <>
-            <header className="relative isolate h-80 overflow-hidden rounded-3xl shadow-card sm:h-96">
+            <header className="relative isolate h-80 overflow-hidden rounded-2xl shadow-card sm:h-96">
               <Mosaic urls={cover} />
               <div className="absolute inset-0 bg-gradient-to-t from-ink/85 via-ink/30 to-transparent" />
               <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-4 p-6 text-white sm:p-8">
@@ -176,7 +176,7 @@ export default function JournalPage() {
                     {journal.photoCount} {journal.photoCount === 1 ? "photo" : "photos"}
                   </p>
                 </div>
-                <Button asChild size="lg" variant="accent" className="shadow-lift">
+                <Button asChild variant="accent" className="shadow-lift">
                   <Link href={`/journey?id=${trip._id}`}>
                     <Clapperboard /> Play your journey
                   </Link>
@@ -285,7 +285,7 @@ export default function JournalPage() {
         {dragging && (
           <div
             aria-hidden
-            className="pointer-events-none fixed inset-4 z-50 grid place-items-center rounded-3xl border-4 border-dashed border-ocean-400 bg-ocean-50/80 backdrop-blur-sm"
+            className="pointer-events-none fixed inset-4 z-50 grid place-items-center rounded-2xl border-4 border-dashed border-ocean-400 bg-ocean-50/80 backdrop-blur-sm"
           >
             <p className="font-display text-2xl text-ocean-800">
               Drop your photos to add them to this trip

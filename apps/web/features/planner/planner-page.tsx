@@ -9,6 +9,9 @@ import { BudgetGate } from "./components/BudgetGate";
 import { PlanProblem, SavedCard } from "./components/Outcomes";
 import { PlanReview } from "./components/PlanReview";
 import { PlannerForm } from "./components/PlannerForm";
+import { StayStep } from "./components/StayStep";
+import { StepHeader } from "./components/StepHeader";
+import { TravelStep } from "./components/TravelStep";
 import {
   PlanningProgress,
   SavingProgress,
@@ -40,26 +43,64 @@ export default function PlannerPage() {
   const body = (() => {
     switch (phase) {
       case "restoring":
-        return <Skeleton className="mx-auto h-64 max-w-xl rounded-3xl" />;
+        return <Skeleton className="mx-auto h-64 max-w-xl rounded-2xl" />;
 
       case "planning":
         return (
-          <PlanningProgress
-            destination={form?.destination}
-            stage={run?.stage}
-            revising={(run?.generations ?? 0) > 0}
+          <>
+            {/* Once the steps are done, drafting is step 3. */}
+            {run && run.stage !== "finding_options" && form && (
+              <div className="mx-auto max-w-2xl">
+                <StepHeader step={2} currency={form.currency} budget={null} />
+              </div>
+            )}
+            <PlanningProgress
+              destination={form?.destination}
+              stage={run?.stage}
+              revising={(run?.generations ?? 0) > 0}
+            />
+          </>
+        );
+
+      case "travel":
+        if (!run?.travelStep || !form) return null;
+
+        return (
+          <TravelStep
+            key={run.runId}
+            step={run.travelStep}
+            form={form}
+            busy={flow.answering}
+            onChoose={flow.chooseTravel}
+            onLeave={flow.leaveStep}
+          />
+        );
+
+      case "stay":
+        if (!run?.stayStep || !form) return null;
+
+        return (
+          <StayStep
+            key={run.runId}
+            step={run.stayStep}
+            form={form}
+            busy={flow.answering}
+            onChoose={flow.chooseStay}
+            onLeave={flow.leaveStep}
           />
         );
 
       case "budget":
-        if (!run?.budgetWarning || !form) return null;
+        if (!run?.feasibility || !form) return null;
 
         return (
           <BudgetGate
-            warning={run.budgetWarning}
+            feasibility={run.feasibility}
+            travel={run.options?.travel}
             form={form}
-            onChange={flow.changeAfterBudget}
-            onPlanAnyway={flow.planAnyway}
+            busy={flow.answering}
+            onChange={flow.leaveStep}
+            onSwitchTravel={flow.chooseTravel}
           />
         );
 
@@ -70,23 +111,27 @@ export default function PlannerPage() {
         if (!run?.plan || !form) return null;
 
         return (
-          <PlanReview
-            plan={run.plan}
-            options={run.options}
-            initialPicks={run.picks}
-            revisionError={run.error}
-            form={form}
-            generations={run.generations}
-            busy={false}
-            onApprove={flow.approve}
-            onRequestChanges={flow.requestChanges}
-            onRebuild={flow.rebuild}
-            onDiscard={flow.discard}
-            onAdjust={(patch) => {
-              flow.submit({ ...form, ...patch });
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
-          />
+          <>
+            <StepHeader step={3} currency={form.currency} budget={null} />
+            <PlanReview
+              plan={run.plan}
+              options={run.options}
+              initialPicks={run.picks}
+              travelId={run.travelId}
+              revisionError={run.error}
+              form={form}
+              generations={run.generations}
+              busy={false}
+              onApprove={flow.approve}
+              onRequestChanges={flow.requestChanges}
+              onRebuild={flow.rebuild}
+              onDiscard={flow.discard}
+              onAdjust={(patch) => {
+                flow.submit({ ...form, ...patch });
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+            />
+          </>
         );
 
       case "saved":
@@ -138,8 +183,9 @@ export default function PlannerPage() {
           <header className="mx-auto mb-6 max-w-4xl space-y-2 md:mb-8">
             <h1 className="heading-display">Where to next?</h1>
             <p className="lead">
-              Tell Voyager the basics. You&rsquo;ll get a day-by-day draft built
-              from real places, costed against your budget, to review and change.
+              Tell Voyager the basics. Then choose how to get there and where to
+              stay, with your budget in view at every step, before Voyager plans
+              the days.
             </p>
           </header>
         )}

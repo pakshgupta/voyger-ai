@@ -24,6 +24,15 @@ interface FutureFlightRow {
   codeshared?: unknown;
 }
 
+/** A recent flight on the route, from `/flights` (real-time and recent). */
+interface RouteFlightRow {
+  flight_date?: string;
+  departure?: { iata?: string; scheduled?: string };
+  arrival?: { iata?: string; scheduled?: string };
+  airline?: { name?: string };
+  flight?: { iata?: string; number?: string; codeshared?: unknown };
+}
+
 interface FutureFlightsResponse {
   data?: FutureFlightRow[];
   pagination?: { total?: number; limit?: number; offset?: number };
@@ -42,11 +51,26 @@ const titleCase = (name?: string) =>
   name?.replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
 
 /**
- * Scheduled flights from Aviationstack's `flightsFuture` timetable.
+ * "2026-11-07T15:40:00+00:00" -> "15:40". Aviationstack labels local
+ * airport times as UTC, so the clock part is the local time.
+ */
+const clockOf = (time?: string) => /T(\d{2}:\d{2})/.exec(time ?? '')?.[1];
+
+const nextDay = (date: string) =>
+  new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+
+/**
+ * Non-stop flights from Aviationstack, without fares.
  *
- * It lists every departure/arrival of one airport on a date, with no route
- * filter and no fares, so we read the destination's arrivals and keep the ones
- * that start at the origin. These are non-stop schedules only.
+ * First the route itself: `/flights` filtered by both airports returns the
+ * flights that operated on it over the last few days, which is one call and
+ * shows the regular schedule (most domestic routes fly daily). Those times
+ * are put on the requested date. When the route shows nothing, the
+ * `flightsFuture` timetable is scanned instead: it lists every arrival at the
+ * destination on a date, with no route filter, so we keep the ones that start
+ * at the origin.
  */
 @Injectable()
 export class AviationstackProvider implements FlightProvider {
@@ -74,6 +98,19 @@ export class AviationstackProvider implements FlightProvider {
     const arrivalAirport = airportsFor(destination)[0];
     const wanted = request.maxResults ?? 10;
     const flights: FlightResult[] = [];
+
+    const onRoute = await this.routeSchedule(
+      origins[0],
+      arrivalAirport,
+      request.departureDate,
+    ).catch(() => []);
+
+    if (onRoute.length) {
+      return {
+        provider: 'aviationstack',
+        flights: onRoute.slice(0, wanted),
+      };
+    }
 
     try {
       for (let page = 0; page < MAX_PAGES; page++) {
@@ -125,6 +162,53 @@ export class AviationstackProvider implements FlightProvider {
         )
         .slice(0, wanted),
     };
+  }
+
+  /** The route's recent flights, as a schedule for `date`. */
+  private async routeSchedule(
+    origin: string,
+    destination: string,
+    date: string,
+  ): Promise<FlightResult[]> {
+    const response = await this.client.get<{ data?: RouteFlightRow[] }>(
+      '/flights',
+      {
+        params: {
+          access_key: this.apiKey,
+          dep_iata: origin,
+          arr_iata: destination,
+          limit: 100,
+        },
+      },
+    );
+
+    const byNumber = new Map<string, FlightResult>();
+
+    for (const row of response.data.data ?? []) {
+      if (row.flight?.codeshared) continue;
+      const number = (row.flight?.iata ?? row.flight?.number)?.toUpperCase();
+      const departs = clockOf(row.departure?.scheduled);
+      const arrives = clockOf(row.arrival?.scheduled);
+      if (!number || !departs || byNumber.has(number)) continue;
+
+      const arrivalDate = arrives && arrives < departs ? nextDay(date) : date;
+
+      byNumber.set(number, {
+        id: `${number}-${date}`,
+        airline: titleCase(row.airline?.name),
+        flightNumber: number,
+        origin,
+        destination,
+        departureAt: `${date}T${departs}`,
+        ...(arrives && { arrivalAt: `${arrivalDate}T${arrives}` }),
+        stops: 0,
+        source: 'aviationstack',
+      });
+    }
+
+    return [...byNumber.values()].sort((a, b) =>
+      (a.departureAt ?? '').localeCompare(b.departureAt ?? ''),
+    );
   }
 
   private async fetchPage(

@@ -1,5 +1,10 @@
 import { ServiceUnavailableException } from '@nestjs/common';
+import type { GettingThereAgent } from 'src/modules/ai/agents/gettingThere/gettingThere.agent';
+import type { TravelOptionDraft } from 'src/modules/ai/agents/gettingThere/gettingThere.schema';
 import { TripOptionsService } from './trip-options.service';
+import { clearGettingThereCache } from './getting-there';
+
+beforeEach(() => clearGettingThereCache());
 
 // Network-backed helpers are replaced so the tests stay offline.
 jest.mock('./fx', () => ({
@@ -25,6 +30,41 @@ jest.mock('./trip-weather', () => ({
   }),
 }));
 
+/** A flight option as the travel agent drafts it. */
+const travelDraft = (
+  mode: TravelOptionDraft['mode'],
+  title: string,
+  hubCode: string,
+  fareLow: number,
+  fareHigh: number,
+): TravelOptionDraft => ({
+  mode,
+  title,
+  legs: [
+    {
+      mode: 'flight',
+      from: 'Delhi (DEL)',
+      to: hubCode,
+      hubCode,
+      hours: 9,
+      note: null,
+    },
+    {
+      mode: 'bus',
+      from: hubCode,
+      to: 'Kanazawa',
+      hubCode: null,
+      hours: 1,
+      note: null,
+    },
+  ],
+  hoursOneWay: 12,
+  fareLow,
+  fareHigh,
+  why: 'Fastest',
+  caveats: [],
+});
+
 const request = {
   destination: 'Kanazawa',
   startDate: '2026-11-20',
@@ -40,7 +80,7 @@ function setup(
     places?: jest.Mock;
     flights?: jest.Mock;
     locate?: jest.Mock | null;
-    resolve?: jest.Mock;
+    travel?: jest.Mock;
   } = {},
 ) {
   const mocks = {
@@ -109,13 +149,31 @@ function setup(
           },
         ],
       }),
-    resolve:
-      overrides.resolve ??
-      jest.fn((text: string) =>
-        Promise.resolve(
-          text === 'Delhi' ? 'DEL' : text === 'Kanazawa' ? 'KMQ' : null,
-        ),
-      ),
+    travel:
+      overrides.travel ??
+      jest.fn().mockResolvedValue({
+        headline:
+          'Kanazawa has no airport of its own; fly into Komatsu (KMQ), 30 km away.',
+        destinationHasAirport: false,
+        destinationHasStation: true,
+        options: [
+          travelDraft(
+            'flight',
+            'Fly to Komatsu, then bus',
+            'KMQ',
+            90000,
+            120000,
+          ),
+          travelDraft(
+            'flight',
+            'Fly to Toyama, then train',
+            'TOY',
+            95000,
+            125000,
+          ),
+        ],
+        recommendedIndex: 0,
+      }),
   };
 
   const locate = jest
@@ -126,7 +184,7 @@ function setup(
     { searchRestaurants: mocks.restaurants },
     { search: mocks.places },
     { search: mocks.flights },
-    { resolveIataCode: mocks.resolve },
+    { plan: mocks.travel } as unknown as GettingThereAgent,
     overrides.locate === null
       ? undefined
       : { locate: overrides.locate ?? locate },
@@ -167,6 +225,11 @@ describe('TripOptionsService', () => {
       origin: 'DEL',
       stops: 1,
     });
+    expect(options.travel).toMatchObject({
+      status: 'ok',
+      chosenId: 'travel-1',
+    });
+    expect(options.travel?.headline).toContain('Komatsu');
     expect(JSON.stringify(options)).not.toContain('secret');
   });
 
@@ -180,7 +243,7 @@ describe('TripOptionsService', () => {
       nightlyPrice: 9000,
       priceConverted: true,
     });
-    expect(options.hotels.items[0].mapsUrl).toContain('google.com/maps');
+    expect(options.hotels.items[0].mapsUrl).toContain('openstreetmap.org');
     expect(options.weather).toMatchObject({ status: 'ok', basis: 'forecast' });
   });
 
@@ -202,7 +265,7 @@ describe('TripOptionsService', () => {
     );
   });
 
-  it('searches hotels by city name, and flights by resolved airports', async () => {
+  it('searches hotels by city name, and flights between the nearest real airports', async () => {
     const { service, mocks } = setup();
 
     await service.gather({ ...request, origin: 'Delhi' });
@@ -213,13 +276,20 @@ describe('TripOptionsService', () => {
         adults: 2,
       }),
     );
+    // Kanazawa has no airport: Komatsu (KMQ) is the nearest one.
     expect(mocks.flights).toHaveBeenCalledWith(
       expect.objectContaining({
         origin: 'DEL',
         destination: 'KMQ',
         departureDate: '2026-11-20',
-        returnDate: '2026-11-23',
-        currencyCode: 'INR',
+      }),
+    );
+    expect(mocks.travel).toHaveBeenCalledWith(
+      'system',
+      expect.objectContaining({
+        destinationAirports: expect.arrayContaining([
+          expect.objectContaining({ code: 'KMQ' }),
+        ]) as unknown,
       }),
     );
   });
@@ -233,7 +303,9 @@ describe('TripOptionsService', () => {
       status: 'needs_origin',
       items: [],
     });
+    expect(options.travel?.status).toBe('needs_origin');
     expect(mocks.flights).not.toHaveBeenCalled();
+    expect(mocks.travel).not.toHaveBeenCalled();
   });
 
   it('isolates failures: one broken provider leaves the others intact', async () => {
@@ -241,57 +313,78 @@ describe('TripOptionsService', () => {
       hotels: jest
         .fn()
         .mockRejectedValue(new ServiceUnavailableException('quota')),
-      flights: jest.fn().mockRejectedValue(new Error('boom')),
+      travel: jest.fn().mockRejectedValue(new Error('boom')),
     });
 
     const options = await service.gather({ ...request, origin: 'Delhi' });
 
     expect(options.hotels.status).toBe('unavailable');
     expect(options.hotels.note).toContain('hotels');
+    expect(options.travel?.status).toBe('unavailable');
     expect(options.flights.status).toBe('unavailable');
     expect(options.restaurants.status).toBe('ok');
     expect(options.places.status).toBe('ok');
   });
 
-  it('reports an empty result with a reason, and unmatched airports', async () => {
-    const { service } = setup({
-      restaurants: jest
-        .fn()
-        .mockResolvedValue({ provider: 'x', restaurants: [] }),
-      resolve: jest.fn().mockResolvedValue(null),
-    });
-
-    const options = await service.gather({ ...request, origin: 'Nowhere' });
-
-    expect(options.restaurants).toMatchObject({ status: 'empty' });
-    expect(options.restaurants.note).toBeTruthy();
-    expect(options.flights.status).toBe('empty');
-    expect(options.flights.note).toContain('Nowhere');
-  });
-
-  it('still helps when flights cannot be fetched: a link, never invented fares', async () => {
+  it('still offers ways there when flight schedules cannot be fetched', async () => {
     const { service } = setup({
       flights: jest
         .fn()
         .mockRejectedValue(new ServiceUnavailableException('down')),
     });
 
-    const { flights } = await service.gather({ ...request, origin: 'Delhi' });
+    const options = await service.gather({ ...request, origin: 'Delhi' });
 
-    expect(flights).toMatchObject({ status: 'unavailable', items: [] });
-    expect(flights.links?.[0]?.url).toContain('google.com/travel/flights');
-    expect(decodeURIComponent(flights.links![0].url)).toContain(
-      'Flights from Delhi to Kanazawa on 2026-11-20 through 2026-11-23',
-    );
+    expect(options.travel?.items).toHaveLength(2);
+    expect(options.travel?.items[0].flights).toBeUndefined();
+    expect(options.flights.status).toBe('empty');
   });
 
-  it('adds the link when an airport cannot be matched too', async () => {
-    const { service } = setup({ resolve: jest.fn().mockResolvedValue(null) });
+  it('reports an empty result with a reason, and places it cannot find', async () => {
+    const { service } = setup({
+      restaurants: jest
+        .fn()
+        .mockResolvedValue({ provider: 'x', restaurants: [] }),
+    });
+
+    const options = await service.gather({ ...request, origin: 'Nowhere' });
+
+    expect(options.restaurants).toMatchObject({ status: 'empty' });
+    expect(options.restaurants.note).toBeTruthy();
+    expect(options.travel?.note).toContain('Nowhere');
+    expect(options.flights.status).toBe('empty');
+    expect(options.flights.note).toContain('Nowhere');
+  });
+
+  it('drops ways there through airports that are not near the destination', async () => {
+    const { service } = setup({
+      travel: jest.fn().mockResolvedValue({
+        headline: '',
+        destinationHasAirport: true,
+        destinationHasStation: true,
+        options: [
+          // Kanazawa has no airport code "KNZ": invented, so dropped.
+          travelDraft('flight', 'Fly to Kanazawa', 'KNZ', 50000, 60000),
+          travelDraft('flight', 'Fly to Komatsu', 'KMQ', 90000, 120000),
+        ],
+        recommendedIndex: 0,
+      }),
+    });
+
+    const { travel } = await service.gather({ ...request, origin: 'Delhi' });
+
+    expect(travel?.items.map((o) => o.title)).toEqual(['Fly to Komatsu']);
+    expect(travel?.items[0].recommended).toBe(true);
+  });
+
+  it('links to compare live fares for the flights it found', async () => {
+    const { service } = setup();
 
     const { flights } = await service.gather({ ...request, origin: 'Delhi' });
 
-    expect(flights.status).toBe('empty');
-    expect(flights.links).toHaveLength(1);
+    expect(flights.links?.[0]?.url).toBe(
+      'https://www.skyscanner.co.in/transport/flights/del/kmq/261120/',
+    );
   });
 
   it('turns options into the compact grounding the planner reads', async () => {
@@ -322,9 +415,32 @@ describe('TripOptionsService', () => {
           centreKm: 1,
         },
       ],
-      // Delhi to Kanazawa: far enough that flights are searched; no land
-      // journey time is guessed for an undecided mode.
-      journey: { from: 'Delhi', mode: 'unsure', straightKm: 5550, hours: null },
+      // The chosen way there sets the journey time.
+      journey: { from: 'Delhi', mode: 'unsure', straightKm: 5550, hours: 12 },
+      travel: {
+        title: 'Fly to Komatsu, then bus',
+        mode: 'flight',
+        legs: [
+          {
+            mode: 'flight',
+            from: 'Delhi (DEL)',
+            to: 'KMQ',
+            hours: 9,
+            note: undefined,
+          },
+          {
+            mode: 'bus',
+            from: 'KMQ',
+            to: 'Kanazawa',
+            hours: 1,
+            note: undefined,
+          },
+        ],
+        hoursOneWay: 12,
+        fareHigh: 120000,
+        headline:
+          'Kanazawa has no airport of its own; fly into Komatsu (KMQ), 30 km away.',
+      },
       stayType: undefined,
       budget: undefined,
       weather: {
@@ -421,8 +537,31 @@ describe('TripOptionsService', () => {
       );
     });
 
-    it("doesn't look for flights when the traveler drives", async () => {
-      const { service, mocks } = setup();
+    it("keeps the traveler's own way when they drive, with others to compare", async () => {
+      const { service, mocks } = setup({
+        travel: jest.fn().mockResolvedValue({
+          headline: '',
+          destinationHasAirport: false,
+          destinationHasStation: true,
+          options: [
+            travelDraft('flight', 'Fly to Komatsu', 'KMQ', 90000, 120000),
+            {
+              ...travelDraft('own_vehicle', 'Drive', 'KMQ', 150000, 200000),
+              legs: [
+                {
+                  mode: 'own_vehicle',
+                  from: 'Delhi',
+                  to: 'Kanazawa',
+                  hubCode: null,
+                  hours: 90,
+                  note: null,
+                },
+              ],
+            },
+          ],
+          recommendedIndex: 0,
+        }),
+      });
 
       const options = await service.gather({
         ...request,
@@ -430,9 +569,12 @@ describe('TripOptionsService', () => {
         travelMode: 'own_vehicle',
       });
 
-      expect(mocks.flights).not.toHaveBeenCalled();
-      expect(options.flights.note).toBe(
-        "You're going by your own vehicle, so flights weren't searched.",
+      expect(mocks.travel).toHaveBeenCalledWith(
+        'system',
+        expect.objectContaining({ preferredMode: 'own_vehicle' }),
+      );
+      expect(options.travel?.items.find((o) => o.recommended)?.mode).toBe(
+        'own_vehicle',
       );
       expect(options.journey).toEqual({
         from: 'Delhi',

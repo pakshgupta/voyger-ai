@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { DiscoverOutputSchema } from './discover/discover.schema';
+import { GettingThereSchema } from './gettingThere/gettingThere.schema';
 import { RecommendationOutputSchema } from './recommendation/recommendation.schema';
 import { ReflectionOutputSchema } from './reflection/reflection.schema';
 import { RethinkOutputSchema } from './rethink/rethink.schema';
@@ -42,6 +43,7 @@ describe('schemas sent to the AI as structured output', () => {
     RecommendationOutputSchema,
     DiscoverOutputSchema,
     RethinkOutputSchema,
+    GettingThereSchema,
   };
 
   it.each(Object.entries(schemas))(

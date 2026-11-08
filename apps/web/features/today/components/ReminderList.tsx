@@ -39,7 +39,7 @@ export function ReminderList({
   return (
     <section
       aria-labelledby="reminders-heading"
-      className="rounded-3xl border border-line bg-card p-5 shadow-soft sm:p-6"
+      className="rounded-2xl border border-line bg-card p-5 shadow-soft sm:p-6"
     >
       <div className="flex items-center gap-2">
         <BellRing className="size-4 text-ocean-700" aria-hidden />

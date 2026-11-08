@@ -99,7 +99,7 @@ function SlotBand({
       ref={setNodeRef}
       aria-label={slot.label}
       className={cn(
-        "rounded-3xl bg-gradient-to-b to-transparent p-3 transition-colors sm:p-4",
+        "rounded-2xl bg-gradient-to-b to-transparent p-3 transition-colors sm:p-4",
         look.band,
         isOver && "ring-2 ring-ocean-300",
       )}

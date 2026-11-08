@@ -1,3 +1,5 @@
+import type { EmergencyContact } from "@/features/safety/types";
+
 /** Shapes of the profile API (`/profile/me`). Every number is real. */
 
 export interface Milestone {
@@ -14,6 +16,8 @@ export interface Profile {
   bio: string | null;
   homeCity: string | null;
   currency: string | null;
+  /** People to tell if something happens on a trip. */
+  emergencyContacts: EmergencyContact[];
   memberSince: string;
   stats: {
     trips: number;
@@ -34,4 +38,5 @@ export interface ProfileUpdate {
   bio?: string | null;
   homeCity?: string | null;
   currency?: string | null;
+  emergencyContacts?: { name: string; phone: string; relation?: string | null }[];
 }

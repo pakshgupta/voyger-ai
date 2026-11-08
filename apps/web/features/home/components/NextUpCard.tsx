@@ -59,8 +59,8 @@ export function NextUpCard({ trip }: { trip: TripSummary }) {
   const travelingNow = status === "traveling";
 
   return (
-    <article className="grid overflow-hidden rounded-3xl border border-line bg-card shadow-card lg:grid-cols-[1.6fr_1fr]">
-      <div className="flex flex-col p-6 sm:p-8">
+    <article className="grid overflow-hidden rounded-2xl border border-line bg-card shadow-soft lg:grid-cols-[1fr_15rem]">
+      <div className="flex flex-col p-5 sm:p-6">
         <div className="flex flex-wrap items-center gap-3">
           <StatusBadge status={status} />
           <span className="text-sm font-semibold text-ink-soft">
@@ -68,7 +68,7 @@ export function NextUpCard({ trip }: { trip: TripSummary }) {
           </span>
         </div>
 
-        <h2 className="heading-1 mt-3 text-foreground">{trip.title}</h2>
+        <h2 className="heading-2 mt-2.5 text-foreground">{trip.title}</h2>
         {trip.destination && (
           <p className="mt-1 flex items-center gap-1.5 text-sm text-ink-soft">
             <MapPin className="size-4 text-ink-mute" aria-hidden />
@@ -82,7 +82,7 @@ export function NextUpCard({ trip }: { trip: TripSummary }) {
           </p>
         )}
 
-        <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-soft">
+        <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 text-[0.8125rem] text-ink-soft">
           <li className="flex items-center gap-2">
             <CalendarDays className="size-4 text-ink-mute" aria-hidden />
             {formatDateRange(trip.startDate, trip.endDate)}
@@ -103,8 +103,8 @@ export function NextUpCard({ trip }: { trip: TripSummary }) {
           )}
         </ul>
 
-        <div className="mt-6 flex flex-wrap gap-3 lg:mt-auto lg:pt-6">
-          <Button asChild>
+        <div className="mt-5 flex flex-wrap gap-3 lg:mt-auto lg:pt-5">
+          <Button asChild size="sm">
             <Link
               href={
                 travelingNow ? ROUTES.TODAY : `${ROUTES.TRIP}?id=${trip._id}`
@@ -119,7 +119,7 @@ export function NextUpCard({ trip }: { trip: TripSummary }) {
       <div
         aria-hidden
         className={cn(
-          "relative flex min-h-40 items-end overflow-hidden bg-gradient-to-br p-6 text-white sm:p-8 lg:min-h-0",
+          "relative hidden items-end overflow-hidden bg-gradient-to-br p-6 text-white lg:flex",
           postcardGradient(trip._id),
         )}
       >

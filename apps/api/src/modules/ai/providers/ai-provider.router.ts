@@ -20,7 +20,7 @@ import { AITask } from '../types/ai-task.types';
 import { AIUsageAwareProvider } from './ai-usage-aware-provider.interface';
 import { resolveConversation } from './ai-message.util';
 import { AIModelRouter, AIRouteTarget } from './ai-model.router';
-import { ANTHROPIC_AI_PROVIDER, OPENAI_AI_PROVIDER } from './provider.tokens';
+import { OPENAI_AI_PROVIDER } from './provider.tokens';
 
 import { AIProviderUnavailableException } from '../errors/ai-provider-unavailable.exception';
 
@@ -43,9 +43,6 @@ export class AIProviderRouter implements AIProvider {
     @Inject(OPENAI_AI_PROVIDER)
     openai: RoutedProvider,
 
-    @Inject(ANTHROPIC_AI_PROVIDER)
-    anthropic: RoutedProvider,
-
     private readonly modelRouter: AIModelRouter,
     private readonly aiUsageService: AIUsageService,
     private readonly aiRetryService: AIRetryService,
@@ -55,7 +52,7 @@ export class AIProviderRouter implements AIProvider {
     private readonly aiCachePolicyService: AICachePolicyService,
     private readonly aiFailurePolicyService: AIFailurePolicyService,
   ) {
-    this.providers = { openai, anthropic };
+    this.providers = { openai };
   }
 
   // ============================================================

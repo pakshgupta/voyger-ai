@@ -7,7 +7,7 @@ export function TripSkeleton() {
         Loading your trip
       </span>
 
-      <Skeleton className="h-56 rounded-3xl" />
+      <Skeleton className="h-56 rounded-2xl" />
 
       <div className="grid gap-8 lg:grid-cols-[1fr_20rem]">
         <div className="space-y-4">

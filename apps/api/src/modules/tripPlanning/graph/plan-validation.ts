@@ -1,9 +1,11 @@
 import type { PlannerPlanInput } from 'src/modules/ai/agents/planner/planner.schema';
 import {
+  BUDGET_TARGET,
   BUDGET_TOLERANCE,
   stayCostFor,
   type BudgetGuide,
 } from '../options/budget';
+import type { TravelOption } from '../options/trip-options.types';
 import type { DraftTripPlanInput } from '../schema/draft-trip-plan.schema';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -85,24 +87,18 @@ export function validatePlan(
   return issues;
 }
 
-const round = (n: number) => Math.round(n).toLocaleString('en-US');
+const round = (n: number) => Math.round(n).toLocaleString('en-IN');
 
 /**
- * Whether the plan fits the budget, counting the recommended hotel's stay as
- * well as the activities (from the activities themselves, not the model's
- * own "estimated budget", which is just a guess). Only problems the planner
- * can fix are reported: a cheaper hotel that fits, or activities to trim. A
- * budget below even the cheapest stay is left for the summary to say.
+ * What a plan costs in full: getting there and back (the high fare
+ * estimate), the recommended stay, and every activity. Counted from the
+ * parts, never from the model's own "estimated budget", which is a guess.
  */
-export function budgetIssues(
+export function planTotal(
   plan: PlannerPlanInput,
-  request: Pick<DraftTripPlanInput, 'budget'> & { currency?: string },
-  guide?: BudgetGuide | null,
-): string[] {
-  const budget = request.budget;
-  if (!budget) return [];
-
-  const currency = request.currency ? ` ${request.currency}` : '';
+  guide?: Pick<BudgetGuide, 'hotels' | 'nights'> | null,
+  travel?: Pick<TravelOption, 'fareHigh'>,
+): { travel: number; stay: number; activities: number; total: number } {
   const activities = planCost(plan);
   // A listed price when there is one; else the planner's own estimate for a
   // place without one (hostels, guest houses).
@@ -112,41 +108,71 @@ export function budgetIssues(
       ? plan.stay.estimatedNightly * guide.nights
       : undefined;
   const stay = listed ?? estimated ?? 0;
-  const total = activities + stay;
+  const fare = travel?.fareHigh ?? 0;
 
-  if (total <= budget * BUDGET_TOLERANCE) return [];
+  return { travel: fare, stay, activities, total: fare + stay + activities };
+}
+
+/**
+ * Problems with how the plan spends the budget. The budget is a ceiling: a
+ * plan over it is sent back to be redone, and after the last attempt the run
+ * fails with these reasons rather than showing a plan that doesn't fit.
+ *
+ * `guide` is worked out from what's left after travel, so its stay limit and
+ * hotels marked as fitting already account for the fare.
+ */
+export function budgetIssues(
+  plan: PlannerPlanInput,
+  request: Pick<DraftTripPlanInput, 'budget'> & { currency?: string },
+  guide?: BudgetGuide | null,
+  travel?: Pick<TravelOption, 'fareHigh' | 'title'>,
+): string[] {
+  const budget = request.budget;
+  if (!budget) return [];
+
+  const currency = request.currency ? ` ${request.currency}` : '';
+  const cost = planTotal(plan, guide, travel);
+  const ceiling = budget * BUDGET_TOLERANCE;
+
+  if (cost.total <= ceiling) return [];
+
+  const over = cost.total - budget;
+  const issues = [
+    `The plan costs about ${round(cost.total)}${currency} in total (${[
+      cost.travel ? `travel ${round(cost.travel)}` : '',
+      cost.stay ? `stay ${round(cost.stay)}` : '',
+      `activities and meals ${round(cost.activities)}`,
+    ]
+      .filter(Boolean)
+      .join(
+        ', ',
+      )}), ${round(over)}${currency} over the budget of ${round(budget)}${currency}. The budget is a hard limit: bring the total under it.`,
+  ];
 
   // A stay that already fits stays; only an expensive one gets alternatives.
-  const stayFits = !guide || stay <= guide.stayLimit;
+  const stayFits = !guide || cost.stay <= guide.stayLimit;
   const cheaper = stayFits
     ? []
-    : (guide?.hotels ?? []).filter((h) => h.fits && h.stay < stay);
-  const issues: string[] = [];
+    : (guide?.hotels ?? []).filter((h) => h.fits && h.stay < cost.stay);
 
-  if (stay > 0 && cheaper.length) {
+  if (cost.stay > 0 && cheaper.length) {
     issues.push(
-      `The stay at ${plan.stay?.name} costs about ${round(stay)}${currency} and the whole plan about ${round(total)}${currency}, over the budget of ${round(budget)}${currency}. Recommend a hotel that fits, such as ${cheaper
+      `The stay at ${plan.stay?.name} costs about ${round(cost.stay)}${currency}. Recommend one that fits, such as ${cheaper
         .slice(0, 3)
         .map((h) => `${h.name} (${round(h.stay)}${currency})`)
         .join(', ')}.`,
     );
   }
 
-  if (!stay) {
-    issues.push(
-      `The activities add up to about ${round(activities)}${currency}, above the traveler's budget of ${round(budget)}${currency}.`,
-    );
-    return issues;
-  }
+  // What's left for activities once travel and the stay are paid for.
+  const stay = stayFits
+    ? cost.stay
+    : Math.max(...cheaper.map((h) => h.stay), 0) || cost.stay;
+  const room = ceiling - cost.travel - stay;
 
-  // What's left for activities once the stay is paid for: this one if it
-  // fits, otherwise the dearest alternative suggested.
-  const room =
-    budget * BUDGET_TOLERANCE -
-    (stayFits ? stay : Math.max(...cheaper.map((h) => h.stay), 0) || stay);
-  if (room > 0 && activities > room) {
+  if (room > 0 && cost.activities > room) {
     issues.push(
-      `The activities and meals add up to about ${round(activities)}${currency}; with the stay, keep them under about ${round(room)}${currency} (cheaper restaurants, free sights).`,
+      `Keep activities and meals under about ${round(room * BUDGET_TARGET)}${currency} for the whole trip (now ${round(cost.activities)}${currency}): cheaper local eateries, free sights and walks, shared or public transport.`,
     );
   }
 

@@ -35,13 +35,13 @@ function DoneToggle({
       aria-pressed={done}
       aria-label={done ? `Mark "${activity.title}" not done` : `Mark "${activity.title}" done`}
       className={cn(
-        "grid size-11 shrink-0 place-items-center rounded-full border-2 transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50",
+        "grid size-9 shrink-0 place-items-center rounded-full border-2 transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50",
         done
           ? "border-moss-600 bg-moss-600 text-white hover:bg-moss-700"
           : "border-line-strong bg-card text-transparent hover:border-moss-600 hover:text-moss-600",
       )}
     >
-      <Check className="size-5" aria-hidden />
+      <Check className="size-4" aria-hidden />
     </button>
   );
 }
@@ -62,7 +62,7 @@ export function DayPlan({
   busyId?: string | null;
 }) {
   return (
-    <ol className="space-y-3">
+    <ol className="space-y-2">
       {activities.map((activity) => {
         const phase = phases?.get(activity._id);
         const category =
@@ -75,7 +75,7 @@ export function DayPlan({
           <li
             key={activity._id}
             className={cn(
-              "flex items-start gap-4 rounded-2xl border bg-card p-4 shadow-soft transition-opacity sm:p-5",
+              "flex items-start gap-3 rounded-xl border bg-card p-3 transition-opacity sm:gap-4 sm:p-4",
               phase === "now"
                 ? "border-sunset-400 ring-1 ring-sunset-400"
                 : phase === "next"
@@ -86,7 +86,7 @@ export function DayPlan({
           >
             <time
               className={cn(
-                "w-14 shrink-0 pt-0.5 font-display text-lg font-medium leading-tight tabular-nums",
+                "w-11 shrink-0 pt-0.5 text-sm font-semibold leading-tight tabular-nums",
                 faded ? "text-ink-soft" : "text-foreground",
               )}
             >
@@ -114,7 +114,7 @@ export function DayPlan({
 
               <h3
                 className={cn(
-                  "heading-3 mt-1.5",
+                  "mt-1 text-[0.9375rem] font-semibold leading-snug",
                   (phase === "done" || phase === "skipped") &&
                     "line-through decoration-ink-mute",
                 )}
@@ -123,7 +123,13 @@ export function DayPlan({
               </h3>
 
               {activity.description && (highlight || !phases) && (
-                <p className="mt-1.5 text-[0.9375rem] leading-relaxed text-ink-soft">
+                <p
+                  className={cn(
+                    "mt-1 text-sm leading-relaxed text-ink-soft",
+                    // In a preview every plan has a description: keep it short.
+                    !highlight && "line-clamp-2",
+                  )}
+                >
                   {activity.description}
                 </p>
               )}

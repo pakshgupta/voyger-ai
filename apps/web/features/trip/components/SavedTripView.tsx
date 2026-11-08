@@ -15,7 +15,7 @@ import {
 import { MapPanel } from "@/features/planner/components/MapPanel";
 import { TripHero } from "@/features/planner/components/TripHero";
 import { VenuePhoto } from "@/features/planner/components/VenuePhoto";
-import { WeatherStrip } from "@/features/planner/components/WeatherStrip";
+import { TravelOptions } from "@/features/planner/components/TravelOptions";
 import {
   allVenues,
   EMPTY_PICKS,
@@ -78,6 +78,11 @@ export function SavedTripView({
     ? options.hotels.items.find((h) => h.id === voyager.hotelId)
     : undefined;
 
+  // The way there the plan was built around (trips saved since travel options).
+  const chosenTravel = options.travel?.items.find(
+    (o) => o.id === options.travel?.chosenId,
+  );
+
   const heroPhoto =
     options.places.items.find(
       (p) => voyager.placeIds.includes(p.id) && p.photoUrl,
@@ -112,6 +117,9 @@ export function SavedTripView({
         travelers={trip.totalTravelers}
         currency={context.currency}
         activitiesCost={planCost(plan)}
+        travelCost={chosenTravel?.fareHigh}
+        travelTitle={chosenTravel?.title}
+        journey={options.journey}
         budget={null}
         weather={weather}
         generations={0}
@@ -139,38 +147,47 @@ export function SavedTripView({
           <Tabs.Trigger value="do" className={TAB}>
             Things to do {count(options.places)}
           </Tabs.Trigger>
-          <Tabs.Trigger value="flights" className={TAB}>
-            Flights {count(options.flights)}
+          <Tabs.Trigger value="travel" className={TAB}>
+            Getting there {count(options.travel ?? options.flights)}
           </Tabs.Trigger>
         </Tabs.List>
 
         <Tabs.Content value="itinerary" className="space-y-8 outline-none">
-          {weather && <WeatherStrip outlook={weather} />}
+          {weather?.status === "ok" && weather.basis === "last_year" && (
+            <p className="caption -mb-4">
+              Temperatures are what these dates were like last year, as a
+              guide. The forecast arrives about two weeks before you go.
+            </p>
+          )}
 
           {plan.stay && (
             <section
               aria-label="Where you're staying"
-              className="flex flex-col overflow-hidden rounded-2xl border border-sunset-200 bg-sunset-50/60 sm:flex-row"
+              className="flex overflow-hidden rounded-xl border border-line bg-card"
             >
               <VenuePhoto
                 src={stayHotel?.photoUrl}
                 kind="hotel"
-                className="aspect-[16/9] w-full sm:aspect-auto sm:w-48"
+                className="w-24 shrink-0 self-stretch sm:w-40"
               />
-              <div className="flex-1 p-4 sm:p-5">
+              <div className="min-w-0 flex-1 p-3 sm:p-4">
                 <p className="eyebrow inline-flex items-center gap-1.5 text-ocean-700">
                   <Sparkles className="size-3.5" aria-hidden /> Your base
                 </p>
-                <h2 className="heading-3 mt-1">{plan.stay.name}</h2>
-                <p className="mt-1 text-ink-soft">{plan.stay.reason}</p>
+                <h2 className="mt-0.5 text-[0.9375rem] font-semibold">
+                  {plan.stay.name}
+                </h2>
+                <p className="mt-0.5 line-clamp-2 text-sm text-ink-soft">
+                  {plan.stay.reason}
+                </p>
                 {stayHotel?.mapsUrl && (
                   <a
                     href={stayHotel.mapsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-2 inline-block text-sm font-semibold text-ocean-700 underline-offset-4 hover:underline"
+                    className="mt-1.5 inline-block text-sm font-semibold text-ocean-700 underline-offset-4 hover:underline"
                   >
-                    Open in Maps
+                    Open the map
                     <span className="sr-only"> (opens in a new tab)</span>
                   </a>
                 )}
@@ -209,8 +226,18 @@ export function SavedTripView({
         <Tabs.Content value="do" className="outline-none">
           <PlacesPanel section={options.places} picking={picking} />
         </Tabs.Content>
-        <Tabs.Content value="flights" className="outline-none">
-          <FlightsPanel section={options.flights} />
+        <Tabs.Content value="travel" className="space-y-6 outline-none">
+          {options.travel && (
+            <TravelOptions
+              travel={options.travel}
+              currency={context.currency}
+              selectedId={chosenTravel?.id}
+              selectedLabel="Your way there"
+            />
+          )}
+          {(options.flights.items.length > 0 || !options.travel) && (
+            <FlightsPanel section={options.flights} />
+          )}
         </Tabs.Content>
 
         <p className="caption mt-6">

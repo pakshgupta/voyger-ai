@@ -2,10 +2,10 @@
 
 import { addDays, format, parseISO } from "date-fns";
 import {
-  AlertTriangle,
   CalendarMinus,
-  Sparkles,
+  CircleSlash,
   TentTree,
+  TrainFront,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
@@ -13,135 +13,209 @@ import {
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/features/trip/lib/itinerary";
 
-import { farNote, roundBudgetUp } from "../lib/plan";
 import type { PlannerFormValues } from "../schema";
-import type { BudgetWarning } from "../types";
-
-/** Same as the API (tripPlanning/options/budget.ts). */
-const STAY_SHARE = 0.5;
+import type {
+  Feasibility,
+  FeasibilityFix,
+  GettingThere,
+  TravelOption,
+} from "../types";
+import { TravelOptions } from "./TravelOptions";
 
 const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
 
 /**
  * Shown before any plan is drafted, when the budget can't cover even the
- * cheapest stay: ways to make it fit, or plan anyway.
+ * leanest version of the trip. Voyager says so plainly, shows the sums, and
+ * offers changes that would work. There is no "plan anyway": a plan that
+ * can't fit would only pretend to.
  */
 export function BudgetGate({
-  warning,
+  feasibility,
+  travel,
   form,
+  busy,
   onChange,
-  onPlanAnyway,
+  onSwitchTravel,
 }: {
-  warning: BudgetWarning;
+  feasibility: Feasibility;
+  travel?: GettingThere;
   form: PlannerFormValues;
+  busy?: boolean;
   /** Plans again with these details changed; no patch goes back to the form. */
   onChange: (patch?: Partial<PlannerFormValues>) => void;
-  onPlanAnyway: () => void;
+  /** Carries on with a way there that fits the budget. */
+  onSwitchTravel: (travelId: string) => void;
 }) {
   const money = (n: number) => formatMoney(n, form.currency);
-  const { budget, nights, days, cheapest } = warning;
+  const { budget, minimum, shortBy, lines, fixes, nights, days, travelers } =
+    feasibility;
+  const chosen = travel?.items.find((o) => o.id === feasibility.travelId);
 
-  // Nights of the cheapest stay that leave half the budget for the rest.
-  const fitDays = Math.floor((budget * STAY_SHARE) / cheapest.nightly) + 1;
-  const neededBudget = roundBudgetUp(cheapest.stay / STAY_SHARE);
+  // Written here rather than taken from the API, to show amounts in the
+  // traveler's currency.
+  const why = lines.flatMap((line) => {
+    if (line.kind === "travel" && line.amount >= budget * 0.4) {
+      return [
+        `Getting there and back could cost up to ${money(line.amount)}${chosen ? ` (${chosen.title})` : ""}.`,
+      ];
+    }
+    if (line.kind === "stay" && line.amount >= budget * 0.4) {
+      return [
+        `The cheapest stay we found costs ${money(line.amount)} for ${plural(nights, "night")}.`,
+      ];
+    }
+    return [];
+  });
+  const detail = (line: Feasibility["lines"][number]) =>
+    line.kind === "daily"
+      ? `At least ${money(line.amount / (travelers * days))} a person a day, for ${plural(days, "day")}`
+      : line.kind === "travel"
+        ? `${chosen?.title ?? "As you asked"}, at the high end of Voyager's estimate`
+        : line.detail;
 
-  const fixes: {
-    key: string;
+  const action = (
+    fix: FeasibilityFix,
+  ): {
     Icon: LucideIcon;
     label: string;
     hint: string;
-    patch: Partial<PlannerFormValues>;
-  }[] = [
-    ...(warning.stayType === "hotel"
-      ? [
-          {
-            key: "budget-stay",
-            Icon: TentTree,
-            label: "Plan with a budget stay",
-            hint: "Hostels, homestays and guest houses cost far less",
-            patch: { stayType: "budget" as const },
-          },
-        ]
-      : []),
-    ...(fitDays >= 2 && fitDays < days
-      ? [
-          {
-            key: "shorter",
-            Icon: CalendarMinus,
-            label: `Shorten to ${plural(fitDays, "day")}`,
-            hint: `About what ${money(budget)} covers`,
-            patch: {
+    run: () => void;
+    primary?: boolean;
+  } => {
+    switch (fix.kind) {
+      case "travel":
+        return {
+          Icon: TrainFront,
+          label: `Go this way instead: ${fix.title}`,
+          hint: `The trip then costs at least ${money(fix.minimum)}`,
+          run: () => onSwitchTravel(fix.travelId),
+          primary: true,
+        };
+      case "shorter":
+        return {
+          Icon: CalendarMinus,
+          label: `Shorten to ${plural(fix.days, "day")}`,
+          hint: `At least ${money(fix.minimum)}`,
+          run: () =>
+            onChange({
               endDate: format(
-                addDays(parseISO(form.startDate), fitDays - 1),
+                addDays(parseISO(form.startDate), fix.days - 1),
                 "yyyy-MM-dd",
               ),
-            },
-          },
-        ]
-      : []),
-    {
-      key: "budget",
-      Icon: Wallet,
-      label: `Raise the budget to ${money(neededBudget)}`,
-      hint: "Keep the dates and the stay",
-      patch: { budget: String(neededBudget) },
-    },
-  ];
+            }),
+        };
+      case "budget_stay":
+        return {
+          Icon: TentTree,
+          label: "Look at budget stays",
+          hint: "Hostels, homestays and guest houses",
+          run: () => onChange({ stayType: "budget" }),
+        };
+      case "raise_budget":
+        return {
+          Icon: Wallet,
+          label: `Raise the budget to ${money(fix.budget)}`,
+          hint: "Keep everything else as it is",
+          run: () => onChange({ budget: String(fix.budget) }),
+        };
+    }
+  };
 
-  const share = cheapest.stay / budget;
+  const fitting = new Set(
+    fixes.flatMap((f) => (f.kind === "travel" ? [f.travelId] : [])),
+  );
+  const fitsBudget = (option: TravelOption) =>
+    option.id === feasibility.travelId ? false : fitting.has(option.id);
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <section className="rounded-3xl border border-sunset-300 bg-sunset-50/60 p-6 sm:p-8">
+    <div className="mx-auto max-w-2xl space-y-5">
+      <section className="rounded-2xl border border-line bg-card p-5 shadow-soft sm:p-6">
         <div className="flex items-start gap-3">
-          <AlertTriangle className="mt-1 size-5 shrink-0 text-sunset-700" aria-hidden />
-          <div className="space-y-2">
+          <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-brick-50 text-brick-700">
+            <CircleSlash className="size-4" aria-hidden />
+          </span>
+          <div className="space-y-1">
             <h2 className="heading-3">
-              {money(budget)} won&apos;t cover this trip
+              This trip isn&apos;t possible for {money(budget)}
             </h2>
             <p className="text-sm text-ink-soft">
-              The cheapest {warning.stayType === "hotel" ? "hotel" : "stay"} we
-              found, {cheapest.name}
-              {farNote(cheapest.centreKm)}, costs {money(cheapest.stay)} for{" "}
-              {plural(nights, "night")}
-              {share >= 1
-                ? ", more than your whole budget"
-                : `, ${Math.round(share * 100)}% of your budget`}
-              , before getting there, meals and activities. Voyager hasn&apos;t
-              drafted anything yet.
+              {why.join(" ") ||
+                "Even the cheapest version costs more than your budget."}{" "}
+              Voyager hasn&apos;t drafted anything, because a plan that only
+              looks like it fits would let you down later.
             </p>
           </div>
         </div>
 
-        <p className="mt-6 text-sm font-semibold">Make it fit</p>
-        <div className="mt-2 grid gap-2 sm:grid-cols-2">
-          {fixes.map(({ key, Icon, label, hint, patch }) => (
-            <Button
-              key={key}
-              variant="outline"
-              onClick={() => onChange(patch)}
-              className="h-auto flex-col items-start gap-0 rounded-2xl px-4 py-3 text-left whitespace-normal"
+        <dl className="mt-5 divide-y divide-line rounded-xl border border-line text-sm">
+          {lines.map((line) => (
+            <div
+              key={line.kind}
+              className="flex items-baseline justify-between gap-4 px-4 py-2.5"
             >
-              <span className="flex items-center gap-1.5 font-semibold">
-                <Icon className="size-4" aria-hidden /> {label}
-              </span>
-              <span className="text-xs font-normal text-ink-soft">{hint}</span>
-            </Button>
+              <dt>
+                <span className="font-medium">{line.label}</span>
+                <span className="block text-xs text-ink-soft">{detail(line)}</span>
+              </dt>
+              <dd className="tabular-nums">{money(line.amount)}</dd>
+            </div>
           ))}
+          <div className="flex items-baseline justify-between gap-4 bg-paper px-4 py-2.5 font-semibold">
+            <dt>The least this trip costs</dt>
+            <dd className="tabular-nums">{money(minimum)}</dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-4 px-4 py-2.5 text-brick-700">
+            <dt>Over your budget by</dt>
+            <dd className="font-semibold tabular-nums">{money(shortBy)}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section className="space-y-2">
+        <h3 className="text-sm font-semibold">What would work</h3>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {fixes.map((fix) => {
+            const { Icon, label, hint, run, primary } = action(fix);
+            return (
+              <button
+                key={fix.kind + ("travelId" in fix ? fix.travelId : "")}
+                type="button"
+                disabled={busy}
+                onClick={run}
+                className={
+                  primary
+                    ? "flex items-start gap-2.5 rounded-xl border border-ocean-300 bg-ocean-50/60 px-3.5 py-3 text-left transition-colors hover:bg-ocean-50 disabled:opacity-50"
+                    : "flex items-start gap-2.5 rounded-xl border border-line bg-card px-3.5 py-3 text-left transition-colors hover:bg-paper disabled:opacity-50"
+                }
+              >
+                <Icon className="mt-0.5 size-4 shrink-0 text-ocean-700" aria-hidden />
+                <span>
+                  <span className="block text-sm font-semibold">{label}</span>
+                  <span className="block text-xs text-ink-soft">{hint}</span>
+                </span>
+              </button>
+            );
+          })}
         </div>
       </section>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <Button variant="accent" onClick={onPlanAnyway}>
-          <Sparkles /> Plan anyway
-        </Button>
-        <Button variant="ghost" onClick={() => onChange()}>
-          Edit my details
-        </Button>
-        <p className="caption">
-          Planning anyway gives the cheapest version, but it will be over budget.
-        </p>
-      </div>
+      {travel && travel.items.length > 1 && (
+        <section className="space-y-2">
+          <h3 className="text-sm font-semibold">Ways to get there</h3>
+          <TravelOptions
+            travel={travel}
+            currency={form.currency}
+            selectedId={feasibility.travelId}
+            fitsBudget={fitsBudget}
+            selectedLabel="What you asked for"
+          />
+        </section>
+      )}
+
+      <Button variant="ghost" size="sm" onClick={() => onChange()}>
+        Edit my details
+      </Button>
     </div>
   );
 }

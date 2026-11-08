@@ -14,6 +14,7 @@ import { CompanionService } from './agents/companion/companion.service';
 import { PlannerAgent } from './agents/planner/planner.agent';
 import { DiscoverAgent } from './agents/discover/discover.agent';
 import { RethinkDayAgent } from './agents/rethink/rethink.agent';
+import { GettingThereAgent } from './agents/gettingThere/gettingThere.agent';
 import { DiscoverController } from './discover.controller';
 import { RecommendationAgent } from './agents/recommendation/recommendation.agent';
 import { ReflectionAgent } from './agents/reflection/reflection.agent';
@@ -25,7 +26,6 @@ import { PromptBuilder } from './prompts/prompt.builder';
 import { AIModelRouter } from './providers/ai-model.router';
 import { AIProviderRouter } from './providers/ai-provider.router';
 import { AIRequestBuilder } from './providers/ai-request.builder';
-import { AnthropicProvider } from './providers/anthropic.provider';
 import { CurrencyProviderRouter } from './providers/currency/currency-provider.routes';
 import { FrankfurterProvider } from './providers/currency/frankfurter.provider';
 import { FreeCurrencyProvider } from './providers/currency/freecurrency.provider';
@@ -50,7 +50,6 @@ import {
   AIRPORT_RESOLVER,
   AMADEUS_FLIGHT_PROVIDER,
   AMADEUS_HOTEL_PROVIDER,
-  ANTHROPIC_AI_PROVIDER,
   AVIATIONSTACK_FLIGHT_PROVIDER,
   CURRENCY_PROVIDER,
   FLIGHT_PROVIDER,
@@ -121,6 +120,7 @@ import { WeatherTool } from './tools/weather.tool';
     RecommendationAgent,
     DiscoverAgent,
     RethinkDayAgent,
+    GettingThereAgent,
     OpenAIProvider,
     AIFailureClassifierService,
     AIFailurePolicyService,
@@ -130,11 +130,6 @@ import { WeatherTool } from './tools/weather.tool';
     },
     AIProviderRouter,
     { provide: AI_PROVIDER_TOKEN, useExisting: OpenAIProvider },
-    AnthropicProvider,
-    {
-      provide: ANTHROPIC_AI_PROVIDER,
-      useExisting: AnthropicProvider,
-    },
     {
       provide: AI_PROVIDER_TOKEN,
       useExisting: AIProviderRouter,
@@ -272,6 +267,7 @@ import { WeatherTool } from './tools/weather.tool';
     PromptBuilder,
     PlannerAgent,
     RethinkDayAgent,
+    GettingThereAgent,
     ReflectionAgent,
     TravelDNAAgent,
     RecommendationAgent,

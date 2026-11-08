@@ -51,7 +51,6 @@ const request = (overrides: Partial<AIRequest> = {}): AIRequest => ({
 
 describe('AIProviderRouter', () => {
   let openai: ReturnType<typeof makeProvider>;
-  let anthropic: ReturnType<typeof makeProvider>;
   let usage: { recordSuccess: jest.Mock; recordFailure: jest.Mock };
   let rateLimit: AIRateLimitService;
   let retry: AIRetryService;
@@ -62,7 +61,6 @@ describe('AIProviderRouter', () => {
 
   beforeEach(() => {
     openai = makeProvider('openai');
-    anthropic = makeProvider('anthropic');
     usage = { recordSuccess: jest.fn(), recordFailure: jest.fn() };
     rateLimit = new AIRateLimitService();
     retry = new AIRetryService();
@@ -77,7 +75,6 @@ describe('AIProviderRouter', () => {
 
     router = new AIProviderRouter(
       openai,
-      anthropic,
       modelRouter,
       usage as unknown as AIUsageService,
       retry,
@@ -99,7 +96,7 @@ describe('AIProviderRouter', () => {
           model: modelRouter.getConfig(AITask.SIMPLE_CHAT).model,
         }),
       );
-      expect(anthropic.chat).not.toHaveBeenCalled();
+      expect(openai.chat).toHaveBeenCalledTimes(1);
       expect(usage.recordSuccess).toHaveBeenCalledTimes(1);
     });
 
@@ -123,7 +120,6 @@ describe('AIProviderRouter', () => {
 
       expect(response.provider).toBe('openai');
       expect(openai.chat).toHaveBeenCalledTimes(3);
-      expect(anthropic.chat).not.toHaveBeenCalled();
     });
 
     it('does not retry a non-retryable error', async () => {
@@ -136,34 +132,41 @@ describe('AIProviderRouter', () => {
   });
 
   describe('fallback', () => {
-    it('falls back after retries are exhausted, with the fallback model', async () => {
-      openai.chat.mockRejectedValue(new Error('503 temporarily unavailable'));
+    const config = () => modelRouter.getConfig(AITask.SIMPLE_CHAT);
+    /** The primary model is down; the fallback model answers. */
+    const primaryDown = (mock: jest.Mock) =>
+      mock.mockImplementation((routed: AIRequest) =>
+        routed.model === config().model
+          ? Promise.reject(new Error('503 temporarily unavailable'))
+          : Promise.resolve(okResponse('openai', routed.model ?? 'default')),
+      );
+
+    it('falls back to the fallback model after retries are exhausted', async () => {
+      primaryDown(openai.chat);
 
       const response = await router.chat(request());
 
-      const config = modelRouter.getConfig(AITask.SIMPLE_CHAT);
-
-      expect(openai.chat).toHaveBeenCalledTimes(3);
-      expect(response.provider).toBe('anthropic');
-      expect(anthropic.chat).toHaveBeenCalledWith(
-        expect.objectContaining({ model: config.fallback.model }),
-      );
+      expect(openai.chat).toHaveBeenCalledTimes(4);
+      expect(response.model).toBe(config().fallback.model);
       expect(usage.recordFailure).toHaveBeenCalledWith(
-        expect.objectContaining({ provider: 'openai' }),
+        expect.objectContaining({ model: config().model }),
       );
       expect(usage.recordSuccess).toHaveBeenCalledWith(
-        expect.objectContaining({ provider: 'anthropic' }),
+        expect.objectContaining({ model: config().fallback.model }),
       );
     });
 
-    it('never forwards a primary model id to the fallback provider', async () => {
-      openai.chat.mockRejectedValue(new Error('503 temporarily unavailable'));
+    it('never forwards a custom primary model id to the fallback', async () => {
+      openai.chat
+        .mockRejectedValueOnce(new Error('503 temporarily unavailable'))
+        .mockRejectedValueOnce(new Error('503 temporarily unavailable'))
+        .mockRejectedValueOnce(new Error('503 temporarily unavailable'));
 
       await router.chat(request({ task: undefined, model: 'gpt-custom' }));
 
-      const forwarded = anthropic.chat.mock.calls[0][0];
+      const forwarded = openai.chat.mock.calls[3][0];
 
-      expect(forwarded.model).toBeUndefined();
+      expect(forwarded.model).not.toBe('gpt-custom');
     });
 
     it('does not fall back on a non-fallbackable error', async () => {
@@ -171,14 +174,11 @@ describe('AIProviderRouter', () => {
 
       await expect(router.chat(request())).rejects.toThrow('invalid request');
 
-      expect(anthropic.chat).not.toHaveBeenCalled();
+      expect(openai.chat).toHaveBeenCalledTimes(1);
     });
 
-    it('throws AIProviderUnavailableException when both providers fail', async () => {
+    it('throws AIProviderUnavailableException when both models fail', async () => {
       openai.chat.mockRejectedValue(new Error('503 temporarily unavailable'));
-      anthropic.chat.mockRejectedValue(
-        new Error('503 temporarily unavailable'),
-      );
 
       await expect(router.chat(request())).rejects.toBeInstanceOf(
         AIProviderUnavailableException,
@@ -189,8 +189,20 @@ describe('AIProviderRouter', () => {
     });
 
     it('falls back for structured output too', async () => {
-      openai.structuredOutputWithUsage.mockRejectedValue(
-        new Error('503 temporarily unavailable'),
+      openai.structuredOutputWithUsage.mockImplementation(
+        (routed: AIRequest) =>
+          routed.model === config().model
+            ? Promise.reject(new Error('503 temporarily unavailable'))
+            : Promise.resolve({
+                data: { answer: routed.model ?? 'default' },
+                usage: {
+                  provider: 'openai',
+                  model: routed.model ?? 'default',
+                  inputTokens: 1,
+                  outputTokens: 2,
+                  totalTokens: 3,
+                },
+              }),
       );
 
       const result = await router.structuredOutput(
@@ -198,7 +210,7 @@ describe('AIProviderRouter', () => {
         z.object({ answer: z.string() }),
       );
 
-      expect(result).toEqual({ answer: 'anthropic' });
+      expect(result).toEqual({ answer: config().fallback.model });
     });
   });
 
@@ -213,7 +225,6 @@ describe('AIProviderRouter', () => {
       ).rejects.toBeInstanceOf(AIRateLimitError);
 
       expect(openai.chat).not.toHaveBeenCalled();
-      expect(anthropic.chat).not.toHaveBeenCalled();
       expect(usage.recordFailure).not.toHaveBeenCalled();
       expect(rateLimit.getStatus().concurrentRequests).toBe(0);
     });
@@ -232,7 +243,10 @@ describe('AIProviderRouter', () => {
 
     it('counts a fallback as one request against the user quota', async () => {
       const check = jest.spyOn(rateLimit, 'checkUserLimit');
-      openai.chat.mockRejectedValue(new Error('503 temporarily unavailable'));
+      openai.chat
+        .mockRejectedValueOnce(new Error('503 temporarily unavailable'))
+        .mockRejectedValueOnce(new Error('503 temporarily unavailable'))
+        .mockRejectedValueOnce(new Error('503 temporarily unavailable'));
 
       await router.chat(request({ userId: 'u1' }));
 
