@@ -1,9 +1,16 @@
-import type { HotelOption } from './trip-options.types';
+import type {
+  HotelOption,
+  TravelOption,
+  TripOptions,
+} from './trip-options.types';
+import { chosenTravel } from './getting-there';
 
 /**
  * Budgets are for the whole trip and the whole group, in the trip currency,
- * and include the stay. A plan that fits the activities into the budget but
- * books a hotel costing the same again doesn't fit.
+ * and include getting there and back and the stay. The budget is the most
+ * the traveler will spend, never a target to overshoot: a plan must come in
+ * under it, and a trip that can't is said to be impossible, with the reasons,
+ * instead of being squeezed into a plan that only looks like it fits.
  *
  * Hotel prices are per night for the party (as listed for the dates, adults
  * and rooms requested), converted to the trip currency.
@@ -12,8 +19,18 @@ import type { HotelOption } from './trip-options.types';
 /** A stay should leave at least half the budget for everything else. */
 export const STAY_SHARE = 0.5;
 
-/** Allowed overshoot before a plan counts as over budget. */
-export const BUDGET_TOLERANCE = 1.1;
+/** The budget is a ceiling: no overshoot is allowed. */
+export const BUDGET_TOLERANCE = 1;
+
+/** Plans aim this far under the ceiling, so estimates that run high still fit. */
+export const BUDGET_TARGET = 0.92;
+
+/**
+ * The least a day costs per person for meals and getting around, in INR.
+ * Street food, local buses and free sights in India; the cheapest realistic
+ * day elsewhere. Used only to judge whether a trip can work at all.
+ */
+export const MIN_DAILY_INR = { domestic: 700, abroad: 2500 } as const;
 
 export interface PricedHotel {
   name: string;
@@ -114,68 +131,227 @@ export function stayCostFor(
   )?.stay;
 }
 
-/**
- * A cheapest stay above this share of the budget leaves too little for
- * getting there, meals and activities: no plan can fit, so ask first.
- */
-export const UNWORKABLE_STAY_SHARE = 0.8;
+/** One line of what a trip costs at the least. */
+export interface CostLine {
+  kind: 'travel' | 'stay' | 'daily';
+  label: string;
+  amount: number;
+  /** "Train to Dehradun, estimated" / "3 nights at Hotel X" */
+  detail: string;
+}
 
-/** Why a budget can't cover the trip, shown before any plan is drafted. */
-export interface BudgetWarning {
+/** A change that would make the trip fit, for the traveler to choose. */
+export type FeasibilityFix =
+  | { kind: 'travel'; travelId: string; title: string; minimum: number }
+  | { kind: 'raise_budget'; budget: number }
+  | { kind: 'shorter'; days: number; minimum: number }
+  | { kind: 'budget_stay' };
+
+/**
+ * Whether the budget can cover the trip at all: travel there and back (high
+ * estimate), the cheapest stay for the nights, and the leanest realistic
+ * spending per day. When it can't, `reasons` say why in plain words and
+ * `fixes` say what would work.
+ */
+export interface Feasibility {
   budget: number;
   nights: number;
   days: number;
-  stayType: 'hotel' | 'budget';
-  /** The cheapest stay with a listed price. */
-  cheapest: { name: string; nightly: number; stay: number; centreKm?: number };
+  travelers: number;
+  /** The travel option this was judged with. */
+  travelId?: string;
+  lines: CostLine[];
+  minimum: number;
+  fits: boolean;
+  /** How far the minimum is over the budget (0 when it fits). */
+  shortBy: number;
+  reasons: string[];
+  fixes: FeasibilityFix[];
+}
+
+const money = (n: number) => Math.round(n).toLocaleString('en-IN');
+
+/** A round, honest figure to suggest: up to the next 500 or 1,000. */
+const roundUp = (n: number) =>
+  n < 20_000 ? Math.ceil(n / 500) * 500 : Math.ceil(n / 1000) * 1000;
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/** The stays a traveler would actually book for their stay type. */
+function staysFor(
+  stayType: 'hotel' | 'budget' | 'none',
+  hotels: HotelOption[],
+): HotelOption[] {
+  if (stayType === 'none') return [];
+  // A budget-stay search lists hotels too; judge by hostels and guest houses.
+  return stayType === 'budget'
+    ? hotels.filter((h) => h.category && h.category !== 'hotel')
+    : hotels;
+}
+
+function minimumFor(input: {
+  nights: number;
+  days: number;
+  travelers: number;
+  travel?: TravelOption;
+  cheapestStay?: { name: string; nightly: number };
+  dailyPerPerson: number;
+}): { lines: CostLine[]; total: number } {
+  const lines: CostLine[] = [];
+
+  if (input.travel) {
+    lines.push({
+      kind: 'travel',
+      label: 'Getting there and back',
+      amount: input.travel.fareHigh,
+      detail: `${input.travel.title} (Voyager's high estimate for the group)`,
+    });
+  }
+  if (input.cheapestStay) {
+    lines.push({
+      kind: 'stay',
+      label: 'Cheapest stay',
+      amount: input.cheapestStay.nightly * input.nights,
+      detail: `${plural(input.nights, 'night')} at ${input.cheapestStay.name}`,
+    });
+  }
+  if (input.dailyPerPerson > 0) {
+    lines.push({
+      kind: 'daily',
+      label: 'Meals and local travel',
+      amount: input.dailyPerPerson * input.travelers * input.days,
+      detail: `At least ${money(input.dailyPerPerson)} a person a day, for ${plural(input.days, 'day')}`,
+    });
+  }
+
+  return { lines, total: lines.reduce((sum, l) => sum + l.amount, 0) };
 }
 
 /**
- * Null when the budget could work, or when there's nothing to judge it by
- * (no budget, no stay needed, or no listed prices).
+ * Null without a budget. Otherwise the least the trip can cost, and whether
+ * the budget covers it.
  */
-export function budgetWarning(
+export function checkFeasibility(
   request: {
     budget?: number | null;
     startDate: string;
     endDate: string;
+    travelers: number;
     stayType?: 'hotel' | 'budget' | 'none';
   },
-  hotels: HotelOption[],
-): BudgetWarning | null {
+  options: Pick<TripOptions, 'hotels' | 'travel' | 'costFloor'> | null,
+  travelId?: string | null,
+): Feasibility | null {
+  const budget = request.budget;
+  if (!budget || budget <= 0) return null;
+
   const stayType = request.stayType ?? 'hotel';
-  if (!request.budget || stayType === 'none') return null;
-
-  // A budget-stay search lists hotels too, but those aren't what the traveler
-  // will book: judge only by hostels and guest houses. They rarely list a
-  // price, and then there's nothing to judge by, so don't stop the plan.
-  const candidates =
-    stayType === 'budget'
-      ? hotels.filter((h) => h.category && h.category !== 'hotel')
-      : hotels;
-
-  const guide = guideBudget({
-    budget: request.budget,
+  const nights = nightsBetween(request.startDate, request.endDate);
+  const days = nights + 1;
+  const dailyPerPerson = options?.costFloor?.dailyPerPerson ?? 0;
+  const stays = staysFor(stayType, options?.hotels.items ?? []);
+  const cheapest = guideBudget({
+    budget,
     startDate: request.startDate,
     endDate: request.endDate,
-    hotels: candidates,
-  });
-  const cheapest = guide.cheapest;
+    hotels: stays,
+  }).cheapest;
+  const cheapestStay = cheapest && {
+    name: cheapest.name,
+    nightly: cheapest.nightly,
+  };
+  const travel = chosenTravel(options?.travel, travelId);
 
-  if (!cheapest || cheapest.stay <= request.budget * UNWORKABLE_STAY_SHARE) {
-    return null;
+  const base = { nights, days, travelers: request.travelers, dailyPerPerson };
+  const { lines, total } = minimumFor({ ...base, travel, cheapestStay });
+  const fits = total <= budget;
+  const shortBy = fits ? 0 : Math.round(total - budget);
+
+  const reasons: string[] = [];
+  const fixes: FeasibilityFix[] = [];
+
+  if (!fits) {
+    reasons.push(
+      `Even the leanest version of this trip costs about ${money(total)}, which is ${money(shortBy)} more than your budget of ${money(budget)}.`,
+    );
+    const travelLine = lines.find((l) => l.kind === 'travel');
+    if (travel && travelLine && travelLine.amount >= budget * 0.4) {
+      reasons.push(
+        `Getting there and back alone could cost up to ${money(travelLine.amount)} (${travel.title}).`,
+      );
+    }
+    const stayLine = lines.find((l) => l.kind === 'stay');
+    if (stayLine && stayLine.amount >= budget * 0.4) {
+      reasons.push(
+        `The cheapest ${stayType === 'budget' ? 'budget stay' : 'hotel'} we found costs ${money(stayLine.amount)} for ${plural(nights, 'night')}.`,
+      );
+    }
+
+    // Cheaper ways there that make it fit.
+    for (const other of options?.travel?.items ?? []) {
+      if (other.id === travel?.id) continue;
+      const alt = minimumFor({ ...base, travel: other, cheapestStay }).total;
+      if (alt <= budget) {
+        fixes.push({
+          kind: 'travel',
+          travelId: other.id,
+          title: other.title,
+          minimum: Math.round(alt),
+        });
+      }
+    }
+
+    // Fewer days, same everything else.
+    for (let shorter = days - 1; shorter >= 2; shorter--) {
+      const alt = minimumFor({
+        ...base,
+        nights: shorter - 1,
+        days: shorter,
+        travel,
+        cheapestStay,
+      }).total;
+      if (alt <= budget) {
+        fixes.push({
+          kind: 'shorter',
+          days: shorter,
+          minimum: Math.round(alt),
+        });
+        break;
+      }
+    }
+
+    if (stayType === 'hotel') fixes.push({ kind: 'budget_stay' });
+    fixes.push({ kind: 'raise_budget', budget: roundUp(total) });
   }
 
   return {
-    budget: request.budget,
-    nights: guide.nights,
-    days: guide.days,
-    stayType,
-    cheapest: {
-      name: cheapest.name,
-      nightly: cheapest.nightly,
-      stay: cheapest.stay,
-      ...(cheapest.centreKm !== undefined && { centreKm: cheapest.centreKm }),
-    },
+    budget,
+    nights,
+    days,
+    travelers: request.travelers,
+    ...(travel && { travelId: travel.id }),
+    lines: lines.map((l) => ({ ...l, amount: Math.round(l.amount) })),
+    minimum: Math.round(total),
+    fits,
+    shortBy,
+    reasons,
+    fixes,
+  };
+}
+
+/**
+ * What's left for the stay and the days once travel is paid for, at the
+ * high estimate. The plan is built inside this.
+ */
+export function budgetAfterTravel(
+  budget: number,
+  options: Pick<TripOptions, 'travel'> | null,
+  travelId?: string | null,
+): { remaining: number; travel?: TravelOption } {
+  const travel = chosenTravel(options?.travel, travelId);
+
+  return {
+    remaining: Math.max(0, budget - (travel?.fareHigh ?? 0)),
+    ...(travel && { travel }),
   };
 }

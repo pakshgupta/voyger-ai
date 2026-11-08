@@ -26,6 +26,10 @@ interface TripHeroProps {
   activitiesCost: number;
   /** The recommended hotel for the whole stay, when it lists a price. */
   stayCost?: number;
+  /** Getting there and back, when it's costed apart from the activities. */
+  travelCost?: number;
+  /** "Overnight train to Dehradun, then cab" */
+  travelTitle?: string;
   budget: number | null;
   weather?: WeatherOutlook;
   generations: number;
@@ -54,6 +58,8 @@ export function TripHero({
   currency,
   activitiesCost,
   stayCost,
+  travelCost = 0,
+  travelTitle,
   budget,
   weather,
   generations,
@@ -76,7 +82,9 @@ export function TripHero({
     journey && {
       Icon: Route,
       text: [
-        `From ${journey.from.split(",")[0]} ${MODE_TEXT[journey.mode]}`.trim(),
+        travelTitle
+          ? `From ${journey.from.split(",")[0]}: ${travelTitle}`
+          : `From ${journey.from.split(",")[0]} ${MODE_TEXT[journey.mode]}`.trim(),
         journey.straightKm !== null ? `${journey.straightKm} km away` : "",
       ]
         .filter(Boolean)
@@ -86,12 +94,10 @@ export function TripHero({
       Icon: CloudSun,
       text: `${outlook.low}° to ${outlook.high}°${outlook.wetDays ? `, ${outlook.wetDays} wet ${outlook.wetDays === 1 ? "day" : "days"}` : ""}`,
     },
-    (activitiesCost > 0 || stayCost) && {
+    (activitiesCost > 0 || stayCost || travelCost > 0) && {
       Icon: Wallet,
-      // The whole trip: the stay is usually the biggest part.
-      text: stayCost
-        ? `About ${formatMoney(stayCost + activitiesCost, currency)} for the trip (stay ${formatMoney(stayCost, currency)})${budget ? `, budget ${formatMoney(budget, currency)}` : ""}`
-        : `About ${formatMoney(activitiesCost, currency)} for travel, meals and activities${budget ? `, budget ${formatMoney(budget, currency)}` : ""}`,
+      // The whole trip, everything in: travel and the stay are the big parts.
+      text: `Up to ${formatMoney((stayCost ?? 0) + travelCost + activitiesCost, currency)} for the whole trip${budget ? `, budget ${formatMoney(budget, currency)}` : ""}`,
     },
   ].filter((fact): fact is { Icon: typeof MapPin; text: string } =>
     Boolean(fact),

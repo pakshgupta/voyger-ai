@@ -3,7 +3,6 @@ import type { ConfigType } from '@nestjs/config';
 
 import {
   amadeusConfig,
-  googleConfig,
   openAIConfig,
   openWeatherConfig,
   resendConfig,
@@ -18,9 +17,6 @@ export class ProviderConfigService {
     @Inject(openAIConfig.KEY)
     private readonly openAI: ConfigType<typeof openAIConfig>,
 
-    @Inject(googleConfig.KEY)
-    private readonly google: ConfigType<typeof googleConfig>,
-
     @Inject(amadeusConfig.KEY)
     private readonly amadeus: ConfigType<typeof amadeusConfig>,
 
@@ -34,10 +30,6 @@ export class ProviderConfigService {
 
   get ai() {
     return this.openAI;
-  }
-
-  get maps() {
-    return this.google;
   }
 
   get booking() {

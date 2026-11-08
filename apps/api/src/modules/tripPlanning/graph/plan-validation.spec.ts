@@ -108,9 +108,9 @@ describe('validatePlan', () => {
     p.estimatedBudget = 10; // the model's own (untrustworthy) number is ignored
 
     expect(planCost(p)).toBe(1300);
-    expect(budgetIssues(p, request).join()).toContain('above the traveler');
+    expect(budgetIssues(p, request).join()).toContain('over the budget');
     expect(budgetIssues(p, { budget: undefined })).toEqual([]);
-    // Going over budget never makes a plan invalid: the traveler may choose to.
+    // The shape checks are separate; the budget is enforced by budgetIssues.
     expect(validatePlan(p, { ...request, endDate: '2026-10-14' })).toEqual([]);
   });
 });

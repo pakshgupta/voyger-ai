@@ -2,12 +2,12 @@ import type { PlannerPlanInput } from 'src/modules/ai/agents/planner/planner.sch
 import { buildPlannerPrompt } from 'src/modules/ai/agents/planner/planner.prompt';
 import { budgetIssues } from '../graph/plan-validation';
 import {
-  budgetWarning,
+  checkFeasibility,
   guideBudget,
   nightsBetween,
   stayCostFor,
 } from './budget';
-import type { HotelOption } from './trip-options.types';
+import type { HotelOption, TravelOption } from './trip-options.types';
 
 const hotel = (
   name: string,
@@ -103,16 +103,24 @@ describe('budgetIssues', () => {
       guide,
     );
 
-    expect(issues[0]).toContain(
+    expect(issues[0]).toContain('41,300 INR over the budget');
+    expect(issues[1]).toContain(
       'The stay at JW Marriott costs about 60,000 INR',
     );
-    expect(issues[0]).toContain('Mall Road Inn (7,500 INR)');
+    expect(issues[1]).toContain('Mall Road Inn (7,500 INR)');
   });
 
   it('accepts a plan that fits, stay included', () => {
     expect(
       budgetIssues(plan('Hotel Padmini', [1500, 2000, 3000]), request, guide),
     ).toEqual([]);
+  });
+
+  it('never lets a plan go over, not even by a little', () => {
+    // 9,000 stay + 11,500 = 20,500: the old 10% tolerance let this through.
+    expect(
+      budgetIssues(plan('Hotel Padmini', [6000, 5500]), request, guide)[0],
+    ).toContain('500 INR over the budget of 20,000 INR');
   });
 
   it('asks for cheaper activities when the stay fits but the rest does not', () => {
@@ -122,13 +130,24 @@ describe('budgetIssues', () => {
       guide,
     );
 
-    // Padmini fits, so it isn't swapped; 22,000 (with tolerance) - 9,000.
+    // Padmini fits, so it isn't swapped; (20,000 - 9,000) x 0.92 cushion.
     expect(issues).toEqual([
-      expect.stringContaining('keep them under about 13,000 INR'),
+      expect.stringContaining('over the budget'),
+      expect.stringContaining('under about 10,120 INR'),
     ]);
   });
 
-  it("doesn't ask the impossible when no stay fits", () => {
+  it('counts getting there and back too', () => {
+    const issues = budgetIssues(plan('Hotel Padmini', [1000]), request, guide, {
+      title: 'Fly to Dehradun',
+      fareHigh: 12000,
+    });
+
+    expect(issues[0]).toContain('travel 12,000');
+    expect(issues[0]).toContain('2,000 INR over the budget');
+  });
+
+  it('flags a plan over budget even when no stay fits', () => {
     const tight = guideBudget({
       ...trip,
       budget: 5000,
@@ -136,8 +155,8 @@ describe('budgetIssues', () => {
     });
 
     expect(
-      budgetIssues(plan('Hotel Padmini', [100]), { budget: 5000 }, tight),
-    ).toEqual([]);
+      budgetIssues(plan('Hotel Padmini', [100]), { budget: 5000 }, tight)[0],
+    ).toContain('hard limit');
   });
 });
 
@@ -162,6 +181,9 @@ describe('planner prompt with a budget', () => {
           { name: 'JW Marriott', nightly: 20000, stay: 60000, fits: false },
         ],
         budget: {
+          total: 20000,
+          travel: 0,
+          remaining: 20000,
           nights: guide.nights,
           stayLimit: guide.stayLimit,
           dailySpend: guide.dailySpend,
@@ -175,52 +197,151 @@ describe('planner prompt with a budget', () => {
       '- Mall Road Inn, 2500 INR per night = 7500 INR for the stay [FITS BUDGET]',
     );
     expect(prompt).toContain('[OVER BUDGET]');
+    expect(prompt).toContain('HARD LIMIT');
     expect(prompt).toContain('at most about 10000 INR');
     expect(prompt).toContain('about 2750 INR per day');
   });
+
+  it('builds around the chosen way there, its fare already set aside', () => {
+    const prompt = buildPlannerPrompt({
+      request: {
+        destination: 'Mussoorie',
+        startDate: trip.startDate,
+        endDate: trip.endDate,
+        currency: 'INR',
+        travelers: 2,
+        interests: [],
+        budget: 30000,
+        origin: 'Mumbai',
+      },
+      grounding: {
+        restaurants: [],
+        places: [],
+        hotels: [],
+        journey: { from: 'Mumbai', mode: 'train', straightKm: 1380 },
+        travel: {
+          title: 'Overnight train to Dehradun, then cab',
+          mode: 'train',
+          legs: [
+            { mode: 'train', from: 'Mumbai', to: 'Dehradun (DDN)', hours: 22 },
+            { mode: 'cab', from: 'Dehradun', to: 'Mussoorie', hours: 1.5 },
+          ],
+          hoursOneWay: 24,
+          fareHigh: 7000,
+          headline:
+            'Mussoorie has no railway station; Dehradun is the gateway.',
+        },
+        budget: {
+          total: 30000,
+          travel: 7000,
+          remaining: 23000,
+          nights: 3,
+          stayLimit: 11500,
+          dailySpend: 2875,
+          tight: false,
+        },
+      },
+    });
+
+    expect(prompt).toContain('Dehradun is the gateway');
+    expect(prompt).toContain('train from Mumbai to Dehradun (DDN)');
+    expect(prompt).toContain('ALREADY set aside');
+    expect(prompt).toContain('so 23000 INR is left');
+  });
 });
 
-describe('budgetWarning', () => {
-  // Hyderabad, 16-29 Dec (13 nights), 2 travelers, 20,000 INR.
-  const trip = {
-    budget: 20000,
-    startDate: '2026-12-16',
-    endDate: '2026-12-29',
+describe('checkFeasibility', () => {
+  // Mumbai to Mussoorie, 4 days (3 nights), 2 travelers, 30,000 INR.
+  const request = {
+    budget: 30000,
+    startDate: '2026-11-10',
+    endDate: '2026-11-13',
+    travelers: 2,
+    stayType: 'hotel' as const,
   };
-  const stay = (
+  const travelOption = (
     id: string,
-    nightlyPrice: number | undefined,
-    category?: HotelOption['category'],
-  ): HotelOption => ({
+    mode: TravelOption['mode'],
+    fareHigh: number,
+    recommended = false,
+  ): TravelOption => ({
     id,
-    name: id,
-    nightlyPrice,
-    category,
-    mapsUrl: '',
-    source: 't',
+    mode,
+    title: mode === 'flight' ? 'Fly to Dehradun' : 'Train to Dehradun',
+    legs: [],
+    hoursOneWay: mode === 'flight' ? 5 : 24,
+    fareLow: fareHigh * 0.7,
+    fareHigh,
+    why: '',
+    caveats: [],
+    recommended,
   });
-  const options = [
-    stay('Hotel ORIGIN', 1806, 'hotel'),
-    stay('Zostel', undefined, 'hostel'),
-    stay('Charminar Homestay', undefined, 'guest_house'),
-  ];
+  const options = (chosenId: string) => ({
+    hotels: { status: 'ok' as const, items: [hotel('Mall Road Inn', 2500)] },
+    travel: {
+      status: 'ok' as const,
+      chosenId,
+      items: [
+        travelOption('train', 'train', 7000),
+        travelOption('flight', 'flight', 26000, true),
+      ],
+    },
+    costFloor: { dailyPerPerson: 700 },
+  });
 
-  it('stops a hotel trip the cheapest hotel already outprices', () => {
+  it('says a flying trip is impossible, why, and what would work', () => {
+    const result = checkFeasibility(request, options('flight'))!;
+
+    // 26,000 flights + 7,500 stay + 700 x 2 x 4 days.
+    expect(result.minimum).toBe(39100);
+    expect(result.fits).toBe(false);
+    expect(result.shortBy).toBe(9100);
+    expect(result.reasons[0]).toContain('9,100 more than your budget');
+    expect(result.reasons[1]).toContain('Getting there and back alone');
+    expect(result.fixes).toEqual([
+      {
+        kind: 'travel',
+        travelId: 'train',
+        title: 'Train to Dehradun',
+        minimum: 20100,
+      },
+      { kind: 'budget_stay' },
+      { kind: 'raise_budget', budget: 40000 },
+    ]);
+  });
+
+  it('fits by train', () => {
+    const result = checkFeasibility(request, options('flight'), 'train')!;
+
+    expect(result).toMatchObject({ fits: true, minimum: 20100, fixes: [] });
+  });
+
+  it('suggests a shorter trip when that alone would fit', () => {
+    const result = checkFeasibility(
+      { ...request, budget: 18000 },
+      options('train'),
+    )!;
+
+    // 4 days needs 20,100; 3 days: 7,000 + 5,000 + 4,200 = 16,200.
+    expect(result.fixes).toContainEqual({
+      kind: 'shorter',
+      days: 3,
+      minimum: 16200,
+    });
+  });
+
+  it("doesn't judge a budget stay by hotel prices", () => {
+    const result = checkFeasibility(
+      { ...request, stayType: 'budget' },
+      options('train'),
+    )!;
+
+    expect(result.lines.map((l) => l.kind)).toEqual(['travel', 'daily']);
+  });
+
+  it('has nothing to say without a budget', () => {
     expect(
-      budgetWarning({ ...trip, stayType: 'hotel' }, options)?.cheapest.name,
-    ).toBe('Hotel ORIGIN');
-  });
-
-  it("doesn't judge a budget stay by hotel prices (no loop back to the warning)", () => {
-    expect(budgetWarning({ ...trip, stayType: 'budget' }, options)).toBeNull();
-  });
-
-  it('judges a budget stay by listed budget stays', () => {
-    expect(
-      budgetWarning({ ...trip, stayType: 'budget' }, [
-        ...options,
-        stay('Pricey Hostel', 1500, 'hostel'),
-      ])?.cheapest.name,
-    ).toBe('Pricey Hostel');
+      checkFeasibility({ ...request, budget: null }, options('train')),
+    ).toBeNull();
   });
 });

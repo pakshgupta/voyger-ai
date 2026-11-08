@@ -27,7 +27,7 @@ import type {
   PlanPicks,
   StartPlanRunInput,
 } from './plannerGraph.schema';
-import { budgetWarning, type BudgetWarning } from '../options/budget';
+import { checkFeasibility, type Feasibility } from '../options/budget';
 
 export const PLANNER_CHECKPOINTER = Symbol('PLANNER_CHECKPOINTER');
 
@@ -54,13 +54,18 @@ export interface PlanRunView {
   options: TripOptions | null;
   /** What the traveler last asked the plan to be rebuilt around. */
   picks: PlanPicks | null;
+  /** The way there the plan is built around; null means Voyager's pick. */
+  travelId: string | null;
   /** Unresolved validation problems (only set when the run failed). */
   issues: string[];
   generations: number;
   /** Set once the plan was saved. */
   result: unknown;
-  /** Set while the run waits for an answer about a budget that can't work. */
-  budgetWarning?: BudgetWarning;
+  /**
+   * Set while the run waits for an answer about a budget that can't work:
+   * the least the trip costs, why, and what would make it fit.
+   */
+  feasibility?: Feasibility;
   /**
    * The last background step failed. With a draft already on screen this is a
    * failed *revision*: the previous draft is still there to approve.
@@ -132,6 +137,7 @@ export class PlannerGraphService {
       plan: null,
       options: null,
       picks: null,
+      travelId: null,
       issues: [],
       generations: 0,
       result: null,
@@ -201,8 +207,10 @@ export class PlannerGraphService {
   }
 
   /**
-   * Answers a run paused because the budget can't cover the cheapest stay:
-   * plan anyway (drafts in the background), or end it to change the details.
+   * Answers a run paused because the budget can't cover the trip: go on with
+   * a way there that fits (drafts in the background), or end it to change
+   * the details. A way there that still doesn't fit is refused: Voyager
+   * doesn't draft plans it knows are over budget.
    */
   async answerBudget(
     userId: string,
@@ -218,7 +226,23 @@ export class PlannerGraphService {
     const snapshot = await this.snapshot(userId, runId);
 
     if (!snapshot.next.includes(BUDGET_NODE)) {
-      throw new ConflictException('This plan run is not waiting on its budget.');
+      throw new ConflictException(
+        'This plan run is not waiting on its budget.',
+      );
+    }
+
+    if (answer.proceed) {
+      const { input, options } = snapshot.values;
+      const check =
+        answer.travelId && input
+          ? checkFeasibility(input.request, options, answer.travelId)
+          : null;
+
+      if (!check?.fits || check.travelId !== answer.travelId) {
+        throw new BadRequestException(
+          'That choice still costs more than the budget. Pick a way there that fits, or change the trip details.',
+        );
+      }
     }
 
     const resume = () =>
@@ -333,11 +357,12 @@ export class PlannerGraphService {
     const view = this.snapshotView(runId, state, status, error);
 
     if (awaitingBudget) {
-      const warning = budgetWarning(
+      const feasibility = checkFeasibility(
         state.input!.request,
-        state.options?.hotels.items ?? [],
+        state.options,
+        state.travelId,
       );
-      if (warning) view.budgetWarning = warning;
+      if (feasibility && !feasibility.fits) view.feasibility = feasibility;
     }
 
     if (!awaiting && !meta?.running) {
@@ -361,6 +386,7 @@ export class PlannerGraphService {
       plan: state.plan ?? null,
       options: state.options ?? null,
       picks: state.picks ?? null,
+      travelId: state.travelId ?? null,
       issues: status === 'failed' ? (state.issues ?? []) : [],
       generations: state.generations ?? 0,
       result: state.result ?? null,

@@ -43,10 +43,35 @@ export interface PlannerGrounding {
     /** About how long it takes one way over land; null when unknown. */
     hours?: number | null;
   };
+  /**
+   * The way there and back the plan is built around, already chosen, with
+   * its fare (counted in the budget separately from the activities).
+   */
+  travel?: {
+    title: string;
+    mode: string;
+    legs: {
+      mode: string;
+      from: string;
+      to: string;
+      hours: number;
+      note?: string;
+    }[];
+    hoursOneWay: number;
+    /** Whole group, round trip, trip currency: the amount set aside. */
+    fareHigh: number;
+    headline?: string;
+  };
   /** Where they'll sleep: a hotel, a budget stay, or nothing to book. */
   stayType?: 'hotel' | 'budget' | 'none';
   /** Worked-out budget figures, when the traveler gave a budget. */
   budget?: {
+    /** The traveler's whole budget. */
+    total: number;
+    /** Set aside for travel there and back. */
+    travel: number;
+    /** What's left for the stay, meals, tickets and local transport. */
+    remaining: number;
     nights: number;
     stayLimit: number;
     dailySpend: number;
@@ -146,6 +171,7 @@ export function buildPlannerPrompt(input: {
       '- Group each day by neighbourhood so travel between activities is short and realistic.',
       '- Spread the interests across the trip and avoid repeating a place on another day.',
       `- Estimated costs are for the whole group in ${currency}; use null when something is free or unknown.`,
+      '- The stay is costed separately: never put its price on a check-in or check-out activity (use null there).',
       request.budget
         ? `- The hotel stay plus all activity costs must fit within the ${request.budget} ${currency} budget.`
         : '',
@@ -244,12 +270,28 @@ export function buildPlannerPrompt(input: {
 
     const hours = journey.hours ?? null;
     const lastDay = days.length;
+    const travel = grounding?.travel;
+    const legs = travel?.legs
+      .map(
+        (l) =>
+          `${l.mode.replace('_', ' ')} from ${l.from} to ${l.to} (~${l.hours} h)${l.note ? `: ${l.note}` : ''}`,
+      )
+      .join('; then ');
 
     sections.push(
       [
         '## Getting there',
-        `- ${how[journey.mode]}`,
-        '- Travel costs count towards the budget.',
+        ...(travel
+          ? [
+              ...(travel.headline ? [`- ${travel.headline}`] : []),
+              `- The traveler is going this way, already chosen: ${travel.title}. One way: ${legs}. The return is the same in reverse.`,
+              `- Its fare (${Math.round(travel.fareHigh)} ${currency} for the group, there and back) is ALREADY set aside in the budget. Add the outbound legs as activities at the start of day 1 and the return legs at the end of day ${lastDay}, with estimatedCost null for those legs so they aren't counted twice.`,
+              '- Never route them through a different airport or station than the one above.',
+            ]
+          : [
+              `- ${how[journey.mode]}`,
+              '- Travel costs count towards the budget.',
+            ]),
         ...(hours !== null && hours >= OVERNIGHT_JOURNEY_HOURS
           ? [
               `- The journey takes about ${hours} hours each way, more than a day. Day 1 starts with ARRIVAL after an overnight journey (put the arrival as day 1's first activity, with the fare), then check-in and a light, nearby plan. Say in travelTips that they must leave the day before the trip starts.`,
@@ -298,7 +340,7 @@ export function buildPlannerPrompt(input: {
     sections.push(
       [
         '## Planning for the budget',
-        '- Plan what this budget can really buy; never assume more money.',
+        '- Plan what this budget can really buy; never assume more money. Going over the budget is never acceptable.',
         "- On a small budget, favour street food and local eateries, free viewpoints, walks, parks, temples and markets, and shared or public transport. A good trip doesn't need to be expensive.",
         '- Give every activity a realistic cost; use null only when it is truly free.',
       ].join('\n'),
@@ -312,7 +354,11 @@ export function buildPlannerPrompt(input: {
     sections.push(
       [
         '## Budget, worked out',
-        `- Total: ${money(request.budget)} for ${b.nights} nights, everything included.`,
+        `- Total: ${money(b.total)} for ${b.nights} nights, everything included. This is a HARD LIMIT, never a target: the plan must cost less.`,
+        b.travel > 0
+          ? `- ${money(b.travel)} is set aside for travel there and back, so ${money(b.remaining)} is left for the stay, meals, tickets and local transport.`
+          : '',
+        `- Aim for the stay plus all activities to come to about ${money(b.remaining * 0.92)} or less, leaving a small cushion, while still giving the best trip this money can buy.`,
         `- The stay should cost at most about ${money(b.stayLimit)}. Recommend a hotel marked [FITS BUDGET]; prefer the best-rated one that fits.`,
         `- That leaves about ${money(b.dailySpend)} per day for the whole group's meals, tickets and transport. Choose restaurants and activities in that range (street food, local cafes, free viewpoints and walks are good).`,
         b.tight && b.cheapest

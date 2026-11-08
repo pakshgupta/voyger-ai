@@ -16,10 +16,10 @@ import {
 @Injectable()
 export class CurrencyProviderRouter implements CurrencyProvider {
   constructor(
-    @Inject(FRANKFURTER_PROVIDER)
+    @Inject(FREECURRENCY_PROVIDER)
     private readonly primary: CurrencyProvider,
 
-    @Inject(FREECURRENCY_PROVIDER)
+    @Inject(FRANKFURTER_PROVIDER)
     private readonly fallback: CurrencyProvider,
   ) {}
 

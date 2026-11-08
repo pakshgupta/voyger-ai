@@ -23,13 +23,12 @@ import { Controller, useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { NativeSelect } from "@/components/ui/native-select";
 import { cn } from "@/lib/utils";
 
 import { tripLength } from "../lib/plan";
+import { BudgetFields } from "./BudgetFields";
 import { PlaceInput } from "./PlaceInput";
 import {
-  CURRENCIES,
   INTERESTS,
   MAX_TRAVELERS,
   MAX_TRIP_DAYS,
@@ -157,18 +156,19 @@ interface PlannerFormProps {
 }
 
 export function PlannerForm({ initial, onSubmit }: PlannerFormProps) {
+  const form = useForm<PlannerFormValues>({
+    resolver: zodResolver(plannerSchema),
+    mode: "onTouched",
+    // Values from an earlier visit may predate newer fields.
+    defaultValues: { ...defaultFormValues, ...initial },
+  });
   const {
     register,
     control,
     handleSubmit,
     watch,
     formState: { errors },
-  } = useForm<PlannerFormValues>({
-    resolver: zodResolver(plannerSchema),
-    mode: "onTouched",
-    // Values from an earlier visit may predate newer fields.
-    defaultValues: { ...defaultFormValues, ...initial },
-  });
+  } = form;
 
   const [startDate, endDate] = watch(["startDate", "endDate"]);
   const days =
@@ -364,32 +364,7 @@ export function PlannerForm({ initial, onSubmit }: PlannerFormProps) {
           )}
         />
 
-        <div className="grid grid-cols-[1fr_6.5rem] gap-3 sm:max-w-md">
-          <Field
-            label="Budget"
-            error={errors.budget?.message}
-            hint="Optional. Leave blank if you're flexible."
-          >
-            {(control) => (
-              <Input
-                {...control}
-                {...register("budget")}
-                inputMode="decimal"
-                placeholder="e.g. 20000"
-              />
-            )}
-          </Field>
-
-          <Field label="Currency">
-            {(control) => (
-              <NativeSelect {...control} {...register("currency")}>
-                {CURRENCIES.map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
-              </NativeSelect>
-            )}
-          </Field>
-        </div>
+        <BudgetFields form={form} />
       </FormSection>
 
       <FormSection

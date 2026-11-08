@@ -40,7 +40,7 @@ export default function DiscoverPage() {
   // Prices follow the traveler's chosen currency once the profile is known.
   const currency = profile.isPending
     ? undefined
-    : (profile.data?.currency ?? "USD");
+    : (profile.data?.currency ?? "INR");
 
   const discover = useDiscover(currency);
   const refresh = useRefreshDiscover(currency);

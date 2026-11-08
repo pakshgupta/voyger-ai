@@ -11,6 +11,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { CURRENCIES } from "@/features/planner/schema";
 import { requestErrorMessage } from "@/lib/errors";
+import { useCurrencies } from "@/queries/currency";
 import { useUpdateProfile } from "@/queries/profile";
 
 import type { Profile } from "../types";
@@ -25,10 +26,12 @@ export function EditProfileDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const update = useUpdateProfile();
+  const currencies: string[] =
+    useCurrencies().data?.map((c) => c.code) ?? [...CURRENCIES];
   const [values, setValues] = useState({
     preferredName: profile.preferredName ?? "",
     homeCity: profile.homeCity ?? "",
-    currency: profile.currency ?? "USD",
+    currency: profile.currency ?? "INR",
     bio: profile.bio ?? "",
   });
 
@@ -95,7 +98,10 @@ export function EditProfileDialog({
                   value={values.currency}
                   onChange={set("currency")}
                 >
-                  {CURRENCIES.map((c) => (
+                  {(currencies.includes(values.currency)
+                    ? currencies
+                    : [values.currency, ...currencies]
+                  ).map((c) => (
                     <option key={c}>{c}</option>
                   ))}
                 </NativeSelect>

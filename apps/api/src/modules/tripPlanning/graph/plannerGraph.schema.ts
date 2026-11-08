@@ -14,7 +14,7 @@ export const StartPlanRunSchema = z.object({
     .trim()
     .length(3)
     .transform((value) => value.toUpperCase())
-    .default('USD'),
+    .default('INR'),
   visibility: z.nativeEnum(TripVisibility).optional(),
 });
 
@@ -49,10 +49,14 @@ export const PlanDecisionSchema = z.union([
 
 export type PlanDecision = z.infer<typeof PlanDecisionSchema>;
 
-/** The traveler's answer when the budget can't cover the cheapest stay. */
+/** The traveler's answer when the budget can't cover the trip. */
 export const BudgetAnswerSchema = z.object({
-  /** Plan anyway; false ends the run so they can change their details. */
+  /**
+   * Go on with `travelId`, a way there that fits the budget; false ends the
+   * run so they can change their details.
+   */
   proceed: z.boolean(),
+  travelId: OPTION_ID.optional(),
 });
 
 export type BudgetAnswer = z.infer<typeof BudgetAnswerSchema>;

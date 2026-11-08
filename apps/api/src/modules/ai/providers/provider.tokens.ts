@@ -29,7 +29,6 @@ export const FOURSQUARE_RESTAURANT_PROVIDER = Symbol(
 );
 export const RESTAURANT_PROVIDER = Symbol('RESTAURANT_PROVIDER');
 export const OPENAI_AI_PROVIDER = Symbol('OPENAI_AI_PROVIDER');
-export const ANTHROPIC_AI_PROVIDER = Symbol('ANTHROPIC_AI_PROVIDER');
 
 /** Looks up IATA airport/city codes from free text (used for flight search). */
 export const AIRPORT_RESOLVER = Symbol('AIRPORT_RESOLVER');

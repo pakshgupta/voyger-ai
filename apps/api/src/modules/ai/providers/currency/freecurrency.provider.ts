@@ -23,7 +23,7 @@ export class FreeCurrencyProvider implements CurrencyProvider {
     this.apiKey = this.configService.getOrThrow<string>('FREECURRENCY_API_KEY');
 
     this.client = axios.create({
-      baseURL: 'https://api.freecurrencyapi.com/api/v2',
+      baseURL: 'https://api.freecurrencyapi.com/v1',
 
       timeout: 5000,
     });
@@ -40,7 +40,7 @@ export class FreeCurrencyProvider implements CurrencyProvider {
       });
 
       return {
-        base: response.data.data ? request.base : request.base,
+        base: request.base,
         rates: response.data.data ?? {},
         provider: 'freecurrencyapi',
       };

@@ -250,13 +250,16 @@ export function usePlannerFlow() {
     decide.reset();
   }, [start, decide]);
 
-  /** The budget can't cover the cheapest stay, and the traveler plans anyway. */
-  const planAnyway = useCallback(() => {
+  /**
+   * The budget can't cover the trip as asked, and the traveler goes another
+   * way there that fits.
+   */
+  const switchTravel = useCallback((travelId: string) => {
     if (!run) return;
 
     setAnsweringBudget(true);
     plannerService
-      .answerBudget(run.runId, true)
+      .answerBudget(run.runId, { proceed: true, travelId })
       .then(accept)
       .catch((error) => {
         writeStored(null);
@@ -273,7 +276,11 @@ export function usePlannerFlow() {
   const changeAfterBudget = useCallback(
     (patch?: Partial<PlannerFormValues>) => {
       // Nothing to wait for: the old run is only released.
-      if (run) plannerService.answerBudget(run.runId, false).catch(() => {});
+      if (run) {
+        plannerService
+          .answerBudget(run.runId, { proceed: false })
+          .catch(() => {});
+      }
 
       if (patch && form) submit({ ...form, ...patch });
       else {
@@ -318,7 +325,7 @@ export function usePlannerFlow() {
     /** Re-plan the days around the venues the traveler picked. */
     rebuild: (picks: PlanPicks) => decideRun({ approved: false, picks }),
     discard: () => decideRun({ approved: false }),
-    planAnyway,
+    switchTravel,
     changeAfterBudget,
     reset,
     editDetails,

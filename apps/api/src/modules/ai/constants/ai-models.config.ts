@@ -1,7 +1,8 @@
 import { envValue } from '../../../config/env-value';
 import { AITask } from '../types/ai-task.types';
 
-export type AIProviderName = 'openai' | 'anthropic';
+/** OpenAI only: the fallback is a second OpenAI model, not another vendor. */
+export type AIProviderName = 'openai';
 
 export interface AIModelTarget {
   provider: AIProviderName;
@@ -15,9 +16,16 @@ export interface AIModelConfig extends AIModelTarget {
   fallback: AIModelTarget;
 }
 
-const ANTHROPIC_FALLBACK: AIModelTarget = {
-  provider: 'anthropic',
-  model: envValue('ANTHROPIC_MODEL') ?? 'claude-sonnet-4-20250514',
+/** Takes over when the primary model is down or rate limited. */
+export const OPENAI_FALLBACK: AIModelTarget = {
+  provider: 'openai',
+  model: envValue('OPENAI_FALLBACK_MODEL') ?? 'gpt-4.1-mini',
+};
+
+/** Planning falls back to the strong model's sibling, not the cheap one. */
+const PLANNING_FALLBACK: AIModelTarget = {
+  provider: 'openai',
+  model: envValue('OPENAI_PLANNING_FALLBACK_MODEL') ?? 'gpt-4.1',
 };
 
 export const AI_MODEL_CONFIG: Record<AITask, AIModelConfig> = {
@@ -31,7 +39,7 @@ export const AI_MODEL_CONFIG: Record<AITask, AIModelConfig> = {
 
     maxTokens: 1000,
     temperature: 0.3,
-    fallback: ANTHROPIC_FALLBACK,
+    fallback: OPENAI_FALLBACK,
   },
 
   [AITask.TOOL_SELECTION]: {
@@ -44,7 +52,7 @@ export const AI_MODEL_CONFIG: Record<AITask, AIModelConfig> = {
 
     maxTokens: 800,
     temperature: 0,
-    fallback: ANTHROPIC_FALLBACK,
+    fallback: OPENAI_FALLBACK,
   },
 
   [AITask.PLANNING]: {
@@ -57,7 +65,7 @@ export const AI_MODEL_CONFIG: Record<AITask, AIModelConfig> = {
 
     maxTokens: 8000,
     temperature: 0.2,
-    fallback: ANTHROPIC_FALLBACK,
+    fallback: PLANNING_FALLBACK,
   },
 
   [AITask.FINAL_RESPONSE]: {
@@ -70,6 +78,6 @@ export const AI_MODEL_CONFIG: Record<AITask, AIModelConfig> = {
 
     maxTokens: 1500,
     temperature: 0.3,
-    fallback: ANTHROPIC_FALLBACK,
+    fallback: OPENAI_FALLBACK,
   },
 };

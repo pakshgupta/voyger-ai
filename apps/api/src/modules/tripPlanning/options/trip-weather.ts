@@ -1,3 +1,4 @@
+import { envValue } from 'src/config/env-value';
 import type { WeatherDay, WeatherOutlook } from './trip-options.types';
 
 /**
@@ -51,9 +52,60 @@ async function geocode(destination: string): Promise<Place | null> {
   url.searchParams.set('count', '1');
   url.searchParams.set('language', 'en');
 
-  const body = await getJson<{ results?: Place[] }>(url);
+  let body: { results?: Place[] };
+  try {
+    body = await getJson<{ results?: Place[] }>(url);
+  } catch (error) {
+    // Open-Meteo is down or rate limiting: try Geoapify before giving up,
+    // and rethrow (so nothing is cached) only when that fails too.
+    const fallback = await geocodeRegion(destination);
+    if (fallback) return fallback;
+    throw error;
+  }
 
-  return body.results?.[0] ?? null;
+  return body.results?.[0] ?? (await geocodeRegion(destination));
+}
+
+/**
+ * Open-Meteo only knows towns by their official names, so regions and
+ * everyday names ("Coorg" for Kodagu, "Ooty") come back empty. Geoapify's
+ * geocoder knows them; it's the fallback when its key is set.
+ */
+async function geocodeRegion(destination: string): Promise<Place | null> {
+  const key = envValue('GEOAPIFY_API_KEY');
+  if (!key) return null;
+
+  const url = new URL('https://api.geoapify.com/v1/geocode/search');
+  url.searchParams.set('text', destination);
+  url.searchParams.set('limit', '1');
+  url.searchParams.set('format', 'json');
+  url.searchParams.set('apiKey', key);
+
+  const body = await getJson<{
+    results?: {
+      lat: number;
+      lon: number;
+      name?: string;
+      city?: string;
+      state?: string;
+      country?: string;
+      country_code?: string;
+      timezone?: { name?: string };
+    }[];
+  }>(url).catch(() => null);
+  const hit = body?.results?.[0];
+
+  return hit
+    ? {
+        latitude: hit.lat,
+        longitude: hit.lon,
+        name: hit.name ?? hit.city ?? destination,
+        admin1: hit.state,
+        country: hit.country,
+        country_code: hit.country_code?.toUpperCase(),
+        timezone: hit.timezone?.name,
+      }
+    : null;
 }
 
 /** Places don't move; remember answers, including "not found". */

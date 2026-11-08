@@ -52,14 +52,15 @@ export default function PlannerPage() {
         );
 
       case "budget":
-        if (!run?.budgetWarning || !form) return null;
+        if (!run?.feasibility || !form) return null;
 
         return (
           <BudgetGate
-            warning={run.budgetWarning}
+            feasibility={run.feasibility}
+            travel={run.options?.travel}
             form={form}
             onChange={flow.changeAfterBudget}
-            onPlanAnyway={flow.planAnyway}
+            onSwitchTravel={flow.switchTravel}
           />
         );
 
@@ -74,6 +75,7 @@ export default function PlannerPage() {
             plan={run.plan}
             options={run.options}
             initialPicks={run.picks}
+            travelId={run.travelId}
             revisionError={run.error}
             form={form}
             generations={run.generations}

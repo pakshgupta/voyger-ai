@@ -18,14 +18,27 @@ export const INTERESTS = [
   "Family",
 ] as const;
 
+/**
+ * Shown until the live list (GET /currencies, FreeCurrencyAPI) arrives, and
+ * if it can't be fetched. INR first: most trips are planned in rupees.
+ */
 export const CURRENCIES = [
+  "INR",
   "USD",
   "EUR",
   "GBP",
-  "INR",
-  "JPY",
   "AUD",
   "CAD",
+  "SGD",
+  "THB",
+  "MYR",
+  "IDR",
+  "JPY",
+  "CHF",
+  "NZD",
+  "HKD",
+  "CNY",
+  "KRW",
 ] as const;
 
 export const TRAVEL_MODES = [
@@ -130,7 +143,7 @@ export const defaultFormValues: PlannerFormValues = {
   endDate: "",
   travelers: 2,
   budget: "",
-  currency: "USD",
+  currency: "INR",
   origin: "",
   travelMode: "unsure",
   stayType: "hotel",

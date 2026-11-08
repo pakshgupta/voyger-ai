@@ -78,6 +78,11 @@ export function SavedTripView({
     ? options.hotels.items.find((h) => h.id === voyager.hotelId)
     : undefined;
 
+  // The way there the plan was built around (trips saved since travel options).
+  const chosenTravel = options.travel?.items.find(
+    (o) => o.id === options.travel?.chosenId,
+  );
+
   const heroPhoto =
     options.places.items.find(
       (p) => voyager.placeIds.includes(p.id) && p.photoUrl,
@@ -112,6 +117,9 @@ export function SavedTripView({
         travelers={trip.totalTravelers}
         currency={context.currency}
         activitiesCost={planCost(plan)}
+        travelCost={chosenTravel?.fareHigh}
+        travelTitle={chosenTravel?.title}
+        journey={options.journey}
         budget={null}
         weather={weather}
         generations={0}

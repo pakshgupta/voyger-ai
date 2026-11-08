@@ -1,4 +1,5 @@
 import type {
+  BudgetAnswer,
   PlanDecision,
   PlanRun,
   StartPlanBody,
@@ -34,11 +35,14 @@ export const plannerService = {
     );
   },
 
-  /** When the budget can't cover the cheapest stay: plan anyway, or stop. */
-  answerBudget(runId: string, proceed: boolean) {
-    return request.post<PlanRun, { proceed: boolean }>(
+  /**
+   * When the budget can't cover the trip: carry on with a way there that
+   * fits (`travelId`), or stop to change the details.
+   */
+  answerBudget(runId: string, answer: BudgetAnswer) {
+    return request.post<PlanRun, BudgetAnswer>(
       plannerEndpoints.budget(runId),
-      { proceed },
+      answer,
     );
   },
 };

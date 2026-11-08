@@ -1,3 +1,4 @@
+import type { AirportHub, StationHub } from './hubs';
 import type { Journey, StayType, TravelMode } from './journey';
 
 /**
@@ -104,6 +105,57 @@ export interface FlightOption {
   source: string;
 }
 
+/** One stretch of a journey: "Train Mumbai to Dehradun", "Cab to Mussoorie". */
+export interface TravelLeg {
+  mode:
+    | 'flight'
+    | 'train'
+    | 'bus'
+    | 'cab'
+    | 'shared_taxi'
+    | 'own_vehicle'
+    | 'ferry'
+    | 'local';
+  from: string;
+  to: string;
+  /** Arrival airport (IATA) or station code, checked against real hubs. */
+  hubCode?: string;
+  hours: number;
+  note?: string;
+}
+
+/**
+ * A way of getting there and back, door to door. Fares are estimates (no
+ * fares API covers these routes), always shown as a range; budgets are
+ * checked against the high end.
+ */
+export interface TravelOption {
+  id: string;
+  mode: 'flight' | 'train' | 'bus' | 'own_vehicle' | 'cab';
+  title: string;
+  /** One way, in order; the return mirrors it. */
+  legs: TravelLeg[];
+  hoursOneWay: number;
+  /** Whole group, round trip, trip currency. */
+  fareLow: number;
+  fareHigh: number;
+  why: string;
+  caveats: string[];
+  /** Voyager's value-for-money pick. */
+  recommended: boolean;
+  /** Real non-stop schedules for the outbound flight, when found. */
+  flights?: FlightOption[];
+}
+
+export interface GettingThere extends OptionSection<TravelOption> {
+  /** "Mussoorie has no airport or railway station; the gateway is Dehradun..." */
+  headline?: string;
+  /** The option the plan is built around (the traveler's choice, else Voyager's). */
+  chosenId?: string;
+  /** The real airports and stations near the destination that were considered. */
+  hubs?: { airports: AirportHub[]; stations: StationHub[] };
+}
+
 export interface WeatherDay {
   /** yyyy-MM-dd */
   date: string;
@@ -131,6 +183,8 @@ export interface TripOptions {
   restaurants: OptionSection<RestaurantOption>;
   places: OptionSection<PlaceOption>;
   flights: OptionSection<FlightOption>;
+  /** Door-to-door ways there and back, with estimated fares. */
+  travel?: GettingThere;
   weather: WeatherOutlook;
   /**
    * The destination's own currency and today's rate from the trip currency,
@@ -139,6 +193,11 @@ export interface TripOptions {
   local?: { currency: string; rate: number };
   /** Getting there: from where, how, and roughly how far by road. */
   journey?: Journey;
+  /**
+   * The least a day costs one person for meals and local travel at the
+   * destination, in the trip currency. For judging whether a budget can work.
+   */
+  costFloor?: { dailyPerPerson: number };
 }
 
 export interface OptionsRequest {
@@ -154,4 +213,6 @@ export interface OptionsRequest {
   stayType?: StayType;
   /** Whole-trip budget in `currency`, when given. */
   budget?: number;
+  /** For the AI call that works out the travel options. */
+  userId?: string;
 }

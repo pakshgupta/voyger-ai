@@ -64,7 +64,7 @@ async function bootstrap() {
   );
 
   // The AI features need a working key; say so up front, not at first use.
-  const badKeys = suspectKeys(['OPENAI_API_KEY', 'ANTHROPIC_API_KEY']);
+  const badKeys = suspectKeys(['OPENAI_API_KEY']);
 
   if (badKeys.length > 0) {
     Logger.warn(

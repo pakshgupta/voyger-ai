@@ -25,10 +25,10 @@ describe('env-value', () => {
   });
 
   it('envValue ignores placeholders so defaults apply', () => {
-    process.env.ANTHROPIC_MODEL = 'YOUR_MODEL';
-    expect(envValue('ANTHROPIC_MODEL')).toBeUndefined();
-    process.env.ANTHROPIC_MODEL = ' claude-sonnet-4-20250514 ';
-    expect(envValue('ANTHROPIC_MODEL')).toBe('claude-sonnet-4-20250514');
+    process.env.OPENAI_FALLBACK_MODEL = 'YOUR_MODEL';
+    expect(envValue('OPENAI_FALLBACK_MODEL')).toBeUndefined();
+    process.env.OPENAI_FALLBACK_MODEL = ' gpt-4o-mini ';
+    expect(envValue('OPENAI_FALLBACK_MODEL')).toBe('gpt-4o-mini');
   });
 
   it('flags missing, placeholder and too-short keys but not real-looking ones', () => {

@@ -4,6 +4,7 @@ import {
   AI_MODEL_CONFIG,
   AIModelConfig,
   AIProviderName,
+  OPENAI_FALLBACK,
 } from '../constants/ai-models.config';
 import { AITask } from '../types/ai-task.types';
 import type { AIRequest } from '../types/ai.request.type';
@@ -46,7 +47,7 @@ export class AIModelRouter {
           provider: DEFAULT_PRIMARY,
           model: request.model,
         },
-        fallback: { provider: this.other(DEFAULT_PRIMARY) },
+        fallback: { ...OPENAI_FALLBACK },
       };
     }
 
@@ -59,9 +60,5 @@ export class AIModelRouter {
       },
       fallback: { ...config.fallback },
     };
-  }
-
-  private other(provider: AIProviderName): AIProviderName {
-    return provider === 'openai' ? 'anthropic' : 'openai';
   }
 }

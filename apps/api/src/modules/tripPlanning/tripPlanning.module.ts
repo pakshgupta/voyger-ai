@@ -12,6 +12,7 @@ import {
   PLANNER_CHECKPOINTER,
   PlannerGraphService,
 } from './graph/plannerGraph.service';
+import { CurrencyController } from './currency.controller';
 import { DayPlanController } from './dayPlan.controller';
 import { DayPlanService } from './dayPlan.service';
 import { ItineraryController } from './itinerary.controller';
@@ -41,6 +42,7 @@ import { TripPlanningService } from './tripPlanning.service';
     ItineraryController,
     DayPlanController,
     PlaceSuggestController,
+    CurrencyController,
   ],
   providers: [
     TripPlanningService,
