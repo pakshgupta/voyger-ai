@@ -1,6 +1,7 @@
 "use client";
 
 import { isAxiosError } from "axios";
+import { toast } from "sonner";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useDecidePlan, useStartPlan } from "@/queries/planner";
@@ -52,6 +53,10 @@ export type PlannerPhase =
   | "restoring"
   | "form"
   | "planning"
+  /** Step 1: choosing how to get there. */
+  | "travel"
+  /** Step 2: choosing where to stay. */
+  | "stay"
   | "budget"
   | "saving"
   | "review"
@@ -59,8 +64,30 @@ export type PlannerPhase =
   | "failed"
   | "error";
 
+/** Statuses where the run is still going and worth keeping across a refresh. */
+const ACTIVE: PlanRun["status"][] = [
+  "drafting",
+  "awaiting_travel",
+  "awaiting_stay",
+  "awaiting_budget",
+  "awaiting_approval",
+];
+
+/** The step a run is paused at, for answering it. */
+type StepKind = "travel" | "stay" | "budget";
+
+const STEP_OF: Partial<Record<PlanRun["status"], StepKind>> = {
+  awaiting_travel: "travel",
+  awaiting_stay: "stay",
+  awaiting_budget: "budget",
+};
+
 /**
- * form -> planning -> review -> (planning -> review)* -> saving -> saved
+ * form -> planning -> travel -> stay -> planning -> review
+ *   -> (planning -> review)* -> saving -> saved
+ *
+ * The traveler decides how to get there and where to stay before anything
+ * is drafted; each step shows what fits the budget.
  *
  * Drafting runs on the server in the background; this hook polls it, so the
  * page can show real progress and a refresh doesn't lose the run. Nothing is
@@ -75,7 +102,7 @@ export function usePlannerFlow() {
   const [run, setRun] = useState<PlanRun | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [restoring, setRestoring] = useState(true);
-  const [answeringBudget, setAnsweringBudget] = useState(false);
+  const [answering, setAnswering] = useState(false);
 
   // Remember the form behind the current run, for storage and "edit details".
   const formRef = useRef<PlannerFormValues | null>(null);
@@ -94,12 +121,7 @@ export function usePlannerFlow() {
 
     setErrorMessage(null);
 
-    if (
-      (next.status === "drafting" ||
-        next.status === "awaiting_budget" ||
-        next.status === "awaiting_approval") &&
-      current
-    ) {
+    if (ACTIVE.includes(next.status) && current) {
       writeStored({ runId: next.runId, form: current });
       setRun(next);
       return;
@@ -126,11 +148,7 @@ export function usePlannerFlow() {
       .then((restored) => {
         if (cancelled) return;
 
-        if (
-          restored.status === "awaiting_approval" ||
-          restored.status === "awaiting_budget" ||
-          restored.status === "drafting"
-        ) {
+        if (ACTIVE.includes(restored.status)) {
           setForm(stored.form);
           formRef.current = stored.form;
           accept(restored);
@@ -251,35 +269,74 @@ export function usePlannerFlow() {
   }, [start, decide]);
 
   /**
-   * The budget can't cover the trip as asked, and the traveler goes another
-   * way there that fits.
+   * Answers the step the run is paused at. A choice the server refuses (it
+   * doesn't fit, say) keeps the traveler on the step with the reason; any
+   * other failure ends the run.
    */
-  const switchTravel = useCallback((travelId: string) => {
-    if (!run) return;
+  const answerStep = useCallback(
+    (
+      kind: StepKind,
+      body: { proceed: true; travelId?: string; hotelId?: string | null },
+    ) => {
+      if (!run) return;
 
-    setAnsweringBudget(true);
-    plannerService
-      .answerBudget(run.runId, { proceed: true, travelId })
-      .then(accept)
-      .catch((error) => {
-        writeStored(null);
-        setRun(null);
-        setErrorMessage(planErrorMessage(error));
-      })
-      .finally(() => setAnsweringBudget(false));
-  }, [run, accept]);
+      setAnswering(true);
+      const call =
+        kind === "travel"
+          ? plannerService.answerTravel(run.runId, body)
+          : kind === "stay"
+            ? plannerService.answerStay(run.runId, body)
+            : plannerService.answerBudget(run.runId, body);
+
+      call
+        .then(accept)
+        .catch((error) => {
+          if (isAxiosError(error) && error.response?.status === 400) {
+            toast.error(planErrorMessage(error));
+            return;
+          }
+          writeStored(null);
+          setRun(null);
+          setErrorMessage(planErrorMessage(error));
+        })
+        .finally(() => setAnswering(false));
+    },
+    [run, accept],
+  );
+
+  /** Step 1 (or the budget gate): go this way there. */
+  const chooseTravel = useCallback(
+    (travelId: string) =>
+      answerStep(run?.status === "awaiting_budget" ? "budget" : "travel", {
+        proceed: true,
+        travelId,
+      }),
+    [run, answerStep],
+  );
+
+  /** Step 2: stay here, or `null` to let Voyager choose. */
+  const chooseStay = useCallback(
+    (hotelId: string | null) => answerStep("stay", { proceed: true, hotelId }),
+    [answerStep],
+  );
 
   /**
-   * Ends a run paused on its budget, then plans again with `patch` applied,
-   * or goes back to the form when there's no patch.
+   * Ends a run paused at a step, then plans again with `patch` applied, or
+   * goes back to the form when there's no patch.
    */
-  const changeAfterBudget = useCallback(
+  const leaveStep = useCallback(
     (patch?: Partial<PlannerFormValues>) => {
+      const kind = run ? STEP_OF[run.status] : undefined;
+
       // Nothing to wait for: the old run is only released.
-      if (run) {
-        plannerService
-          .answerBudget(run.runId, { proceed: false })
-          .catch(() => {});
+      if (run && kind) {
+        const stop = { proceed: false } as const;
+        (kind === "travel"
+          ? plannerService.answerTravel(run.runId, stop)
+          : kind === "stay"
+            ? plannerService.answerStay(run.runId, stop)
+            : plannerService.answerBudget(run.runId, stop)
+        ).catch(() => {});
       }
 
       if (patch && form) submit({ ...form, ...patch });
@@ -303,8 +360,9 @@ export function usePlannerFlow() {
       if (!decision.feedback && !decision.picks) return "review";
     }
     if (errorMessage) return "error";
-    if (answeringBudget) return "planning";
     if (run?.status === "drafting") return "planning";
+    if (run?.status === "awaiting_travel") return "travel";
+    if (run?.status === "awaiting_stay") return "stay";
     if (run?.status === "awaiting_budget") return "budget";
     if (run?.status === "awaiting_approval") return "review";
     if (run?.status === "saved") return "saved";
@@ -325,8 +383,11 @@ export function usePlannerFlow() {
     /** Re-plan the days around the venues the traveler picked. */
     rebuild: (picks: PlanPicks) => decideRun({ approved: false, picks }),
     discard: () => decideRun({ approved: false }),
-    switchTravel,
-    changeAfterBudget,
+    chooseTravel,
+    chooseStay,
+    leaveStep,
+    /** A step answer is on its way. */
+    answering,
     reset,
     editDetails,
     /** Re-run the last submitted form (after an error or a failed plan). */

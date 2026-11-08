@@ -11,6 +11,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import type { ReactNode } from "react";
+
 import { formatMoney } from "@/features/trip/lib/itinerary";
 import { cn } from "@/lib/utils";
 
@@ -46,6 +48,8 @@ export function TravelOptions({
   onSelect,
   fitsBudget,
   selectedLabel,
+  isDisabled,
+  aside,
 }: {
   travel: GettingThere;
   currency: string;
@@ -57,6 +61,10 @@ export function TravelOptions({
   fitsBudget?: (option: TravelOption) => boolean | undefined;
   /** Label for the selected row instead of "Voyager's pick" on the pick. */
   selectedLabel?: string;
+  /** Rows that can't be chosen (they don't fit the budget). */
+  isDisabled?: (option: TravelOption) => boolean;
+  /** Extra line under a row, e.g. what the whole trip comes to. */
+  aside?: (option: TravelOption) => ReactNode;
 }) {
   if (!travel.items.length) {
     return travel.note ? <p className="caption">{travel.note}</p> : null;
@@ -74,6 +82,7 @@ export function TravelOptions({
         {travel.items.map((option) => {
           const selected = option.id === chosen;
           const fits = fitsBudget?.(option);
+          const disabled = isDisabled?.(option) ?? false;
           const Row = onSelect ? "button" : "div";
 
           return (
@@ -83,10 +92,13 @@ export function TravelOptions({
                   type: "button" as const,
                   onClick: () => onSelect(option),
                   "aria-pressed": selected,
+                  disabled,
                 })}
                 className={cn(
                   "flex w-full items-start gap-3 px-4 py-3 text-left",
                   onSelect && "transition-colors hover:bg-paper",
+                  disabled &&
+                    "cursor-not-allowed opacity-60 hover:bg-transparent",
                   selected && "bg-ocean-50/70",
                 )}
               >
@@ -124,7 +136,10 @@ export function TravelOptions({
                     {option.legs.map((leg, i) => {
                       const Icon = LEG_ICONS[leg.mode];
                       return (
-                        <span key={i} className="inline-flex items-center gap-1">
+                        <span
+                          key={i}
+                          className="inline-flex items-center gap-1"
+                        >
                           {i > 0 && <span aria-hidden>→</span>}
                           <Icon className="size-3.5" aria-hidden />
                           {leg.to}
@@ -133,7 +148,9 @@ export function TravelOptions({
                               ({leg.hubCode})
                             </span>
                           )}
-                          <span className="text-ink-mute">{hours(leg.hours)}</span>
+                          <span className="text-ink-mute">
+                            {hours(leg.hours)}
+                          </span>
                         </span>
                       );
                     })}
@@ -142,9 +159,13 @@ export function TravelOptions({
                     </span>
                   </span>
 
-                  {(option.legs.some((l) => l.note) || option.caveats.length > 0) && (
+                  {(option.legs.some((l) => l.note) ||
+                    option.caveats.length > 0) && (
                     <span className="block text-xs text-ink-soft">
-                      {[...option.legs.flatMap((l) => (l.note ? [l.note] : [])), ...option.caveats]
+                      {[
+                        ...option.legs.flatMap((l) => (l.note ? [l.note] : [])),
+                        ...option.caveats,
+                      ]
                         .slice(0, 3)
                         .join(" · ")}
                     </span>
@@ -162,6 +183,8 @@ export function TravelOptions({
                         .join(", ")}
                     </span>
                   )}
+
+                  {aside?.(option)}
 
                   {fits === false && (
                     <span className="block text-xs font-medium text-brick-700">

@@ -3,6 +3,7 @@ import type {
   PlanDecision,
   PlanRun,
   StartPlanBody,
+  StayAnswer,
 } from "@/features/planner/types";
 
 import { request } from "../api";
@@ -32,6 +33,22 @@ export const plannerService = {
       plannerEndpoints.decision(runId),
       decision,
       AI_TIMEOUT,
+    );
+  },
+
+  /** Step 1: how to get there and back (or stop to change details). */
+  answerTravel(runId: string, answer: BudgetAnswer) {
+    return request.post<PlanRun, BudgetAnswer>(
+      plannerEndpoints.travel(runId),
+      answer,
+    );
+  },
+
+  /** Step 2: where to stay, or `hotelId: null` to let Voyager choose. */
+  answerStay(runId: string, answer: StayAnswer) {
+    return request.post<PlanRun, StayAnswer>(
+      plannerEndpoints.stay(runId),
+      answer,
     );
   },
 

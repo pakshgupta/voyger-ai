@@ -94,6 +94,8 @@ function setup(script: Script) {
   return { service, execute, review, options };
 }
 
+const runId = (view: PlanRunView) => view.runId;
+
 /** Polls like the client does until the run leaves "drafting". */
 async function settle(
   service: PlannerGraphService,
@@ -176,7 +178,7 @@ describe('planner graph', () => {
     expect(view.plan).toMatchObject({ tripTitle: 'Spring in Rome' });
   });
 
-  describe('budget check', () => {
+  describe('guided steps', () => {
     const travel = (
       id: string,
       mode: 'flight' | 'train',
@@ -195,31 +197,33 @@ describe('planner graph', () => {
       recommended,
     });
 
+    const hotels: TripOptions['hotels'] = {
+      status: 'ok',
+      items: [
+        {
+          id: 'h1',
+          name: 'Hotel Dear',
+          nightlyPrice: 450,
+          mapsUrl: '',
+          source: 't',
+        },
+        {
+          id: 'h2',
+          name: 'Hotel Dearer',
+          nightlyPrice: 900,
+          mapsUrl: '',
+          source: 't',
+        },
+      ],
+    };
+
     /**
      * 2 nights at 450 = 900 of a 1000 budget. Flying (800) makes it 1,700,
      * which can't work; the train (50) makes it 950, which does.
      */
-    const dearTrip = (): TripOptions => ({
+    const trip = (): TripOptions => ({
       ...EMPTY,
-      hotels: {
-        status: 'ok',
-        items: [
-          {
-            id: 'h1',
-            name: 'Hotel Dear',
-            nightlyPrice: 450,
-            mapsUrl: '',
-            source: 't',
-          },
-          {
-            id: 'h2',
-            name: 'Hotel Dearer',
-            nightlyPrice: 900,
-            mapsUrl: '',
-            source: 't',
-          },
-        ],
-      },
+      hotels,
       travel: {
         status: 'ok',
         chosenId: 'flight',
@@ -237,82 +241,191 @@ describe('planner graph', () => {
       return settle(service, 'u1', runId);
     };
 
-    it('stops before drafting, saying why and what would fit', async () => {
+    const groundedWith = () => ({
+      restaurants: [],
+      places: [],
+      hotels: [{ name: 'Hotel Dear' }, { name: 'Hotel Dearer' }],
+    });
+
+    it('asks how to get there first, showing which ways fit the budget', async () => {
       const { service, execute, options } = setup([makePlan()]);
-      options.gather.mockResolvedValue(dearTrip());
+      options.gather.mockResolvedValue(trip());
 
       const view = await beginWithBudget(service, 1000);
 
-      expect(view.status).toBe('awaiting_budget');
-      expect(view.feasibility).toMatchObject({
-        budget: 1000,
-        minimum: 1700,
-        fits: false,
-        shortBy: 700,
-        travelId: 'flight',
+      expect(view.status).toBe('awaiting_travel');
+      expect(
+        view.travelStep?.choices.map((c) => [c.option.id, c.minimum, c.fits]),
+      ).toEqual([
+        ['train', 950, true],
+        ['flight', 1700, false],
+      ]);
+      // The traveler's own way doesn't fit, so the suggestion is one that does.
+      expect(view.travelStep).toMatchObject({
+        suggestedId: 'train',
+        impossible: false,
       });
-      expect(view.feasibility?.fixes).toContainEqual(
-        expect.objectContaining({ kind: 'travel', travelId: 'train' }),
-      );
       expect(execute).not.toHaveBeenCalled();
     });
 
-    it('drafts after switching to a way there that fits', async () => {
-      const { service, execute, options } = setup([makePlan()]);
-      options.gather.mockResolvedValue(dearTrip());
+    it('refuses a way there that is over budget, or not on the list', async () => {
+      const { service, options } = setup([makePlan()]);
+      options.gather.mockResolvedValue(trip());
       const { runId } = await beginWithBudget(service, 1000);
 
-      await service.answerBudget('u1', runId, {
+      await expect(
+        service.answerTravel('u1', runId, {
+          proceed: true,
+          travelId: 'flight',
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      await expect(
+        service.answerTravel('u1', runId, { proceed: true, travelId: 'boat' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('then asks where to stay, with what each leaves for the days', async () => {
+      const { service, execute, options } = setup([makePlan()]);
+      options.gather.mockResolvedValue(trip());
+      const { runId } = await beginWithBudget(service, 1000);
+
+      await service.answerTravel('u1', runId, {
         proceed: true,
         travelId: 'train',
       });
+      const view = await settle(service, 'u1', runId);
 
-      expect(await settle(service, 'u1', runId)).toMatchObject({
-        status: 'awaiting_approval',
+      expect(view.status).toBe('awaiting_stay');
+      expect(view.travelId).toBe('train');
+      expect(view.stayStep).toMatchObject({
+        afterTravel: 950,
+        nights: 2,
+        travel: { id: 'train', fareHigh: 50 },
+        suggestedId: 'h1',
+      });
+      expect(
+        view.stayStep?.choices.map((c) => [
+          c.id,
+          c.stay,
+          c.leftForDays,
+          c.fits,
+        ]),
+      ).toEqual([
+        ['h1', 900, 50, true],
+        ['h2', 1800, -850, false],
+      ]);
+      expect(execute).not.toHaveBeenCalled();
+    });
+
+    it('drafts around the chosen stay only, and refuses one over budget', async () => {
+      const { service, execute, options } = setup([makePlan()]);
+      options.gather.mockResolvedValue(trip());
+      options.toGrounding.mockReturnValue(groundedWith());
+      const { runId } = await beginWithBudget(service, 1000);
+      await service.answerTravel('u1', runId, {
+        proceed: true,
         travelId: 'train',
       });
-      expect(execute).toHaveBeenCalledTimes(1);
+      await settle(service, 'u1', runId);
+
+      await expect(
+        service.answerStay('u1', runId, { proceed: true, hotelId: 'h2' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+
+      await service.answerStay('u1', runId, { proceed: true, hotelId: 'h1' });
+      const view = await settle(service, 'u1', runId);
+
+      expect(view).toMatchObject({ status: 'awaiting_approval', stayId: 'h1' });
+      const grounding = (execute.mock.calls[0] as unknown[])[3] as {
+        hotels: { name: string }[];
+      };
+      expect(grounding.hotels).toEqual([{ name: 'Hotel Dear' }]);
       expect(options.toGrounding).toHaveBeenCalledWith(
         expect.anything(),
         expect.objectContaining({ travelId: 'train' }),
       );
     });
 
-    it('refuses to "plan anyway" with a trip that still cannot fit', async () => {
-      const { service, execute, options } = setup([makePlan()]);
-      options.gather.mockResolvedValue(dearTrip());
+    it('never loses a run that a quick step is resuming (poll right away)', async () => {
+      const { service, options } = setup([makePlan()]);
+      options.gather.mockResolvedValue(trip());
       const { runId } = await beginWithBudget(service, 1000);
 
-      await expect(
-        service.answerBudget('u1', runId, { proceed: true }),
-      ).rejects.toBeInstanceOf(BadRequestException);
-      await expect(
-        service.answerBudget('u1', runId, {
-          proceed: true,
-          travelId: 'flight',
-        }),
-      ).rejects.toBeInstanceOf(BadRequestException);
-      expect(execute).not.toHaveBeenCalled();
+      await service.answerTravel('u1', runId, {
+        proceed: true,
+        travelId: 'train',
+      });
+      const seen = new Set<string>();
+      for (let i = 0; i < 50; i++) {
+        seen.add((await service.get('u1', runId)).status);
+      }
+
+      expect(
+        [...seen].every((s) => ['drafting', 'awaiting_stay'].includes(s)),
+      ).toBe(true);
+      expect(seen.has('awaiting_stay')).toBe(true);
     });
 
-    it('ends the run, unplanned, to change details', async () => {
+    it('lets Voyager choose the stay', async () => {
       const { service, execute, options } = setup([makePlan()]);
-      options.gather.mockResolvedValue(dearTrip());
+      options.gather.mockResolvedValue(trip());
+      options.toGrounding.mockReturnValue(groundedWith());
+      const { runId } = await beginWithBudget(service, 1000);
+      await service.answerTravel('u1', runId, {
+        proceed: true,
+        travelId: 'train',
+      });
+      await settle(service, 'u1', runId);
+
+      await service.answerStay('u1', runId, { proceed: true, hotelId: null });
+
+      expect(await settle(service, 'u1', runId)).toMatchObject({
+        status: 'awaiting_approval',
+        stayId: null,
+      });
+      const grounding = (execute.mock.calls[0] as unknown[])[3] as {
+        hotels: unknown[];
+      };
+      expect(grounding.hotels).toHaveLength(2);
+    });
+
+    it('ends the run, unplanned, to change details at any step', async () => {
+      const { service, execute, options } = setup([makePlan()]);
+      options.gather.mockResolvedValue(trip());
       const { runId } = await beginWithBudget(service, 1000);
 
-      const view = await service.answerBudget('u1', runId, { proceed: false });
+      const view = await service.answerTravel('u1', runId, { proceed: false });
 
       expect(view.status).toBe('rejected');
       expect(execute).not.toHaveBeenCalled();
     });
 
-    it("doesn't ask when the budget can work", async () => {
+    it('says when no way there fits at all', async () => {
       const { service, options } = setup([makePlan()]);
-      options.gather.mockResolvedValue(dearTrip());
+      options.gather.mockResolvedValue(trip());
 
-      const view = await beginWithBudget(service, 5000);
+      const view = await beginWithBudget(service, 900);
 
-      expect(view.status).toBe('awaiting_approval');
+      expect(view.travelStep).toMatchObject({ impossible: true });
+      expect(view.travelStep?.suggestedId).toBeUndefined();
+    });
+
+    it('still stops at the budget gate when there are no ways there to choose', async () => {
+      const { service, execute, options } = setup([makePlan()]);
+      options.gather.mockResolvedValue({ ...EMPTY, hotels });
+
+      const view = await beginWithBudget(service, 500);
+
+      expect(view.status).toBe('awaiting_budget');
+      expect(view.feasibility).toMatchObject({ fits: false, minimum: 900 });
+      await expect(
+        service.answerBudget('u1', runId(view), { proceed: true }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(
+        (await service.answerBudget('u1', runId(view), { proceed: false }))
+          .status,
+      ).toBe('rejected');
+      expect(execute).not.toHaveBeenCalled();
     });
 
     it('fails with the reasons when every draft stays over budget', async () => {
@@ -326,9 +439,16 @@ describe('planner graph', () => {
         })),
       });
       const { service, options } = setup([pricey, pricey, pricey]);
-      options.gather.mockResolvedValue(dearTrip());
+      options.gather.mockResolvedValue(trip());
+      const { runId } = await beginWithBudget(service, 5000);
+      await service.answerTravel('u1', runId, {
+        proceed: true,
+        travelId: 'train',
+      });
+      await settle(service, 'u1', runId);
+      await service.answerStay('u1', runId, { proceed: true, hotelId: null });
 
-      const view = await beginWithBudget(service, 5000);
+      const view = await settle(service, 'u1', runId);
 
       expect(view.status).toBe('failed');
       expect(view.issues.join(' ')).toContain('over the budget');
@@ -456,7 +576,11 @@ describe('planner graph', () => {
         items: [{ id: 'h1', name: 'Hotel Artemide', mapsUrl: '', source: 't' }],
       },
     });
-    const { runId } = await begin(service);
+    const { runId } = service.start('u1', makeInput());
+    // Step 2: let Voyager choose; the traveler picks a hotel at review instead.
+    expect((await settle(service, 'u1', runId)).status).toBe('awaiting_stay');
+    await service.answerStay('u1', runId, { proceed: true, hotelId: null });
+    await settle(service, 'u1', runId);
 
     await service.decide('u1', runId, {
       approved: false,

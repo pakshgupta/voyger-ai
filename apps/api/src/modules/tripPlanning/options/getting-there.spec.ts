@@ -3,6 +3,7 @@ import type {
   TravelOptionDraft,
 } from 'src/modules/ai/agents/gettingThere/gettingThere.schema';
 import { checkTravelOptions } from './getting-there';
+import { OFFICIAL_STAY } from './trip-options.service';
 
 // Mumbai to Mussoorie: Dehradun is the gateway for both air and rail.
 const context = {
@@ -194,5 +195,20 @@ describe('gatherGettingThere', () => {
     expect(second).toBe(first);
     expect(plan).toHaveBeenCalledTimes(1);
     jest.dontMock('./trip-weather');
+  });
+});
+
+describe('OFFICIAL_STAY', () => {
+  it('drops guest houses the public cannot book, and keeps the rest', () => {
+    expect(
+      [
+        'Central Government Touring Officers Guest House',
+        'Survey of India Guest House',
+        'PWD Inspection Bungalow',
+        'Rose paying guest house',
+        'Zostel Mussoorie',
+        'Hotel Deep',
+      ].filter((n) => !OFFICIAL_STAY.test(n)),
+    ).toEqual(['Rose paying guest house', 'Zostel Mussoorie', 'Hotel Deep']);
   });
 });

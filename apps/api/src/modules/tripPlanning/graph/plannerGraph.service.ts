@@ -23,16 +23,33 @@ import {
 import { hasPicks } from './plan-picks';
 import type {
   BudgetAnswer,
+  StayAnswer,
   PlanDecision,
   PlanPicks,
   StartPlanRunInput,
 } from './plannerGraph.schema';
 import { checkFeasibility, type Feasibility } from '../options/budget';
+import {
+  stayStep,
+  travelStep,
+  type StayStep,
+  type TravelStep,
+} from '../options/steps';
 
 export const PLANNER_CHECKPOINTER = Symbol('PLANNER_CHECKPOINTER');
 
 const APPROVAL_NODE = 'approval';
 const BUDGET_NODE = 'budgetCheck';
+const TRAVEL_NODE = 'travelChoice';
+const STAY_NODE = 'stayChoice';
+
+/** Which pause a run is waiting at, by the node it will resume. */
+const WAITING: Record<string, PlanRunStatus> = {
+  [TRAVEL_NODE]: 'awaiting_travel',
+  [BUDGET_NODE]: 'awaiting_budget',
+  [STAY_NODE]: 'awaiting_stay',
+  [APPROVAL_NODE]: 'awaiting_approval',
+};
 
 /** A failure to show the traveler (never raw provider output). */
 export interface PlanRunError {
@@ -56,6 +73,8 @@ export interface PlanRunView {
   picks: PlanPicks | null;
   /** The way there the plan is built around; null means Voyager's pick. */
   travelId: string | null;
+  /** The stay the traveler chose; null lets Voyager choose. */
+  stayId: string | null;
   /** Unresolved validation problems (only set when the run failed). */
   issues: string[];
   generations: number;
@@ -66,6 +85,10 @@ export interface PlanRunView {
    * the least the trip costs, why, and what would make it fit.
    */
   feasibility?: Feasibility;
+  /** Step 1, set while status is "awaiting_travel". */
+  travelStep?: TravelStep;
+  /** Step 2, set while status is "awaiting_stay". */
+  stayStep?: StayStep;
   /**
    * The last background step failed. With a draft already on screen this is a
    * failed *revision*: the previous draft is still there to approve.
@@ -138,6 +161,7 @@ export class PlannerGraphService {
       options: null,
       picks: null,
       travelId: null,
+      stayId: null,
       issues: [],
       generations: 0,
       result: null,
@@ -207,15 +231,86 @@ export class PlannerGraphService {
   }
 
   /**
-   * Answers a run paused because the budget can't cover the trip: go on with
-   * a way there that fits (drafts in the background), or end it to change
-   * the details. A way there that still doesn't fit is refused: Voyager
-   * doesn't draft plans it knows are over budget.
+   * Step 1: how to get there and back. Only a way that fits the budget can be
+   * chosen; `proceed: false` ends the run to change the details.
    */
-  async answerBudget(
+  answerTravel(userId: string, runId: string, answer: BudgetAnswer) {
+    return this.answerStep(userId, runId, TRAVEL_NODE, answer, (values) => {
+      const step = travelStep(values.input!.request, values.options);
+      const choice = step?.choices.find((c) => c.option.id === answer.travelId);
+
+      if (!choice) {
+        throw new BadRequestException('Choose one of the ways shown.');
+      }
+      if (choice.fits === false) {
+        throw new BadRequestException(
+          'That way there costs more than the budget allows. Pick one that fits, or change the trip details.',
+        );
+      }
+    });
+  }
+
+  /**
+   * Step 2: where to stay, or `hotelId: null` to let Voyager choose. A stay
+   * that leaves too little for the days is refused.
+   */
+  answerStay(userId: string, runId: string, answer: StayAnswer) {
+    return this.answerStep(userId, runId, STAY_NODE, answer, (values) => {
+      if (!answer.hotelId) return;
+
+      const step = stayStep(
+        values.input!.request,
+        values.options,
+        values.travelId,
+      );
+      const choice = step?.choices.find((c) => c.id === answer.hotelId);
+
+      if (!choice) {
+        throw new BadRequestException('Choose one of the stays shown.');
+      }
+      if (choice.fits === false) {
+        throw new BadRequestException(
+          'That stay leaves too little of the budget for the days. Pick one that fits, or change the trip details.',
+        );
+      }
+    });
+  }
+
+  /**
+   * Answers a run paused because the budget can't cover the trip: go on with
+   * a way there that fits, or end it to change the details. A way there that
+   * still doesn't fit is refused: Voyager doesn't draft plans it knows are
+   * over budget.
+   */
+  answerBudget(userId: string, runId: string, answer: BudgetAnswer) {
+    return this.answerStep(userId, runId, BUDGET_NODE, answer, (values) => {
+      const check = answer.travelId
+        ? checkFeasibility(
+            values.input!.request,
+            values.options,
+            answer.travelId,
+          )
+        : null;
+
+      if (!check?.fits || check.travelId !== answer.travelId) {
+        throw new BadRequestException(
+          'That choice still costs more than the budget. Pick a way there that fits, or change the trip details.',
+        );
+      }
+    });
+  }
+
+  /**
+   * Resumes a run paused at `node`. Going on runs in the background (the next
+   * step may draft the plan); ending is immediate. `check` validates a
+   * "proceed" answer against the run's own options before anything resumes.
+   */
+  private async answerStep(
     userId: string,
     runId: string,
-    answer: BudgetAnswer,
+    node: string,
+    answer: { proceed: boolean },
+    check: (values: PlannerGraphState) => void,
   ): Promise<PlanRunView> {
     const key = this.threadId(userId, runId);
 
@@ -225,25 +320,11 @@ export class PlannerGraphService {
 
     const snapshot = await this.snapshot(userId, runId);
 
-    if (!snapshot.next.includes(BUDGET_NODE)) {
-      throw new ConflictException(
-        'This plan run is not waiting on its budget.',
-      );
+    if (!snapshot.next.includes(node)) {
+      throw new ConflictException('This plan run is not waiting on that step.');
     }
 
-    if (answer.proceed) {
-      const { input, options } = snapshot.values;
-      const check =
-        answer.travelId && input
-          ? checkFeasibility(input.request, options, answer.travelId)
-          : null;
-
-      if (!check?.fits || check.travelId !== answer.travelId) {
-        throw new BadRequestException(
-          'That choice still costs more than the budget. Pick a way there that fits, or change the trip details.',
-        );
-      }
-    }
+    if (answer.proceed) check(snapshot.values);
 
     const resume = () =>
       this.graph.invoke(
@@ -310,6 +391,10 @@ export class PlannerGraphService {
   private async view(userId: string, runId: string): Promise<PlanRunView> {
     const key = this.threadId(userId, runId);
     const meta = this.runs.get(key);
+    // Read before the snapshot: a quick step can finish while it loads, and a
+    // mid-run snapshot taken as "not running" looked like a finished run (and
+    // was discarded). If it was running when we looked, report it as such.
+    const running = meta?.running ?? false;
     const snapshot = await this.graph.getState(this.config(userId, runId));
     const values = snapshot.values as Partial<PlannerGraphState> | undefined;
     const started = Boolean(values?.input);
@@ -325,17 +410,16 @@ export class PlannerGraphService {
 
     const state = values as PlannerGraphState;
     const hasDraft = Boolean(state.plan);
-    const awaitingBudget =
-      snapshot.next.includes(BUDGET_NODE) && !meta?.running;
-    const awaiting =
-      (snapshot.next.includes(APPROVAL_NODE) || awaitingBudget) &&
-      !meta?.running;
+    const waitingAt = running
+      ? undefined
+      : snapshot.next.find((node) => WAITING[node]);
+    const awaiting = Boolean(waitingAt);
 
     // A failure is reported once. Without any draft the run is over; with a
     // draft (a failed revision) the draft stays available to approve.
     const error = meta?.error;
 
-    if (error && !meta?.running) {
+    if (error && !running) {
       meta.error = undefined;
 
       if (!hasDraft) {
@@ -346,26 +430,32 @@ export class PlannerGraphService {
       }
     }
 
-    const status: PlanRunStatus | 'error' = awaitingBudget
-      ? 'awaiting_budget'
-      : awaiting
-        ? 'awaiting_approval'
-        : meta?.running
-          ? 'drafting'
-          : state.status;
+    const status: PlanRunStatus | 'error' = waitingAt
+      ? WAITING[waitingAt]
+      : running
+        ? 'drafting'
+        : state.status;
 
     const view = this.snapshotView(runId, state, status, error);
+    const request = state.input!.request;
 
-    if (awaitingBudget) {
+    if (waitingAt === BUDGET_NODE) {
       const feasibility = checkFeasibility(
-        state.input!.request,
+        request,
         state.options,
         state.travelId,
       );
       if (feasibility && !feasibility.fits) view.feasibility = feasibility;
     }
+    if (waitingAt === TRAVEL_NODE) {
+      view.travelStep = travelStep(request, state.options) ?? undefined;
+    }
+    if (waitingAt === STAY_NODE) {
+      view.stayStep =
+        stayStep(request, state.options, state.travelId) ?? undefined;
+    }
 
-    if (!awaiting && !meta?.running) {
+    if (!awaiting && !running) {
       await this.discard(userId, runId);
       this.runs.delete(key);
     }
@@ -387,6 +477,7 @@ export class PlannerGraphService {
       options: state.options ?? null,
       picks: state.picks ?? null,
       travelId: state.travelId ?? null,
+      stayId: state.stayId ?? null,
       issues: status === 'failed' ? (state.issues ?? []) : [],
       generations: state.generations ?? 0,
       result: state.result ?? null,
@@ -422,6 +513,10 @@ export class PlannerGraphService {
       configurable: { thread_id: this.threadId(userId, runId) },
       // Safety net only: generation counts already bound the loops.
       recursionLimit: 30,
+      // Save each checkpoint before going on. With the default ("async")
+      // invoke() can resolve before a pause is saved, so a poll in between
+      // saw a finished run and discarded it.
+      durability: 'sync' as const,
     };
   }
 

@@ -41,6 +41,10 @@ export interface Plan {
 
 export type PlanRunStatus =
   | "drafting"
+  /** Step 1: how to get there; see `travelStep`. */
+  | "awaiting_travel"
+  /** Step 2: where to stay; see `stayStep`. */
+  | "awaiting_stay"
   /** The budget can't cover the trip; see `feasibility`. */
   | "awaiting_budget"
   | "awaiting_approval"
@@ -286,6 +290,61 @@ export interface PlanRun {
   result: SavedTrip | null;
   /** Set while status is "awaiting_budget". */
   feasibility?: Feasibility;
+  /** The stay the traveler chose at step 2; null lets Voyager choose. */
+  stayId?: string | null;
+  /** Set while status is "awaiting_travel". */
+  travelStep?: TravelStep;
+  /** Set while status is "awaiting_stay". */
+  stayStep?: StayStep;
+}
+
+export interface TravelChoice {
+  option: TravelOption;
+  /** The leanest trip going this way; null without a budget. */
+  minimum: number | null;
+  fits: boolean | null;
+}
+
+export interface TravelStep {
+  type: "travel_choice";
+  headline?: string;
+  budget: number | null;
+  choices: TravelChoice[];
+  suggestedId?: string;
+  /** No way there fits the budget. */
+  impossible: boolean;
+}
+
+export interface StayChoice {
+  id: string;
+  name: string;
+  category?: HotelOption["category"];
+  rating?: number;
+  reviewCount?: number;
+  photoUrl?: string;
+  centreKm?: number;
+  nightly?: number;
+  stay?: number;
+  /** Left for meals, tickets and local travel after travel and this stay. */
+  leftForDays?: number;
+  perPersonPerDay?: number;
+  fits: boolean | null;
+}
+
+export interface StayStep {
+  type: "stay_choice";
+  budget: number | null;
+  nights: number;
+  travel?: { id: string; title: string; fareHigh: number };
+  afterTravel: number | null;
+  choices: StayChoice[];
+  suggestedId?: string;
+}
+
+export interface StayAnswer {
+  proceed: boolean;
+  /** Null lets Voyager choose. */
+  hotelId?: string | null;
 }
 
 export interface CostLine {

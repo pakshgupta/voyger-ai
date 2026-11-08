@@ -18,9 +18,11 @@ import {
   PlanDecisionSchema,
   PlanRunIdSchema,
   StartPlanRunSchema,
+  StayAnswerSchema,
   type BudgetAnswer,
   type PlanDecision,
   type StartPlanRunInput,
+  type StayAnswer,
 } from './graph/plannerGraph.schema';
 import {
   DraftTripPlanSchema,
@@ -100,11 +102,37 @@ export class TripPlanningController {
     return this.plannerGraphService.decide(user.id, runId, body);
   }
 
+  @Post('runs/:runId/travel')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Step 1: choose how to get there and back, or stop',
+  })
+  answerTravel(
+    @CurrentUser() user: AuthUser,
+    @Param('runId', new ZodValidationPipe(PlanRunIdSchema)) runId: string,
+    @Body(new ZodValidationPipe(BudgetAnswerSchema)) body: BudgetAnswer,
+  ) {
+    return this.plannerGraphService.answerTravel(user.id, runId, body);
+  }
+
+  @Post('runs/:runId/stay')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Step 2: choose where to stay (or let Voyager choose), or stop',
+  })
+  answerStay(
+    @CurrentUser() user: AuthUser,
+    @Param('runId', new ZodValidationPipe(PlanRunIdSchema)) runId: string,
+    @Body(new ZodValidationPipe(StayAnswerSchema)) body: StayAnswer,
+  ) {
+    return this.plannerGraphService.answerStay(user.id, runId, body);
+  }
+
   @Post('runs/:runId/budget')
   @HttpCode(200)
   @ApiOperation({
     summary:
-      'Plan anyway, or stop to change details, when the budget cannot cover the cheapest stay',
+      'Switch to a way there that fits, or stop to change details, when the budget cannot cover the trip',
   })
   answerBudget(
     @CurrentUser() user: AuthUser,

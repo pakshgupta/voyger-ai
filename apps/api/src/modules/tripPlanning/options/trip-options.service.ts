@@ -58,6 +58,13 @@ const CHEAPEST_HOTELS = 4;
 const BUDGET_STAYS_PER_KIND = 5;
 const RESTAURANTS = 12;
 const PLACES = 12;
+/**
+ * Government rest houses are mapped as guest houses, but the public can't
+ * book them (officers' and departmental guest houses, circuit houses).
+ */
+export const OFFICIAL_STAY =
+  /\b(government|govt\.?|officers?'?|circuit house|inspection bungalow|forest rest house|pwd|survey of india|cantonment|army|air force|navy|railways? (rest|guest) house|ongc|ntpc|bsnl)\b/i;
+
 /** Coordinates looked up per run. */
 const MAX_LOOKUPS = 12;
 const LOOKUP_TIMEOUT_MS = 8_000;
@@ -265,7 +272,7 @@ export class TripOptionsService {
     const seen = new Set<string>();
     return results.flat().flatMap(({ place, category }): HotelOption[] => {
       const key = place.name.toLowerCase();
-      if (seen.has(key)) return [];
+      if (seen.has(key) || OFFICIAL_STAY.test(place.name)) return [];
       seen.add(key);
 
       return [

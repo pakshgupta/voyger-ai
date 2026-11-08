@@ -61,4 +61,13 @@ export const BudgetAnswerSchema = z.object({
 
 export type BudgetAnswer = z.infer<typeof BudgetAnswerSchema>;
 
+/** Step 2: where to stay. A null hotel lets Voyager choose. */
+export const StayAnswerSchema = z.object({
+  /** False ends the run so the traveler can change their details. */
+  proceed: z.boolean(),
+  hotelId: OPTION_ID.nullish(),
+});
+
+export type StayAnswer = z.infer<typeof StayAnswerSchema>;
+
 export const PlanRunIdSchema = z.string().uuid();
