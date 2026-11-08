@@ -36,7 +36,7 @@ export function TripBanner({ trip }: { trip: TripSummary }) {
   return (
     <header
       className={cn(
-        "relative overflow-hidden rounded-3xl bg-gradient-to-br p-6 text-white sm:p-8 lg:p-10",
+        "relative overflow-hidden rounded-2xl bg-gradient-to-br p-6 text-white sm:p-8 lg:p-10",
         postcardGradient(trip._id),
       )}
     >

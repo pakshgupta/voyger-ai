@@ -32,6 +32,8 @@ export function displayStatus(
       return "traveling";
     default:
       if (isHappeningNow(trip, now)) return "traveling";
+      // Dates win here too: a draft whose dates are over isn't "planning".
+      if (calendarDate(trip.endDate) < startOfDay(now)) return "past";
       return trip.status === "draft" ? "planning" : "upcoming";
   }
 }

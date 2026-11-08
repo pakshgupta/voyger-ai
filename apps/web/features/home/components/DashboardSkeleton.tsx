@@ -14,7 +14,7 @@ export function DashboardSkeleton() {
         <Skeleton className="h-5 w-96 max-w-full" />
       </div>
 
-      <Skeleton className="h-80 rounded-3xl lg:h-72" />
+      <Skeleton className="h-80 rounded-2xl lg:h-72" />
 
       <div className="grid grid-cols-3 gap-3 sm:gap-4">
         {Array.from({ length: 3 }).map((_, i) => (

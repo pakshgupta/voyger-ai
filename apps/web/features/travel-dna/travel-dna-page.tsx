@@ -59,7 +59,7 @@ export default function TravelDNAPage() {
       return (
         <div
           role="status"
-          className="bg-gradient-dawn mx-auto max-w-xl rounded-3xl border border-line p-10 text-center"
+          className="bg-gradient-dawn mx-auto max-w-xl rounded-2xl border border-line p-10 text-center"
         >
           <Spinner className="mx-auto size-7 text-sunset-600" />
           <h2 className="heading-3 mt-4">Voyager is reading your history</h2>
@@ -129,7 +129,7 @@ export default function TravelDNAPage() {
               )}
 
               <Button
-                size="lg"
+               
                 className="mt-4 w-full"
                 loading={save.isPending}
                 onClick={() =>
@@ -203,7 +203,7 @@ export default function TravelDNAPage() {
 
           {showAction && (
             <Button
-              size="lg"
+             
               variant="accent"
               onClick={() => {
                 save.reset();

@@ -404,7 +404,7 @@ export function ComparePanel({
         {changed && (
           <Button
             variant="accent"
-            size="lg"
+           
             className="mt-4"
             onClick={onRebuild}
             disabled={busy || !canRebuild}

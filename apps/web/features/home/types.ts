@@ -37,6 +37,7 @@ export interface MemorySummary {
 
 /** What the trip card and badges show; derived from status plus dates. */
 export type TripDisplayStatus =
+  | "past"
   | "planning"
   | "upcoming"
   | "traveling"

@@ -10,7 +10,7 @@ import { ROUTES } from "@/constants/routes";
  */
 export function WelcomeCard({ hasTrips }: { hasTrips: boolean }) {
   return (
-    <section className="bg-gradient-dawn relative overflow-hidden rounded-3xl border border-line p-8 sm:p-10 lg:p-12">
+    <section className="bg-gradient-dawn relative overflow-hidden rounded-2xl border border-line p-8 sm:p-10 lg:p-12">
       <p className="eyebrow text-lagoon-700">
         {hasTrips ? "Nothing planned yet" : "Welcome to Voyager"}
       </p>
@@ -27,13 +27,13 @@ export function WelcomeCard({ hasTrips }: { hasTrips: boolean }) {
       </p>
 
       <div className="mt-8 flex flex-wrap gap-3">
-        <Button asChild size="lg" variant="accent">
+        <Button asChild variant="accent">
           <Link href={ROUTES.PLANNER}>
             <Sparkles /> Plan with Voyager
           </Link>
         </Button>
 
-        <Button asChild size="lg" variant="outline">
+        <Button asChild variant="outline">
           <Link href={ROUTES.DISCOVER}>
             <Compass /> Find inspiration
           </Link>

@@ -43,7 +43,7 @@ export default function PlannerPage() {
   const body = (() => {
     switch (phase) {
       case "restoring":
-        return <Skeleton className="mx-auto h-64 max-w-xl rounded-3xl" />;
+        return <Skeleton className="mx-auto h-64 max-w-xl rounded-2xl" />;
 
       case "planning":
         return (

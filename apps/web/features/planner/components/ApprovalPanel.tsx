@@ -61,7 +61,7 @@ export function ApprovalPanel({
       </p>
 
       <Button
-        size="lg"
+       
         className="mt-4 w-full"
         onClick={onApprove}
         disabled={busy}

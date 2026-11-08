@@ -75,7 +75,7 @@ export function StopEntry({
   return (
     <li
       className={cn(
-        "relative rounded-3xl p-4 transition-colors sm:p-5",
+        "relative rounded-2xl p-4 transition-colors sm:p-5",
         over && "bg-ocean-50 ring-2 ring-ocean-300",
         stop.skipped && "opacity-60",
       )}

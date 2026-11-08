@@ -104,7 +104,7 @@ export function TripHero({
   );
 
   return (
-    <header className="relative -mx-6 -mt-8 overflow-hidden bg-ocean-900 text-white md:-mt-12 lg:mx-0 lg:mt-0 lg:rounded-3xl">
+    <header className="relative overflow-hidden rounded-2xl bg-ocean-900 text-white">
       {showPhoto ? (
         <img
           src={photoUrl}
@@ -125,7 +125,7 @@ export function TripHero({
         className="absolute inset-0 bg-gradient-to-t from-ocean-900/95 via-ocean-900/60 to-ocean-900/20"
       />
 
-      <div className="relative flex min-h-[19rem] flex-col justify-end gap-4 px-6 pb-7 pt-20 sm:min-h-[22rem] lg:px-10 lg:pb-9">
+      <div className="relative flex min-h-[13rem] flex-col justify-end gap-2.5 px-5 pb-5 pt-12 sm:min-h-[16rem] sm:px-8 sm:pb-7">
         <p className="eyebrow text-sunset-200">
           {eyebrow ??
             `Draft ${generations} of ${maxGenerations} · planned by Voyager`}
@@ -133,16 +133,13 @@ export function TripHero({
         <h1 className="heading-display max-w-3xl text-white">
           {plan.tripTitle}
         </h1>
-        <p className="max-w-2xl text-lg leading-relaxed text-white/85">
+        <p className="line-clamp-2 max-w-2xl text-sm leading-relaxed text-white/85 sm:line-clamp-none sm:text-[0.9375rem]">
           {plan.summary}
         </p>
-        <ul className="flex flex-wrap gap-2">
+        <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1.5 text-[0.8125rem] text-white/90">
           {facts.map(({ Icon, text }) => (
-            <li
-              key={text}
-              className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-sm font-medium backdrop-blur-sm"
-            >
-              <Icon className="size-4 opacity-90" aria-hidden />
+            <li key={text} className="inline-flex items-center gap-1.5">
+              <Icon className="size-3.5 opacity-80" aria-hidden />
               {text}
             </li>
           ))}

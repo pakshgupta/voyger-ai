@@ -81,7 +81,7 @@ export default function MemoriesPage() {
             </p>
           </div>
 
-          <Button size="lg" onClick={() => setAdding(true)}>
+          <Button onClick={() => setAdding(true)}>
             <Plus /> Add a memory
           </Button>
         </header>

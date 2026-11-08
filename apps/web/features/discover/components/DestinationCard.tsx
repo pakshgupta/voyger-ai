@@ -77,7 +77,7 @@ export function FeaturedDestination({
   personalized: boolean;
 }) {
   return (
-    <article className="grid overflow-hidden rounded-3xl border border-line bg-card shadow-card lg:grid-cols-[1.15fr_1fr]">
+    <article className="grid overflow-hidden rounded-2xl border border-line bg-card shadow-card lg:grid-cols-[1.15fr_1fr]">
       <div className="relative aspect-[4/3] lg:aspect-auto lg:min-h-[26rem]">
         <VenuePhoto
           src={idea.photoUrl}
@@ -108,7 +108,7 @@ export function FeaturedDestination({
         <Facts idea={idea} currency={currency} />
         <Tags tags={idea.tags} />
         <div className="mt-auto pt-2">
-          <Button asChild size="lg" variant="accent">
+          <Button asChild variant="accent">
             <Link href={planHref(idea)}>
               Plan a trip to {idea.name} <ArrowRight />
             </Link>

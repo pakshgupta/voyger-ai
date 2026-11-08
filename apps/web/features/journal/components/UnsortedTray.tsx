@@ -29,7 +29,7 @@ export function UnsortedTray({
   return (
     <section
       aria-labelledby="unsorted-heading"
-      className="rounded-3xl border border-dashed border-line-strong bg-card/60 p-5 sm:p-6"
+      className="rounded-2xl border border-dashed border-line-strong bg-card/60 p-5 sm:p-6"
     >
       <div className="flex items-center gap-2">
         <Shuffle className="size-5 text-sunset-700" aria-hidden />

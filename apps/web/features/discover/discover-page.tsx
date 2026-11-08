@@ -25,7 +25,7 @@ function Finding() {
         Voyager is looking at what it knows about you and picking places. This
         takes a few seconds the first time.
       </p>
-      <Skeleton className="h-[26rem] rounded-3xl" />
+      <Skeleton className="h-[26rem] rounded-2xl" />
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {[0, 1, 2].map((i) => (
           <Skeleton key={i} className="h-96 rounded-2xl" />

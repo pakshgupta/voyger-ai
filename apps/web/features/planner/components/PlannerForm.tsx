@@ -417,7 +417,7 @@ export function PlannerForm({ initial, onSubmit }: PlannerFormProps) {
           <ShieldCheck className="size-4 shrink-0 text-moss-600" aria-hidden />
           You&rsquo;ll review the plan first. Nothing is saved until you say so.
         </p>
-        <Button type="submit" size="lg">
+        <Button type="submit">
           <Sparkles /> Plan my trip
         </Button>
       </div>
