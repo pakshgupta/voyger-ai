@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { durationLabel } from "@/features/trip/lib/day-layout";
+import { aiLimitMessage } from "@/lib/ai-limit";
 import { cn } from "@/lib/utils";
 import { useAcceptRethink, useRethinkDay } from "@/queries/today";
 
@@ -255,8 +256,8 @@ export function RethinkDialog({
               )}
               {rethink.isError && (
                 <Alert variant="danger">
-                  We couldn&apos;t get a suggestion just now. Try again in a
-                  moment.
+                  {aiLimitMessage(rethink.error) ??
+                    "We couldn't get a suggestion just now. Try again in a moment."}
                 </Alert>
               )}
             </motion.div>

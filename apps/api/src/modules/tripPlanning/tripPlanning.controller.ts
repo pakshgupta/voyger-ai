@@ -8,6 +8,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { UsesAi } from 'src/common/ai-quota';
 import { ZodValidationPipe } from 'src/common/pipes/zod-validation.pipe';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt.auth.guard';
@@ -45,6 +46,7 @@ export class TripPlanningController {
   ) {}
 
   @Post('draft')
+  @UsesAi()
   @HttpCode(200)
   @ApiOperation({
     summary: 'Generate an AI itinerary draft (not saved)',
@@ -68,7 +70,9 @@ export class TripPlanningController {
     return this.tripPlanningService.review(user.id, body);
   }
 
+  /** One AI use per plan, however many steps and retries it takes. */
   @Post('runs')
+  @UsesAi()
   @HttpCode(202)
   @ApiOperation({
     summary: 'Start a planner run in the background; poll the run for progress',

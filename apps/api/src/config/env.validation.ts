@@ -12,6 +12,15 @@ const EnvSchema = z
     CORS_ORIGINS: z.string().optional(),
   })
   .passthrough()
+  // Anyone who guesses the secret can sign in as anyone, admins included.
+  .refine(
+    (env) => env.NODE_ENV !== 'production' || env.JWT_SECRET.length >= 32,
+    {
+      message:
+        'JWT_SECRET must be at least 32 random characters in production (e.g. openssl rand -base64 48)',
+      path: ['JWT_SECRET'],
+    },
+  )
   .refine((env) => env.NODE_ENV !== 'production' || Boolean(env.CORS_ORIGINS), {
     message: 'CORS_ORIGINS is required in production',
     path: ['CORS_ORIGINS'],

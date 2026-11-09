@@ -1,5 +1,6 @@
 import { HumanMessage, SystemMessage } from '@langchain/core/messages';
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
+import { AiQuotaService } from 'src/common/ai-quota';
 import { TripService } from 'src/modules/trip/trip.service';
 
 import { LangChainChatModelFactory } from '../../langchain/chat-model/langchain-chat-model.factory';
@@ -50,12 +51,20 @@ export class DiscoverAgent {
     private readonly chatModelFactory: LangChainChatModelFactory,
     private readonly memory: AIMemoryService,
     private readonly trips: TripService,
+    @Optional() private readonly quota?: AiQuotaService,
   ) {}
 
   async discover(
     userId: string,
     currency: string,
-    options: { refresh?: boolean } = {},
+    options: {
+      refresh?: boolean;
+      /**
+       * Take one of the traveler's AI uses if new ideas are generated (a
+       * cached answer is free). Off when the route already took one.
+       */
+      chargeAi?: boolean;
+    } = {},
   ): Promise<DiscoverResult> {
     const [semantic, episodic, trips] = await Promise.all([
       this.memory.getSemanticMemory(userId),
@@ -88,6 +97,31 @@ export class DiscoverAgent {
       return cached.result;
     }
 
+    const charge =
+      options.chargeAi && this.quota ? await this.quota.consume(userId) : null;
+    try {
+      const result = await this.generate(
+        userId,
+        currency,
+        trips,
+        personalized,
+        basis,
+      );
+      this.cache.set(userId, { at: Date.now(), signature, result });
+      return result;
+    } catch (error) {
+      if (charge) await this.quota!.refund(charge);
+      throw error;
+    }
+  }
+
+  private async generate(
+    userId: string,
+    currency: string,
+    trips: Awaited<ReturnType<TripService['findAll']>>,
+    personalized: boolean,
+    basis: DiscoverBasis,
+  ): Promise<DiscoverResult> {
     const today = new Date().toISOString().slice(0, 10);
     const prompt = await this.promptBuilder.build({
       agent: AgentType.RECOMMENDATION,
@@ -118,9 +152,7 @@ export class DiscoverAgent {
     const ideas = output.destinations.slice(0, DISCOVER_COUNT);
     // Free lead photos from Wikipedia (no Google Places calls).
     const photos = await Promise.all(
-      ideas.map(
-        async (idea) => (await wikipediaPhoto(idea.name)) ?? undefined,
-      ),
+      ideas.map(async (idea) => (await wikipediaPhoto(idea.name)) ?? undefined),
     );
 
     const result: DiscoverResult = {
@@ -140,8 +172,6 @@ export class DiscoverAgent {
         photoUrl: photos[index],
       })),
     };
-
-    this.cache.set(userId, { at: Date.now(), signature, result });
 
     return result;
   }

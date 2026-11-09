@@ -5,6 +5,7 @@ import {
   HttpException,
   Inject,
   Injectable,
+  Optional,
   Logger,
   NotFoundException,
 } from '@nestjs/common';
@@ -13,6 +14,7 @@ import { PlannerAgent } from 'src/modules/ai/agents/planner/planner.agent';
 import type { TripOptions } from '../options/trip-options.types';
 import { TripOptionsService } from '../options/trip-options.service';
 import { TripPlanningService } from '../tripPlanning.service';
+import { AiQuotaService } from 'src/common/ai-quota';
 import { reportError } from 'src/common/monitoring/monitoring';
 import { validatePlan } from './plan-validation';
 import {
@@ -129,6 +131,8 @@ export class PlannerGraphService {
   private readonly logger = new Logger(PlannerGraphService.name);
   private readonly graph: ReturnType<typeof createPlannerGraph>;
   private readonly runs = new Map<string, RunMeta>();
+  /** Runs whose AI use was given back, so a run refunds at most once. */
+  private readonly refunded = new Set<string>();
 
   constructor(
     plannerAgent: PlannerAgent,
@@ -136,6 +140,7 @@ export class PlannerGraphService {
     tripOptionsService: TripOptionsService,
     @Inject(PLANNER_CHECKPOINTER)
     private readonly checkpointer: BaseCheckpointSaver,
+    @Optional() private readonly quota?: AiQuotaService,
   ) {
     this.graph = createPlannerGraph({
       planner: plannerAgent,
@@ -358,6 +363,7 @@ export class PlannerGraphService {
         // Background work has no request to fail: report server faults here.
         if (meta.error.statusCode >= 500) {
           reportError(error, { where: 'planner-run', runId });
+          await this.refundRun(userId, runId);
         }
         this.logger.error(
           `Plan run ${runId} failed: ${error instanceof Error ? error.message : String(error)}`,
@@ -368,6 +374,17 @@ export class PlannerGraphService {
       .finally(() => {
         meta.running = false;
       });
+  }
+
+  /**
+   * The run's AI use (taken when it started) comes back when our side fails
+   * it: the traveler shouldn't pay for an outage. Once per run.
+   */
+  private async refundRun(userId: string, runId: string) {
+    const key = this.threadId(userId, runId);
+    if (!this.quota || this.refunded.has(key)) return;
+    this.refunded.add(key);
+    await this.quota.refundUse(userId);
   }
 
   /**

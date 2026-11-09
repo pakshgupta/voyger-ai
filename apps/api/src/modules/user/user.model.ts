@@ -57,6 +57,13 @@ const UserSchema = new Schema(
       type: Date,
       default: null,
     },
+
+    /** Free AI uses spent (see common/ai-quota); admins aren't counted. */
+    aiUsesConsumed: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
   },
   {
     collection: 'users',

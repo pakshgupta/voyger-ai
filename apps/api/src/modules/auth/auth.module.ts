@@ -24,6 +24,9 @@ import { JwtStrategy } from './strategies/jwt.strategy';
       useFactory: (config: ConfigService) => {
         return {
           secret: config.getOrThrow<string>('JWT_SECRET'),
+          // One algorithm, signing and verifying: no "alg" games.
+          signOptions: { algorithm: 'HS256' },
+          verifyOptions: { algorithms: ['HS256'] },
         };
       },
     }),

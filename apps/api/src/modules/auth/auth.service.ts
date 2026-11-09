@@ -35,6 +35,17 @@ interface TokenSubject {
   role: UserRole;
 }
 
+/** Suspended and deleted accounts can't sign in or keep a session. */
+function assertActive(user: { status?: string | null; isDeleted?: boolean }) {
+  if (
+    user.isDeleted ||
+    user.status === UserStatus.SUSPENDED ||
+    user.status === UserStatus.DELETED
+  ) {
+    throw new UnauthorizedException('This account is not active.');
+  }
+}
+
 // Used so unknown emails cost the same bcrypt time as wrong passwords.
 const DUMMY_HASH = bcrypt.hashSync('voyager-dummy-password', 10);
 
@@ -98,6 +109,7 @@ export class AuthService {
     if (!user || !user.passwordHash || !validPassword) {
       throw new UnauthorizedException('Invalid email or password');
     }
+    assertActive(user);
 
     await this.userRepository.updateById(user._id.toString(), {
       lastLoginAt: new Date(),
@@ -135,6 +147,13 @@ export class AuthService {
 
     if (!user) {
       throw new UnauthorizedException('Invalid refresh token');
+    }
+    try {
+      assertActive(user);
+    } catch (error) {
+      // A blocked account loses its sessions, not just this one request.
+      await this.sessionRepository.revokeById(sessionId);
+      throw error;
     }
 
     const newSecret = randomBytes(48).toString('base64url');

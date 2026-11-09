@@ -20,6 +20,7 @@ import {
 import type { ReactNode } from "react";
 import { Controller, useForm } from "react-hook-form";
 
+import { AiUsageNote } from "@/components/ai-usage-note";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -417,9 +418,12 @@ export function PlannerForm({ initial, onSubmit }: PlannerFormProps) {
           <ShieldCheck className="size-4 shrink-0 text-moss-600" aria-hidden />
           You&rsquo;ll review the plan first. Nothing is saved until you say so.
         </p>
-        <Button type="submit">
-          <Sparkles /> Plan my trip
-        </Button>
+        <div className="flex flex-col items-end gap-1.5">
+          <Button type="submit">
+            <Sparkles /> Plan my trip
+          </Button>
+          <AiUsageNote />
+        </div>
       </div>
     </form>
   );

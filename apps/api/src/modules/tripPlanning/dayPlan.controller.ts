@@ -1,6 +1,7 @@
 import { Body, Controller, Param, Post, Put, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { UsesAi } from 'src/common/ai-quota';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt.auth.guard';
 import type { AuthUser } from '../auth/interfaces/auth-user.interface';
@@ -78,6 +79,7 @@ export class DayPlanController {
 
   /** An AI call: a few per minute is plenty. */
   @Post('rethink')
+  @UsesAi()
   @Throttle({ default: { limit: 4, ttl: 60_000 } })
   @ApiOperation({
     summary:

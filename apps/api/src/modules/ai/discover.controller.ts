@@ -2,6 +2,7 @@ import { Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 
+import { UsesAi } from 'src/common/ai-quota';
 import { ZodValidationPipe } from 'src/common/pipes/zod-validation.pipe';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt.auth.guard';
@@ -29,11 +30,13 @@ export class DiscoverController {
     @CurrentUser() user: AuthUser,
     @Query(new ZodValidationPipe(DiscoverQuerySchema)) query: DiscoverQuery,
   ): Promise<DiscoverResult> {
-    return this.discover.discover(user.id, query.currency);
+    // Cached ideas are free; generating new ones takes an AI use.
+    return this.discover.discover(user.id, query.currency, { chargeAi: true });
   }
 
   /** Fresh ideas cost a model call, so this is tightly limited. */
   @Post('refresh')
+  @UsesAi()
   @Throttle({ default: { limit: 3, ttl: 60_000 } })
   @ApiOperation({ summary: 'Generate new destination ideas' })
   refresh(

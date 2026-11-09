@@ -3,8 +3,12 @@ import { z } from 'zod';
 export const RegisterSchema = z
   .object({
     email: z.string().trim().toLowerCase().email(),
-    password: z.string().min(0).max(100),
-    confirmPassword: z.string().min(0).max(100),
+    // bcrypt only reads the first 72 bytes, so longer adds nothing.
+    password: z
+      .string()
+      .min(8, 'Use at least 8 characters')
+      .max(72, 'Use at most 72 characters'),
+    confirmPassword: z.string().max(72),
   })
   .refine((data) => data.password === data.confirmPassword, {
     path: ['confirmPassword'],

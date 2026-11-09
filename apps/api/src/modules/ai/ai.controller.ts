@@ -1,15 +1,11 @@
-import { Body, Controller, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
 
+import { AiQuotaService, UsesAi } from 'src/common/ai-quota';
 import { ZodValidationPipe } from 'src/common/pipes/zod-validation.pipe';
 import { JwtAuthGuard } from '../auth/guards/jwt.auth.guard';
 
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthUser } from '../auth/interfaces/auth-user.interface';
-import {
-  RecommendationRequestSchema,
-  type RecommendationRequest,
-} from './agents/recommendation/recommendation.schema';
-import { RecommendationAgent } from './agents/recommendation/recommendation.agent';
 import { ReflectionAgent } from './agents/reflection/reflection.agent';
 import {
   ReflectionRequestSchema,
@@ -17,33 +13,31 @@ import {
 } from './agents/reflection/reflection.schema';
 import { TravelDNAAgent } from './agents/travelDna/travelDna.agent';
 import { CompanionService } from './agents/companion/companion.service';
-import { AIService } from './ai.service';
-import type { ChatDto } from './dto/chat.dto';
 import { CompanionSchema, type CompanionDto } from './dto/companion.dto';
-import type { PlannerDto } from './dto/planner.dto';
 
+/**
+ * The AI features people use directly. Each POST takes one of the account's
+ * free AI uses (@UsesAi). There is deliberately no free-form "chat" route:
+ * every prompt goes through an agent with its own scope and limits.
+ */
 @Controller('ai')
 @UseGuards(JwtAuthGuard)
 export class AIController {
   constructor(
-    private readonly aiService: AIService,
     private readonly companionService: CompanionService,
     private readonly reflectionAgent: ReflectionAgent,
     private readonly travelDNAAgent: TravelDNAAgent,
-    private readonly recommendationAgent: RecommendationAgent,
+    private readonly quota: AiQuotaService,
   ) {}
 
-  @Post('chat')
-  async chat(@Body() dto: ChatDto) {
-    return this.aiService.chat(dto);
-  }
-
-  @Post('planner')
-  async planner(@CurrentUser() user: AuthUser, @Body() dto: PlannerDto) {
-    return this.aiService.plan(user.id, dto);
+  /** How many free AI uses the account has left. */
+  @Get('usage')
+  usage(@CurrentUser() user: AuthUser) {
+    return this.quota.usage(user.id);
   }
 
   @Post('companion')
+  @UsesAi()
   async companion(
     @CurrentUser() user: AuthUser,
     @Body(new ZodValidationPipe(CompanionSchema)) dto: CompanionDto,
@@ -53,6 +47,7 @@ export class AIController {
 
   /** Drafts a reflection for the traveler to review; does not save it. */
   @Post('reflection')
+  @UsesAi()
   async reflection(
     @CurrentUser() user: AuthUser,
     @Body(new ZodValidationPipe(ReflectionRequestSchema))
@@ -63,16 +58,8 @@ export class AIController {
 
   /** Proposes Travel DNA traits from the traveler's history; does not save. */
   @Post('travel-dna')
+  @UsesAi()
   async travelDNA(@CurrentUser() user: AuthUser) {
     return this.travelDNAAgent.execute(user.id);
-  }
-
-  @Post('recommendation')
-  async recommendation(
-    @CurrentUser() user: AuthUser,
-    @Body(new ZodValidationPipe(RecommendationRequestSchema))
-    dto: RecommendationRequest,
-  ) {
-    return this.recommendationAgent.execute(user.id, dto);
   }
 }

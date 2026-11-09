@@ -18,6 +18,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { DropdownMenu } from "radix-ui";
 import { useEffect, type ReactNode } from "react";
 
+import { AiUsageNote } from "@/components/ai-usage-note";
 import { Logo } from "@/components/brand/Logo";
 import {
   NotificationAlerts,
@@ -81,6 +82,7 @@ function AccountMenu({
               <div className="px-3 py-2">
                 <p className="caption">Signed in as</p>
                 <p className="truncate text-sm font-semibold">{email}</p>
+                <AiUsageNote className="mt-1" />
               </div>
               <DropdownMenu.Separator className="my-1 h-px bg-line" />
             </>

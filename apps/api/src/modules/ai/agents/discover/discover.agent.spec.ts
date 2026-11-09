@@ -40,6 +40,11 @@ function setup(signals: { trips?: number; memories?: number; dna?: boolean }) {
     ),
   };
 
+  const quota = {
+    consume: jest.fn().mockResolvedValue({ userId: 'u1', counted: true }),
+    refund: jest.fn().mockResolvedValue(undefined),
+  };
+
   const agent = new DiscoverAgent(
     { build } as never,
     {
@@ -47,10 +52,32 @@ function setup(signals: { trips?: number; memories?: number; dna?: boolean }) {
     } as never,
     memory as never,
     trips as never,
+    quota as never,
   );
 
-  return { agent, invoke, build, memory };
+  return { agent, invoke, build, memory, quota };
 }
+
+describe('DiscoverAgent AI uses', () => {
+  it('charges a use for new ideas, not for cached ones', async () => {
+    const { agent, quota } = setup({});
+
+    await agent.discover('u1', 'EUR', { chargeAi: true });
+    await agent.discover('u1', 'EUR', { chargeAi: true });
+
+    expect(quota.consume).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives the use back when the model fails', async () => {
+    const { agent, invoke, quota } = setup({});
+    invoke.mockRejectedValueOnce(new Error('model down'));
+
+    await expect(
+      agent.discover('u1', 'EUR', { chargeAi: true }),
+    ).rejects.toThrow('model down');
+    expect(quota.refund).toHaveBeenCalledTimes(1);
+  });
+});
 
 describe('DiscoverAgent', () => {
   it('says plainly when it knows nothing about the traveler', async () => {

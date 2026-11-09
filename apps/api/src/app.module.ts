@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
+import { AiQuotaModule } from './common/ai-quota';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { BullMQModule } from './common/queue';
 import { RedisModule } from './common/redis/redis.module';
@@ -45,6 +46,7 @@ import { WeatherModule } from './modules/weather/weather.module';
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
     ApplicationConfigModule,
     DatabaseModule,
+    AiQuotaModule,
     UserModule,
     AuthModule,
     TripModule,

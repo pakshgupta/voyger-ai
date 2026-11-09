@@ -20,7 +20,6 @@ import { RecommendationAgent } from './agents/recommendation/recommendation.agen
 import { ReflectionAgent } from './agents/reflection/reflection.agent';
 import { TravelDNAAgent } from './agents/travelDna/travelDna.agent';
 import { AIController } from './ai.controller';
-import { AIService } from './ai.service';
 import { AIMemoryModule } from './memory/memory.module';
 import { PromptBuilder } from './prompts/prompt.builder';
 import { AIModelRouter } from './providers/ai-model.router';
@@ -111,7 +110,6 @@ import { WeatherTool } from './tools/weather.tool';
   ],
   controllers: [AIController, DiscoverController],
   providers: [
-    AIService,
     CompanionService,
     PlannerAgent,
     CompanionAgent,
@@ -262,7 +260,6 @@ import { WeatherTool } from './tools/weather.tool';
     AICachePolicyService,
   ],
   exports: [
-    AIService,
     CompanionService,
     PromptBuilder,
     PlannerAgent,

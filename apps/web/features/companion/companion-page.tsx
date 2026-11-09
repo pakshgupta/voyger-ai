@@ -5,6 +5,7 @@ import { History, MapPin, MessageCircleOff } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { AiUsageNote } from "@/components/ai-usage-note";
 import { AppShell } from "@/components/app-shell";
 import { EmptyState } from "@/components/core/EmptyState";
 import { ErrorState } from "@/components/core/ErrorState";
@@ -205,6 +206,7 @@ export default function CompanionPage() {
             </div>
 
             <Composer onSend={chat.submit} busy={chat.isSending} />
+            <AiUsageNote className="self-end px-4 pb-2 sm:px-6" />
           </section>
         </div>
       </div>

@@ -1,5 +1,10 @@
+import { aiLimitMessage } from "./ai-limit";
+
 /** A calm, specific message for a failed request. Never shows raw API text. */
 export function requestErrorMessage(error: unknown): string {
+  const limit = aiLimitMessage(error);
+  if (limit) return limit;
+
   const status = (error as { response?: { status?: number } })?.response?.status;
   const code = (error as { code?: string })?.code;
 

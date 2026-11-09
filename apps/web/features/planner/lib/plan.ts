@@ -1,6 +1,8 @@
 import { addDays, differenceInCalendarDays, parseISO } from "date-fns";
 import { isAxiosError } from "axios";
 
+import { aiLimitMessage } from "@/lib/ai-limit";
+
 import type { PlannerFormValues } from "../schema";
 import type { Plan, StartPlanBody } from "../types";
 
@@ -127,6 +129,9 @@ export function failureMessage(statusCode: number): string {
 
 /** Why a request to the planner failed, in words a traveler can act on. */
 export function planErrorMessage(error: unknown): string {
+  const limit = aiLimitMessage(error);
+  if (limit) return limit;
+
   if (!isAxiosError(error)) {
     return "Something went wrong while planning. Please try again.";
   }
