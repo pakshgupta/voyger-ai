@@ -25,6 +25,11 @@ export interface GettingThereRequest {
   destinationAirports: { code: string; name: string; km: number }[];
   /** Real railway stations near the destination (code, name, km). */
   destinationStations: { code?: string; name: string; km: number }[];
+  /**
+   * Live return fares on sale now for the whole group (trip currency), by
+   * arrival airport, when they could be searched.
+   */
+  liveFares?: { to: string; low: number; high: number; stops: number }[];
   /** Non-stop flights found between the best airports, when any. */
   flights: {
     from: string;
@@ -105,6 +110,19 @@ export function buildGettingTherePrompt(request: GettingThereRequest): string {
       ),
     ),
     '',
+    ...(r.liveFares?.length
+      ? [
+          '## Live flight fares on sale now (whole group, there and back)',
+          list(
+            r.liveFares.map(
+              (f) =>
+                `To ${f.to}: from ${Math.round(f.low)} to about ${Math.round(f.high)} ${r.currency}${f.stops > 0 ? ' (cheapest has a connection)' : ''}`,
+            ),
+          ),
+          'Use these for flight legs; they are real prices, not estimates.',
+          '',
+        ]
+      : []),
     '## Rules',
     '- If the destination has no airport or station of its own, say so in the headline and name the real gateway (e.g. Dehradun for Mussoorie, Kathgodam for Nainital, New Jalpaiguri or Bagdogra for Darjeeling).',
     '- Use only the airports listed above as arrival hubs. For trains, prefer the stations listed; another real station within 150 km of the destination is allowed only if you are sure of its code. Put the arrival hub code in hubCode for flight and train legs. If no station is practical (only tiny halts), do not offer a train.',
@@ -113,7 +131,8 @@ export function buildGettingTherePrompt(request: GettingThereRequest): string {
     '- Offer 2 to 4 genuinely different options (e.g. flight, train, bus, own vehicle when driving is reasonable). Skip options that make no sense for the distance.',
     '- Flights only via airports with a non-stop route, or say "one stop" in the note.',
     `- Fares must be realistic for travel ${r.daysAhead} days from now: Indian domestic economy fares are higher when booked late; trains use common classes (Sleeper, 3AC, 2AC); state the class in the note.`,
-    '- fareLow and fareHigh cover all legs, both directions, the whole group. Be conservative: fareHigh should be what a careful traveler could actually end up paying.',
+    '- Price every leg (fareLow, fareHigh) for the whole group, both directions; the option fareLow and fareHigh are the sums of its legs. Be conservative: fareHigh should be what a careful traveler could actually end up paying.',
+    '- For train legs set railClass. Voyager recalculates train fares from the official Indian Railways fare table, so pick the class that suits the budget and the journey length (Sleeper or 3A for long journeys on a small budget).',
     '- recommendedIndex: the best value for money that is still comfortable; respect the preferred way unless it is clearly impractical (then explain in why).',
   ].join('\n');
 }

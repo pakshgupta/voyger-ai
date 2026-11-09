@@ -5,3 +5,10 @@ allowBuilds:
   bcrypt: true
   msgpackr-extract: false
   unrs-resolver: false
+overrides:
+  body-parser@>=2.0.0 <2.4.0: ^2.4.0
+  follow-redirects@>=1.16.0 <=1.16.1: ^1.16.2
+  ip-address@<=10.7.3: ^10.7.4
+  js-yaml@>=5.0.0 <=5.4.0: ^5.4.1
+  multer@>=2.0.0 <2.5.0: ^2.5.0
+  qs@>=6.7.0 <=6.16.0: ^6.16.1

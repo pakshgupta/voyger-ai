@@ -75,6 +75,7 @@ describe('SafetyService', () => {
   const tripId = new Types.ObjectId().toString();
 
   const itinerary = (destination: string) => ({
+    access: 'owner',
     trip: {
       _id: new Types.ObjectId(tripId),
       startDate: new Date('2026-12-12'),

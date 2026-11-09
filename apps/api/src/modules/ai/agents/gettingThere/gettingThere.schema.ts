@@ -39,6 +39,22 @@ export const TravelLegSchema = z.object({
     .describe(
       'One short practical note (e.g. "Book 3AC; direct overnight trains run daily"), or null. Never guess train names or numbers.',
     ),
+  railClass: z
+    .enum(['SL', 'CC', '3A', '2A', '1A'])
+    .nullable()
+    .describe(
+      'For a train leg: the class to book (SL sleeper, CC chair car, 3A, 2A, 1A). Otherwise null.',
+    ),
+  fareLow: z
+    .number()
+    .describe(
+      'This leg only: LOW estimate for the WHOLE GROUP, BOTH DIRECTIONS, in the trip currency.',
+    ),
+  fareHigh: z
+    .number()
+    .describe(
+      'This leg only: HIGH estimate for the WHOLE GROUP, BOTH DIRECTIONS, in the trip currency.',
+    ),
 });
 
 export const TravelOptionSchema = z.object({

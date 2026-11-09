@@ -9,7 +9,6 @@ import { Types, type Model } from 'mongoose';
 import type { Media } from '../../models/media/media.model';
 import { MemoryImportance } from '../../models/memory/memory.enums';
 import { TripAccessService } from '../trip/trip-access.service';
-import { TripRepository } from '../trip/trip.repository';
 import { MemoryRepository } from './memory.repository';
 import { CreateMemoryInput } from './schema/create-memory.schema';
 import { UpdateMemoryInput } from './schema/update-memory.schema';
@@ -18,7 +17,6 @@ import { UpdateMemoryInput } from './schema/update-memory.schema';
 export class MemoryService {
   constructor(
     private readonly memoryRepository: MemoryRepository,
-    private readonly tripRepository: TripRepository,
     private readonly tripAccess: TripAccessService,
     @InjectModel('Media') private readonly mediaModel: Model<Media>,
   ) {}
@@ -44,15 +42,12 @@ export class MemoryService {
   }
 
   async create(userId: string, payload: CreateMemoryInput) {
-    if (payload.tripId) {
-      const trip = await this.tripRepository.findByIdAndOwner(
-        payload.tripId,
-        userId,
-      );
-
-      if (!trip) {
-        throw new ForbiddenException('You do not have access to this trip');
-      }
+    // The trip's owner or a friend who joined; notes stay the writer's own.
+    if (
+      payload.tripId &&
+      !(await this.tripAccess.roleOn(userId, payload.tripId))
+    ) {
+      throw new ForbiddenException('You do not have access to this trip');
     }
 
     if (payload.mediaId) await this.ensureMedia(userId, payload.mediaId);
@@ -95,10 +90,9 @@ export class MemoryService {
     return memory;
   }
 
+  /** Your own notes from a trip you're on. */
   async findByTrip(userId: string, tripId: string) {
-    const trip = await this.tripRepository.findByIdAndOwner(tripId, userId);
-
-    if (!trip) {
+    if (!(await this.tripAccess.roleOn(userId, tripId))) {
       throw new NotFoundException('Trip not found');
     }
 

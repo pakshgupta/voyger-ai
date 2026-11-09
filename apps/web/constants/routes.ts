@@ -13,6 +13,12 @@ export const ROUTES = {
   /** The trip in progress (or next), on the destination's clock. */
   TODAY: "/today",
 
+  /** A shared trip's people, money and polls. */
+  GROUP: "/group",
+
+  /** Where an invite link lands. */
+  JOIN: "/join",
+
   MEMORIES: "/memories",
 
   TRAVEL_DNA: "/travel-dna",

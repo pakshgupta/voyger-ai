@@ -30,6 +30,7 @@ import {
 
 import { DayActions } from "./components/DayActions";
 import { DayPlan } from "./components/DayPlan";
+import { GroupMoney } from "./components/GroupMoney";
 import { NowNext } from "./components/NowNext";
 import { ReminderList } from "./components/ReminderList";
 import { clockIn, formatClock, phases, useNow } from "./lib/now";
@@ -120,11 +121,15 @@ function Sidebar({
         </section>
       )}
 
-      <ReminderList
-        reminders={view.reminders}
-        timeZone={view.timeZone}
-        place={place}
-      />
+      <GroupMoney tripId={view.trip._id} />
+
+      {view.access !== "member" && (
+        <ReminderList
+          reminders={view.reminders}
+          timeZone={view.timeZone}
+          place={place}
+        />
+      )}
 
       <Button asChild variant="outline" className="w-full">
         <Link href={`${ROUTES.TRIP}?id=${view.trip._id}`}>
@@ -135,11 +140,23 @@ function Sidebar({
   );
 }
 
+/** Why a joined trip has no done or skip buttons. */
+function PlannedBy() {
+  return (
+    <p className="rounded-xl bg-ocean-50 px-4 py-3 text-sm text-ocean-800">
+      You joined this trip, so the plan is your friend&apos;s to change. Add
+      what you spend and vote on plans in the group.
+    </p>
+  );
+}
+
 function Traveling({ view }: { view: TodayTrip }) {
   const now = useNow();
   const clock = clockIn(view.timeZone, now);
   const setDone = useSetActivityDone();
   const skip = useSkipActivity();
+  // A friend's trip: follow the day, but the plan is theirs to change.
+  const member = view.access === "member";
 
   const activities = view.today?.activities ?? [];
   const live = useMemo(
@@ -178,20 +195,26 @@ function Traveling({ view }: { view: TodayTrip }) {
             activities={activities}
             phases={live}
             nowMinutes={clock.minutes}
-            onSkip={(activity) =>
-              skip.mutate(
-                { id: activity._id, skipped: true },
-                {
-                  onSuccess: () =>
-                    toast(`Skipping ${activity.title}`, {
-                      action: {
-                        label: "Undo",
-                        onClick: () =>
-                          skip.mutate({ id: activity._id, skipped: false }),
+            onSkip={
+              member
+                ? undefined
+                : (activity) =>
+                    skip.mutate(
+                      { id: activity._id, skipped: true },
+                      {
+                        onSuccess: () =>
+                          toast(`Skipping ${activity.title}`, {
+                            action: {
+                              label: "Undo",
+                              onClick: () =>
+                                skip.mutate({
+                                  id: activity._id,
+                                  skipped: false,
+                                }),
+                            },
+                          }),
                       },
-                    }),
-                },
-              )
+                    )
             }
           />
 
@@ -206,7 +229,9 @@ function Traveling({ view }: { view: TodayTrip }) {
             <span aria-hidden className="text-ink-soft">→</span>
           </Link>
 
-          {view.today && (
+          {member && <PlannedBy />}
+
+          {view.today && !member && (
             <DayActions
               tripId={view.trip._id}
               dayId={view.today._id}
@@ -231,8 +256,11 @@ function Traveling({ view }: { view: TodayTrip }) {
                 activities={activities}
                 phases={live}
                 busyId={setDone.isPending ? setDone.variables?.id : null}
-                onToggle={(activity, done) =>
-                  setDone.mutate({ id: activity._id, done })
+                onToggle={
+                  member
+                    ? undefined
+                    : (activity, done) =>
+                        setDone.mutate({ id: activity._id, done })
                 }
               />
             </section>
@@ -252,7 +280,9 @@ function Upcoming({ view }: { view: TodayTrip }) {
   return (
     <div className="space-y-8">
       <header className="space-y-3">
-        <p className="eyebrow text-ocean-700">Your next trip</p>
+        <p className="eyebrow text-ocean-700">
+          {view.access === "member" ? "A trip you joined" : "Your next trip"}
+        </p>
         <h1 className="heading-display">{view.trip.title}</h1>
         <p className="lead">
           {view.daysUntil === 1

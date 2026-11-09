@@ -63,7 +63,7 @@ export function Polaroid({
         />
       )}
       <p className="mt-1.5 line-clamp-1 min-h-[1.25rem] px-0.5 font-display text-sm italic text-ink-soft">
-        {photo.caption ?? ""}
+        {photo.caption ?? (photo.mine === false && photo.addedBy ? `from ${photo.addedBy}` : "")}
       </p>
     </motion.button>
   );

@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
@@ -15,14 +16,16 @@ import {
   MediaType,
   StorageProvider,
 } from 'src/models/media/media.enums';
+import type { Media } from 'src/models/media/media.model';
 import { TripAccessService } from '../trip/trip-access.service';
-import { TripRepository } from '../trip/trip.repository';
 import { UpdateMediaInput } from './schema/update-media.schema';
 import { UploadMediaInput } from './schema/upload-media.schema';
 
 /**
- * Photos and videos. Every read and write is scoped to the owner: another
- * traveler's media is "not found", whatever the id.
+ * Photos and videos. Your own media is yours alone; a trip's photos are shared
+ * with everyone on the trip (the owner and friends who joined). Anyone there
+ * can say where a photo was taken; only who added it can caption it, and they
+ * or the trip's owner can delete it. Anyone else gets "not found".
  */
 @Injectable()
 export class MediaService {
@@ -31,16 +34,13 @@ export class MediaService {
   constructor(
     private readonly mediaRepository: MediaRepository,
     private readonly storageService: StorageService,
-    private readonly tripRepository: TripRepository,
     private readonly tripAccess: TripAccessService,
   ) {}
 
   private async ensureTrip(userId: string, tripId: string) {
-    const trip = Types.ObjectId.isValid(tripId)
-      ? await this.tripRepository.findByIdAndOwner(tripId, userId)
-      : null;
-
-    if (!trip) throw new NotFoundException('Trip not found');
+    const role = await this.tripAccess.roleOn(userId, tripId);
+    if (!role) throw new NotFoundException('Trip not found');
+    return role;
   }
 
   private async ensurePlan(activityId: string, tripId: string) {
@@ -58,8 +58,11 @@ export class MediaService {
       throw new BadRequestException('A place needs its trip');
     }
 
+    let travelerId = metadata.travelerId ?? null;
     if (metadata.tripId) {
-      await this.ensureTrip(userId, metadata.tripId);
+      const role = await this.ensureTrip(userId, metadata.tripId);
+      // Credited to the uploader's place on the trip, never someone else's.
+      travelerId = role.travelerId ? String(role.travelerId) : null;
       if (metadata.activityId) {
         await this.ensurePlan(metadata.activityId, metadata.tripId);
       }
@@ -78,9 +81,7 @@ export class MediaService {
 
     return this.mediaRepository.create({
       userId: new Types.ObjectId(userId),
-      uploadedByTravelerId: metadata.travelerId
-        ? new Types.ObjectId(metadata.travelerId)
-        : null,
+      uploadedByTravelerId: travelerId ? new Types.ObjectId(travelerId) : null,
       tripId: metadata.tripId ? new Types.ObjectId(metadata.tripId) : null,
       activityId: metadata.activityId
         ? new Types.ObjectId(metadata.activityId)
@@ -108,30 +109,60 @@ export class MediaService {
     return this.mediaRepository.findAllByUser(userId);
   }
 
-  /** A trip's photos, oldest first, for the owner. */
+  /**
+   * Everyone's photos from a trip, oldest first, each with who added it and
+   * whether it's yours.
+   */
   async findByTrip(userId: string, tripId: string) {
     await this.ensureTrip(userId, tripId);
-    return this.mediaRepository.findByTripForUser(tripId, userId);
+    const [photos, names] = await Promise.all([
+      this.mediaRepository.findByTrip(tripId),
+      this.tripAccess.namesOn(tripId),
+    ]);
+
+    return photos.map((photo) => {
+      const by = String(photo.userId);
+      return {
+        ...photo.toJSON(),
+        mine: by === userId,
+        addedBy: names.get(by) ?? null,
+      };
+    });
   }
 
-  async findById(userId: string, id: string) {
+  /** A photo you added, or one from a trip you're on, with your rights on it. */
+  private async access(userId: string, id: string) {
     const media = Types.ObjectId.isValid(id)
-      ? await this.mediaRepository.findOne({
-          _id: id,
-          userId,
-          isDeleted: false,
-        })
+      ? await this.mediaRepository.findOne({ _id: id, isDeleted: false })
       : null;
+    if (!media) throw new NotFoundException('Media not found');
 
-    if (!media) {
-      throw new NotFoundException('Media not found');
+    if (String(media.userId) === userId) {
+      return { media, mine: true, tripOwner: false };
     }
+    const role = media.tripId
+      ? await this.tripAccess.roleOn(userId, String(media.tripId))
+      : null;
+    if (!role) throw new NotFoundException('Media not found');
 
-    return media;
+    return { media, mine: false, tripOwner: role.role === 'owner' };
+  }
+
+  async findById(userId: string, id: string): Promise<Media> {
+    return (await this.access(userId, id)).media;
   }
 
   async update(userId: string, id: string, payload: UpdateMediaInput) {
-    const media = await this.findById(userId, id);
+    const { media, mine } = await this.access(userId, id);
+
+    if (
+      !mine &&
+      (payload.caption !== undefined || payload.takenAt !== undefined)
+    ) {
+      throw new ForbiddenException(
+        'Only whoever added a photo can change its caption.',
+      );
+    }
 
     if (payload.activityId) {
       if (!media.tripId) {
@@ -152,7 +183,12 @@ export class MediaService {
   }
 
   async delete(userId: string, id: string) {
-    const media = await this.findById(userId, id);
+    const { media, mine, tripOwner } = await this.access(userId, id);
+    if (!mine && !tripOwner) {
+      throw new ForbiddenException(
+        "Only whoever added a photo, or the trip's owner, can delete it.",
+      );
+    }
 
     try {
       await this.storageService.delete(media.storageKey);

@@ -24,11 +24,16 @@ jobs:
       # The API is installed with pnpm from its own lockfile.
       - run: npm install -g pnpm@12.11.2
       - run: pnpm install --frozen-lockfile
+      # The MongoDB binary the group-trip tests run against (~100 MB on Linux).
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-binaries
+          key: mongodb-binaries-${{ hashFiles('apps/api/pnpm-lock.yaml') }}
       - run: pnpm test
       - run: pnpm build
 
   web:
-    name: Web type-check and build
+    name: Web type-check, build and end-to-end test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -39,3 +44,15 @@ jobs:
       - run: npm ci
       - run: npm run check-types -w @voyager/web
       - run: npm run build -w @voyager/web
+      # The guided planner in a real browser, against a mocked API.
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/web
+      - run: npm run test:e2e -w @voyager/web
+        env:
+          CI: true
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-traces
+          path: apps/web/test-results
+          retention-days: 7

@@ -163,6 +163,7 @@ export class ProfileService {
       bio: profile?.bio ?? null,
       homeCity: profile?.homeCity ?? null,
       currency: profile?.currency ?? null,
+      upiId: profile?.upiId ?? null,
       emergencyContacts: (
         (profile?.emergencyContacts ?? []) as EmergencyContactRecord[]
       ).map((c) => ({

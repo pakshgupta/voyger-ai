@@ -1,4 +1,5 @@
 import { format, startOfDay } from "date-fns";
+import { Users } from "lucide-react";
 import Link from "next/link";
 
 import { StatusBadge } from "@/components/core/badges/StatusBadge";
@@ -55,6 +56,11 @@ function TripCard({ trip }: { trip: TripSummary }) {
         </p>
       </div>
 
+      {trip.access === "member" && (
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-ocean-50 px-2 py-0.5 text-xs font-semibold text-ocean-800">
+          <Users className="size-3" aria-hidden /> Joined
+        </span>
+      )}
       <StatusBadge
         status={displayStatus(trip)}
         className="hidden shrink-0 sm:inline-flex"

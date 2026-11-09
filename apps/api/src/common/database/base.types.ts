@@ -1,5 +1,5 @@
-import { Types } from "mongoose";
-import { Actor } from "./actor.types";
+import { Types } from 'mongoose';
+import { Actor } from './actor.types';
 
 export interface BaseEntity {
   _id: Types.ObjectId;

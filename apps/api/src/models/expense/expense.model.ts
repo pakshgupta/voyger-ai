@@ -72,6 +72,26 @@ const ExpenseSchema = new Schema(
       index: true,
     },
 
+    /** Group expenses: who shares it (Traveler ids). Empty = just the payer. */
+    splitTravelerIds: {
+      type: [{ type: Schema.Types.ObjectId, ref: 'Traveler' }],
+      default: [],
+    },
+    /**
+     * A settlement: `travelerId` paid `settledToTravelerId` back. Not spending,
+     * so it's left out of totals and only moves balances.
+     */
+    settledToTravelerId: {
+      type: Schema.Types.ObjectId,
+      ref: 'Traveler',
+      default: null,
+    },
+    /** Who wrote it down (may differ from who paid). */
+    createdByUserId: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
     notes: {
       type: String,
       default: null,

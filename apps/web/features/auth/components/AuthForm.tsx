@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 
 import { Alert } from "@/components/ui/alert";
@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
+import { safeNext } from "@/lib/next-path";
 import { useLogin, useSignup } from "@/queries/auth";
 
 import { getAuthErrorMessage, type AuthMode } from "../lib/auth-errors";
@@ -28,6 +29,9 @@ type FormValues = LoginValues & Partial<Pick<SignupValues, "confirmPassword">>;
 export function AuthForm({ mode }: { mode: AuthMode }) {
   const router = useRouter();
   const isSignup = mode === "signup";
+  // Where to go after, e.g. back to an invite link; only paths on this site.
+  const next = safeNext(useSearchParams().get("next"));
+  const nextQuery = next ? `?next=${encodeURIComponent(next)}` : "";
 
   const login = useLogin();
   const signup = useSignup();
@@ -54,14 +58,14 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           password: values.password,
           confirmPassword: values.confirmPassword ?? "",
         },
-        { onSuccess: () => router.replace(AFTER_SIGNUP) },
+        { onSuccess: () => router.replace(next ?? AFTER_SIGNUP) },
       );
       return;
     }
 
     login.mutate(
       { email: values.email, password: values.password },
-      { onSuccess: () => router.replace(AFTER_LOGIN) },
+      { onSuccess: () => router.replace(next ?? AFTER_LOGIN) },
     );
   });
 
@@ -134,7 +138,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       <p className="text-center text-sm text-ink-soft">
         {isSignup ? "Already have an account? " : "New to Voyager? "}
         <Link
-          href={isSignup ? "/login" : "/signup"}
+          href={`${isSignup ? "/login" : "/signup"}${nextQuery}`}
           className="rounded-sm font-semibold text-ocean-700 underline underline-offset-4 hover:text-ocean-800"
         >
           {isSignup ? "Sign in" : "Create an account"}

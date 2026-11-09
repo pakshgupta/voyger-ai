@@ -28,6 +28,7 @@ import { TripModule } from './modules/trip/trip.module';
 import { TripDayModule } from './modules/tripDay/tripDay.module';
 import { ProfileModule } from './modules/profile/profile.module';
 import { SafetyModule } from './modules/safety/safety.module';
+import { GroupModule } from './modules/group/group.module';
 import { TripPlanningModule } from './modules/tripPlanning/tripPlanning.module';
 import { UserModule } from './modules/user/user.module';
 import { WeatherModule } from './modules/weather/weather.module';
@@ -48,6 +49,7 @@ import { WeatherModule } from './modules/weather/weather.module';
     AuthModule,
     TripModule,
     SafetyModule,
+    GroupModule,
     TravelerModule,
     TripDayModule,
     ActivityModule,

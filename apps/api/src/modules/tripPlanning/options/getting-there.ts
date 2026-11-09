@@ -2,7 +2,10 @@ import type {
   GettingThereRequest,
   GettingThereAgent,
 } from 'src/modules/ai/agents/gettingThere/gettingThere.agent';
-import type { GettingThereResponse } from 'src/modules/ai/agents/gettingThere/gettingThere.schema';
+import type {
+  GettingThereResponse,
+  TravelOptionDraft,
+} from 'src/modules/ai/agents/gettingThere/gettingThere.schema';
 import type { FlightProvider } from 'src/modules/ai/providers/flights/flight-provider.interface';
 import {
   hubsNear,
@@ -11,6 +14,14 @@ import {
   type StationHub,
 } from './hubs';
 import { haversineKm, roundKm } from './journey';
+import {
+  fareRange,
+  liveFaresEnabled,
+  searchFares,
+  type FareOffer,
+} from './flight-fares';
+import { railClassOf, railFareRange } from './rail-fares';
+import { exchangeRate } from './fx';
 import { placePosition } from './trip-weather';
 import type {
   FlightOption,
@@ -137,6 +148,11 @@ async function workOutGettingThere(
       ? await findFlights(deps.flights, originAirports, hubs.airports, request)
       : [];
 
+  const fares =
+    flights.length || straightKm >= FLIGHT_MIN_KM || mode === 'flight'
+      ? await findLiveFares(originAirports, hubs.airports, request)
+      : {};
+
   const agentRequest: GettingThereRequest = {
     origin: request.origin,
     destination: request.destination,
@@ -150,6 +166,12 @@ async function workOutGettingThere(
     originAirports,
     destinationAirports: hubs.airports,
     destinationStations: hubs.stations,
+    liveFares: Object.entries(fares).map(([to, f]) => ({
+      to,
+      low: f.low,
+      high: f.high,
+      stops: f.offers[0]?.outbound.stops ?? 0,
+    })),
     flights: flights.map((f) => ({
       from: f.origin,
       to: f.destination,
@@ -164,12 +186,28 @@ async function workOutGettingThere(
     request.userId ?? 'system',
     agentRequest,
   );
+  // Train fares inside India come from the Railways fare table (in rupees).
+  const domestic =
+    originAirports[0]?.country === 'IN' &&
+    (hubs.airports[0]?.country ?? 'IN') === 'IN';
+  const inrRate = domestic
+    ? await exchangeRate('INR', request.currency).catch(() => null)
+    : null;
+
   const items = checkTravelOptions(drafted, {
     originAirports,
     destinationAirports: hubs.airports,
     destinationStations: hubs.allStations,
     preferredMode: mode,
     flights,
+    fares,
+    ...(inrRate && {
+      rail: {
+        straightKm,
+        travelers: request.travelers,
+        inrRate,
+      },
+    }),
   });
 
   // What's kept with the run: the hubs that were shown, not every halt.
@@ -192,6 +230,55 @@ async function workOutGettingThere(
     hubs: shownHubs,
     note: 'Fares are Voyager estimates for your group, there and back. Check live prices before you book.',
   };
+}
+
+/** Live fares, by arrival airport, already in the trip currency. */
+export type LiveFares = Record<
+  string,
+  { low: number; high: number; offers: FareOffer[] }
+>;
+
+/**
+ * Live return fares from the origin's airport to the destination's two best
+ * airports, converted to the trip currency. Empty without a Duffel token or
+ * when nothing could be priced.
+ */
+async function findLiveFares(
+  origins: AirportHub[],
+  destinations: AirportHub[],
+  request: OptionsRequest,
+): Promise<LiveFares> {
+  const origin = origins[0];
+  if (!origin || !liveFaresEnabled()) return {};
+
+  const found: LiveFares = {};
+  for (const destination of destinations.slice(0, 2)) {
+    if (destination.code === origin.code) continue;
+
+    const offers = await searchFares({
+      origin: origin.code,
+      destination: destination.code,
+      departDate: request.startDate,
+      returnDate: request.endDate,
+      adults: request.travelers,
+    });
+    if (!offers?.length) continue;
+
+    const rate = await exchangeRate(offers[0].currency, request.currency);
+    if (!rate) continue;
+
+    const converted = offers
+      .filter((o) => o.currency === offers[0].currency)
+      .map((o) => ({
+        ...o,
+        total: Math.round(o.total * rate),
+        currency: request.currency,
+      }));
+    const range = fareRange(converted);
+    if (range) found[destination.code] = { ...range, offers: converted };
+  }
+
+  return found;
 }
 
 /** Non-stop flights from the origin's airport to the best airport that has any. */
@@ -252,8 +339,49 @@ export function checkTravelOptions(
     destinationStations: StationHub[];
     preferredMode: string;
     flights: FlightOption[];
+    /** Live fares by arrival airport; they replace estimates for flights. */
+    fares?: LiveFares;
+    /** Calculate Indian train fares (whole group, both ways) when set. */
+    rail?: { straightKm: number; travelers: number; inrRate: number };
   },
 ): TravelOption[] {
+  const legFares = (leg: TravelOptionDraft['legs'][number]) => {
+    const live =
+      leg.mode === 'flight'
+        ? context.fares?.[hubCodeOf(leg.hubCode) ?? '']
+        : undefined;
+    if (live) {
+      return {
+        fareLow: live.low,
+        fareHigh: live.high,
+        fareBasis: 'live' as const,
+      };
+    }
+
+    if (leg.mode === 'train' && context.rail) {
+      const { straightKm, travelers, inrRate } = context.rail;
+      const railClass = leg.railClass ?? railClassOf(leg.note);
+      const perPerson = railFareRange(railClass, straightKm);
+      const tickets = travelers * 2;
+
+      return {
+        railClass,
+        fareLow: Math.round(perPerson.low * tickets * inrRate),
+        fareHigh: Math.round(perPerson.high * tickets * inrRate),
+        fareBasis: 'railways' as const,
+      };
+    }
+
+    const low = Math.max(0, Math.min(leg.fareLow, leg.fareHigh));
+    const high = Math.max(0, leg.fareLow, leg.fareHigh);
+    return {
+      ...(leg.railClass && { railClass: leg.railClass }),
+      fareLow: Math.round(low),
+      fareHigh: Math.round(high),
+      fareBasis: 'estimate' as const,
+    };
+  };
+
   const airportCodes = new Set(context.destinationAirports.map((a) => a.code));
   const stationCodes = new Set(
     context.destinationStations.flatMap((s) =>
@@ -282,27 +410,48 @@ export function checkTravelOptions(
     if (flightLegs.some((l) => !flightHubOk(l.hubCode))) return [];
     if (trainLegs.some((l) => !trainHubOk(l.hubCode, l.to))) return [];
 
-    const low = Math.round(Math.min(option.fareLow, option.fareHigh));
-    const high = Math.round(Math.max(option.fareLow, option.fareHigh));
+    const legs = option.legs.map((l) => ({ leg: l, fare: legFares(l) }));
+    // The option is the sum of its legs; the model's own total only when it
+    // didn't price the legs.
+    const summed = legs.reduce(
+      (sum, { fare }) => ({
+        low: sum.low + fare.fareLow,
+        high: sum.high + fare.fareHigh,
+      }),
+      { low: 0, high: 0 },
+    );
+    const low =
+      summed.high > 0
+        ? summed.low
+        : Math.round(Math.min(option.fareLow, option.fareHigh));
+    const high =
+      summed.high > 0
+        ? summed.high
+        : Math.round(Math.max(option.fareLow, option.fareHigh));
     if (!(high > 0)) return [];
 
     const arrival = flightLegs.at(-1)?.hubCode?.toUpperCase();
-    const schedules = arrival
-      ? context.flights.filter((f) => f.destination === arrival)
-      : [];
+    // Priced offers when there are live fares; else the bare schedules.
+    const offers = arrival ? context.fares?.[arrival]?.offers : undefined;
+    const schedules = offers?.length
+      ? offers.map(offerToFlight)
+      : arrival
+        ? context.flights.filter((f) => f.destination === arrival)
+        : [];
 
     return [
       {
         id: `travel-${index + 1}`,
         mode: option.mode,
         title: option.title,
-        legs: option.legs.map((l) => ({
+        legs: legs.map(({ leg: l, fare }) => ({
           mode: l.mode,
           from: l.from,
           to: l.to,
           ...(hubCodeOf(l.hubCode) && { hubCode: hubCodeOf(l.hubCode) }),
           hours: l.hours,
           ...(l.note && { note: l.note }),
+          ...fare,
         })),
         hoursOneWay: option.hoursOneWay,
         fareLow: low,
@@ -326,6 +475,25 @@ export function checkTravelOptions(
   const pick = preferred ?? sorted.find((o) => o.recommended) ?? sorted[0];
 
   return sorted.map((o) => ({ ...o, recommended: o === pick }));
+}
+
+/** A live offer as a flight to show: the outbound, with the group's price. */
+function offerToFlight(offer: FareOffer, index: number): FlightOption {
+  const out = offer.outbound;
+
+  return {
+    id: `fare-${index}-${out.flightNumbers.join('-')}`,
+    airline: offer.airline ?? out.airline,
+    flightNumber: out.flightNumbers.join(' + '),
+    origin: out.origin,
+    destination: out.destination,
+    departureAt: out.departAt,
+    arrivalAt: out.arriveAt,
+    stops: out.stops,
+    price: offer.total,
+    currency: offer.currency,
+    source: 'duffel',
+  };
 }
 
 /** The option a plan is built around: the chosen one, else the pick. */

@@ -66,7 +66,7 @@ const EMPTY: TripOptions = {
 
 type Script = Array<PlannerResponse | Error>;
 
-function setup(script: Script) {
+function setup(script: Script, checkpointer = new MemorySaver()) {
   const queue = [...script];
   const execute = jest.fn(() => {
     const next = queue.shift();
@@ -88,7 +88,7 @@ function setup(script: Script) {
     { execute } as unknown as PlannerAgent,
     { review } as unknown as TripPlanningService,
     options as unknown as TripOptionsService,
-    new MemorySaver(),
+    checkpointer,
   );
 
   return { service, execute, review, options };
@@ -176,6 +176,53 @@ describe('planner graph', () => {
     const view = await settle(service, 'u1', runId);
 
     expect(view.plan).toMatchObject({ tripTitle: 'Spring in Rome' });
+  });
+
+  describe('after a restart', () => {
+    // Two services over one checkpoint store: the second is the API after
+    // a restart, with no memory of which runs it was working on.
+    it('keeps a run that waits for the traveler, and takes the answer', async () => {
+      const store = new MemorySaver();
+      const before = setup([makePlan()], store);
+      before.options.gather.mockResolvedValue({
+        ...EMPTY,
+        hotels: {
+          status: 'ok',
+          items: [{ id: 'h1', name: 'Hotel A', mapsUrl: '', source: 't' }],
+        },
+      });
+      const { runId } = await begin(before.service);
+
+      const after = setup([makePlan()], store);
+      expect((await after.service.get('u1', runId)).status).toBe(
+        'awaiting_stay',
+      );
+
+      await after.service.answerStay('u1', runId, {
+        proceed: true,
+        hotelId: null,
+      });
+      expect(await settle(after.service, 'u1', runId)).toMatchObject({
+        status: 'awaiting_approval',
+      });
+    });
+
+    it('picks up a run that stopped mid-draft', async () => {
+      const store = new MemorySaver();
+      // The first process dies while drafting.
+      const before = setup([new Error('process stopped')], store);
+      const { runId } = before.service.start('u1', makeInput());
+      await sleep(50);
+
+      const after = setup([makePlan()], store);
+      const first = await after.service.get('u1', runId);
+
+      expect(first.status).toBe('drafting');
+      expect(await settle(after.service, 'u1', runId)).toMatchObject({
+        status: 'awaiting_approval',
+      });
+      expect(after.execute).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('guided steps', () => {

@@ -3,6 +3,7 @@ import type {
   TravelOptionDraft,
 } from 'src/modules/ai/agents/gettingThere/gettingThere.schema';
 import { checkTravelOptions } from './getting-there';
+import { railFareRange } from './rail-fares';
 import { OFFICIAL_STAY } from './trip-options.service';
 
 // Mumbai to Mussoorie: Dehradun is the gateway for both air and rail.
@@ -64,7 +65,17 @@ const leg = (
   mode: TravelOptionDraft['legs'][number]['mode'],
   to: string,
   hubCode: string | null,
-) => ({ mode, from: 'Mumbai', to, hubCode, hours: 2, note: null });
+) => ({
+  mode,
+  from: 'Mumbai',
+  to,
+  hubCode,
+  hours: 2,
+  note: null,
+  railClass: null,
+  fareLow: 0,
+  fareHigh: 0,
+});
 
 const draft = (
   options: TravelOptionDraft[],
@@ -141,6 +152,78 @@ describe('checkTravelOptions', () => {
 
     expect(asked.find((o) => o.recommended)?.mode).toBe('flight');
     expect(undecided.find((o) => o.recommended)?.mode).toBe('bus');
+  });
+
+  it('prices Indian trains from the Railways fare table, not the AI', () => {
+    const train = {
+      ...leg('train', 'Dehradun', 'DDN'),
+      railClass: '3A' as const,
+      // The model's guess for the train, which is replaced.
+      fareLow: 20000,
+      fareHigh: 30000,
+    };
+    const cab = {
+      ...leg('cab', 'Mussoorie', null),
+      fareLow: 2000,
+      fareHigh: 3000,
+    };
+
+    const [priced] = checkTravelOptions(
+      draft([option('train', [train, cab], 0, 0)]),
+      { ...context, rail: { straightKm: 1380, travelers: 2, inrRate: 1 } },
+    );
+    const [rail, road] = priced.legs;
+    const perPerson = railFareRange('3A', 1380);
+
+    expect(rail).toMatchObject({
+      fareBasis: 'railways',
+      railClass: '3A',
+      // Two travelers, both ways: four tickets.
+      fareLow: perPerson.low * 4,
+      fareHigh: perPerson.high * 4,
+    });
+    expect(road).toMatchObject({ fareBasis: 'estimate', fareLow: 2000 });
+    expect(priced.fareLow).toBe(perPerson.low * 4 + 2000);
+    expect(priced.fareHigh).toBe(perPerson.high * 4 + 3000);
+  });
+
+  it('uses live fares for flights, and shows the priced offers', () => {
+    const flight = {
+      ...leg('flight', 'Dehradun', 'DED'),
+      // The model's guess, which live fares replace.
+      fareLow: 10000,
+      fareHigh: 12000,
+    };
+    const offers = [
+      {
+        total: 24200,
+        currency: 'INR',
+        airline: 'IndiGo',
+        outbound: {
+          flightNumbers: ['6E5156'],
+          origin: 'BOM',
+          destination: 'DED',
+          departAt: '2026-12-12T15:40',
+          stops: 0,
+        },
+      },
+    ];
+
+    const [priced] = checkTravelOptions(
+      draft([option('flight', [flight], 0, 0)]),
+      { ...context, fares: { DED: { low: 24200, high: 31000, offers } } },
+    );
+
+    expect(priced.legs[0]).toMatchObject({
+      fareBasis: 'live',
+      fareLow: 24200,
+      fareHigh: 31000,
+    });
+    expect(priced.flights?.[0]).toMatchObject({
+      flightNumber: '6E5156',
+      price: 24200,
+      source: 'duffel',
+    });
   });
 
   it('drops options with no fare at all', () => {

@@ -610,10 +610,13 @@ export function flightsFrom(
     : [];
 
   if (items.length) {
+    const priced = items.some((f) => f.price !== undefined);
     return {
       status: 'ok',
       items,
-      note: 'Non-stop flights that fly this route. Fares are not included, so compare prices before you book.',
+      note: priced
+        ? 'Live fares for your whole group, there and back, as airlines are selling them now. They can change until you book.'
+        : 'Non-stop flights that fly this route. Fares are not included, so compare prices before you book.',
       links,
     };
   }

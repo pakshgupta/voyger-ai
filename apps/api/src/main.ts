@@ -7,6 +7,7 @@ import { AppModule } from './app.module';
 import { parseAllowedOrigins } from './common/middleware/allowed-origins';
 import { originCheck } from './common/middleware/origin-check.middleware';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
+import { initMonitoring } from './common/monitoring/monitoring';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 import { suspectKeys } from './config/env-value';
 import { setupSwagger } from './config/swagger.config';
@@ -14,6 +15,9 @@ import { setupSwagger } from './config/swagger.config';
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const production = process.env.NODE_ENV === 'production';
+
+  // After create(): the config module has loaded .env by now.
+  if (initMonitoring()) new Logger('Monitoring').log('Error reporting is on.');
 
   // Behind the host's load balancer (and the web app's proxy), the client's
   // address is in X-Forwarded-For. Without this every visitor looks like the

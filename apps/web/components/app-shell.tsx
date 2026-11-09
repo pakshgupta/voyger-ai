@@ -23,6 +23,7 @@ import {
   NotificationAlerts,
   NotificationBell,
 } from "@/components/notification-bell";
+import { loginPath } from "@/lib/next-path";
 import { cn } from "@/lib/utils";
 import { useLogout, useProfile } from "@/queries/auth";
 import { useProfile as useTravelerProfile } from "@/queries/profile";
@@ -132,11 +133,11 @@ export function AppShell({ children }: { children: ReactNode }) {
     isAxiosError(profile.error) && profile.error.response?.status === 401;
 
   useEffect(() => {
-    if (unauthenticated) router.replace("/login");
+    if (unauthenticated) router.replace(loginPath());
   }, [unauthenticated, router]);
 
   useEffect(() => {
-    const onExpired = () => router.replace("/login");
+    const onExpired = () => router.replace(loginPath());
 
     window.addEventListener("voyager:session-expired", onExpired);
 

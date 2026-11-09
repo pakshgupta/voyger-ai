@@ -37,6 +37,17 @@ export const UpdateProfileSchema = z.object({
     .nullable()
     .optional(),
   emergencyContacts: z.array(EmergencyContactSchema).max(5).optional(),
+  /** For friends to pay you back: "name@bank". */
+  upiId: z
+    .string()
+    .trim()
+    .regex(
+      /^[a-zA-Z0-9._-]{2,256}@[a-zA-Z][a-zA-Z0-9.-]{1,63}$/,
+      'Use a UPI ID like name@okicici',
+    )
+    .nullable()
+    .optional()
+    .or(z.literal('').transform(() => null)),
 });
 
 export type UpdateProfileInput = z.infer<typeof UpdateProfileSchema>;
@@ -56,6 +67,7 @@ export interface ProfileView {
   bio: string | null;
   homeCity: string | null;
   currency: string | null;
+  upiId: string | null;
   emergencyContacts: {
     name: string;
     phone: string;

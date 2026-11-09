@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { createHash, randomBytes } from 'node:crypto';
 import { Types, type Model } from 'mongoose';
@@ -56,6 +60,8 @@ export interface SafetyView {
   guides: Guide[];
   contacts: { name: string; phone: string; relation: string | null }[];
   share: { active: boolean; expiresAt: string | null };
+  /** Only the trip's owner can make a family link; friends who joined can't. */
+  canShare: boolean;
 }
 
 export interface SharedTripView {
@@ -90,8 +96,9 @@ export class SafetyService {
   ) {}
 
   async forTrip(userId: string, tripId: string): Promise<SafetyView> {
-    // 404 for anyone but the owner.
+    // 404 for anyone but the owner and friends who joined.
     const itinerary = await this.itineraries.get(userId, tripId);
+    const canShare = itinerary.access === 'owner';
     const destination = destinationOf(itinerary);
     const code = destination
       ? await destinationCountry(destination).catch(() => null)
@@ -117,7 +124,7 @@ export class SafetyService {
         .findOne({ userId: new Types.ObjectId(userId) })
         .select('emergencyContacts')
         .lean<Pick<UserProfile, 'emergencyContacts'>>(),
-      this.liveShare(tripId),
+      canShare ? this.liveShare(tripId) : Promise.resolve(null),
     ]);
 
     return {
@@ -145,6 +152,7 @@ export class SafetyService {
         active: Boolean(share),
         expiresAt: share ? share.expiresAt.toISOString() : null,
       },
+      canShare,
     };
   }
 
@@ -156,7 +164,10 @@ export class SafetyService {
     userId: string,
     tripId: string,
   ): Promise<{ token: string; expiresAt: string }> {
-    const { trip } = await this.itineraries.get(userId, tripId);
+    const { trip, access } = await this.itineraries.get(userId, tripId);
+    if (access !== 'owner') {
+      throw new ForbiddenException("Only the trip's owner can share it.");
+    }
     const token = randomBytes(24).toString('base64url');
     const expiresAt = new Date(
       new Date(trip.endDate).getTime() + SHARE_GRACE_MS,

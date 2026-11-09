@@ -29,6 +29,14 @@ const LEG_ICONS: Record<TravelLeg["mode"], LucideIcon> = {
   local: Footprints,
 };
 
+const RAIL_CLASS: Record<NonNullable<TravelLeg["railClass"]>, string> = {
+  SL: "Sleeper",
+  CC: "AC Chair Car",
+  "3A": "3AC",
+  "2A": "2AC",
+  "1A": "1AC",
+};
+
 const hours = (h: number) =>
   h < 1 ? `${Math.round(h * 60)} min` : `${Math.round(h * 10) / 10} h`;
 
@@ -171,14 +179,41 @@ export function TravelOptions({
                     </span>
                   )}
 
+                  {option.legs.some((l) => l.fareBasis === "live") && (
+                    <span className="block text-xs text-moss-700">
+                      Live fares, as airlines are selling them now, for
+                      everyone, both ways. They can change until you book.
+                    </span>
+                  )}
+
+                  {option.legs
+                    .filter((l) => l.fareBasis === "railways")
+                    .map((l, i) => (
+                      <span key={i} className="block text-xs text-moss-700">
+                        Train fare from the Indian Railways fare table
+                        {l.railClass ? `, ${RAIL_CLASS[l.railClass]}` : ""}
+                        {l.fareLow !== undefined && l.fareHigh !== undefined
+                          ? `: ${formatMoney(l.fareLow, currency)}–${formatMoney(l.fareHigh, currency).replace(/^[^\d]+/, "")} for everyone, both ways`
+                          : ""}
+                      </span>
+                    ))}
+
                   {option.flights && option.flights.length > 0 && (
                     <span className="block text-xs text-ink-soft">
-                      Non-stop:{" "}
+                      {option.flights.some((f) => f.price !== undefined)
+                        ? "On sale now: "
+                        : "Non-stop: "}
                       {option.flights
                         .slice(0, 4)
                         .map(
                           (f) =>
-                            `${f.flightNumber ?? f.airline} ${f.departureAt?.slice(11) ?? ""}`,
+                            `${f.flightNumber ?? f.airline} ${f.departureAt?.slice(11) ?? ""}${
+                              f.stops ? ` (${f.stops} stop)` : ""
+                            }${
+                              f.price !== undefined
+                                ? ` · ${formatMoney(f.price, f.currency ?? currency)}`
+                                : ""
+                            }`,
                         )
                         .join(", ")}
                     </span>
@@ -199,9 +234,10 @@ export function TravelOptions({
       </ul>
 
       <p className="caption">
-        Fares are Voyager&apos;s estimates for your whole group, there and back.
-        Your budget is checked against the higher figure. Check live prices
-        before you book.
+        Prices are for your whole group, there and back. Indian train fares
+        come from the Railways fare table and flights show live fares when
+        they could be found; the rest are Voyager&apos;s estimates. Your budget is checked against the higher
+        figure. Check live prices before you book.
       </p>
     </div>
   );

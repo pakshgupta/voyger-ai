@@ -112,69 +112,76 @@ export function FamilyShare({
         </p>
       </div>
 
-      <div className="space-y-3 rounded-xl border border-line bg-card p-4">
-        {url ? (
-          <>
-            <div className="flex items-center gap-2 rounded-lg bg-paper px-3 py-2">
-              <Link2 className="size-4 shrink-0 text-ocean-700" aria-hidden />
-              <input
-                readOnly
-                value={url}
-                aria-label="Family link"
-                onFocus={(e) => e.currentTarget.select()}
-                className="min-w-0 flex-1 bg-transparent text-sm outline-none"
-              />
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Button size="sm" onClick={copy}>
-                <Copy /> Copy link
-              </Button>
-              <Button size="sm" variant="outline" asChild>
-                <a href={whatsApp()} target="_blank" rel="noreferrer">
-                  <MessageCircle /> Share on WhatsApp
-                </a>
-              </Button>
-            </div>
-            <p className="caption">
-              Save or send it now: for your safety Voyager keeps only a
-              fingerprint of the link and can&apos;t show it again.
+      {safety.canShare === false ? (
+        <p className="rounded-xl border border-line bg-card p-4 text-sm text-ink-soft">
+          The family link is made by whoever planned the trip. You can still
+          add your own emergency contacts below and call them from here.
+        </p>
+      ) : (
+        <div className="space-y-3 rounded-xl border border-line bg-card p-4">
+          {url ? (
+            <>
+              <div className="flex items-center gap-2 rounded-lg bg-paper px-3 py-2">
+                <Link2 className="size-4 shrink-0 text-ocean-700" aria-hidden />
+                <input
+                  readOnly
+                  value={url}
+                  aria-label="Family link"
+                  onFocus={(e) => e.currentTarget.select()}
+                  className="min-w-0 flex-1 bg-transparent text-sm outline-none"
+                />
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" onClick={copy}>
+                  <Copy /> Copy link
+                </Button>
+                <Button size="sm" variant="outline" asChild>
+                  <a href={whatsApp()} target="_blank" rel="noreferrer">
+                    <MessageCircle /> Share on WhatsApp
+                  </a>
+                </Button>
+              </div>
+              <p className="caption">
+                Save or send it now: for your safety Voyager keeps only a
+                fingerprint of the link and can&apos;t show it again.
+              </p>
+            </>
+          ) : safety.share.active ? (
+            <p className="text-sm text-ink-soft">
+              A family link is on until{" "}
+              {format(parseISO(safety.share.expiresAt!), "d MMM yyyy")}. To send
+              it again, make a new link; the old one will stop working.
             </p>
-          </>
-        ) : safety.share.active ? (
-          <p className="text-sm text-ink-soft">
-            A family link is on until{" "}
-            {format(parseISO(safety.share.expiresAt!), "d MMM yyyy")}. To send
-            it again, make a new link; the old one will stop working.
-          </p>
-        ) : (
-          <p className="text-sm text-ink-soft">No family link yet.</p>
-        )}
+          ) : (
+            <p className="text-sm text-ink-soft">No family link yet.</p>
+          )}
 
-        <div className="flex flex-wrap gap-2">
-          {!url && (
-            <Button size="sm" onClick={makeLink} loading={share.isPending}>
-              <Link2 /> {safety.share.active ? "Make a new link" : "Make a family link"}
-            </Button>
-          )}
-          {(safety.share.active || url) && (
-            <Button
-              size="sm"
-              variant="ghost"
-              loading={unshare.isPending}
-              onClick={() =>
-                unshare.mutate(undefined, {
-                  onSuccess: () => {
-                    setUrl(null);
-                    toast("The family link is off");
-                  },
-                })
-              }
-            >
-              <X /> Turn the link off
-            </Button>
-          )}
+          <div className="flex flex-wrap gap-2">
+            {!url && (
+              <Button size="sm" onClick={makeLink} loading={share.isPending}>
+                <Link2 /> {safety.share.active ? "Make a new link" : "Make a family link"}
+              </Button>
+            )}
+            {(safety.share.active || url) && (
+              <Button
+                size="sm"
+                variant="ghost"
+                loading={unshare.isPending}
+                onClick={() =>
+                  unshare.mutate(undefined, {
+                    onSuccess: () => {
+                      setUrl(null);
+                      toast("The family link is off");
+                    },
+                  })
+                }
+              >
+                <X /> Turn the link off
+              </Button>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="space-y-2">
         <h3 className="text-sm font-semibold">Emergency contacts</h3>

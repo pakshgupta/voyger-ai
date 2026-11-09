@@ -8,7 +8,14 @@ import {
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { ZodError } from 'zod';
+import { reportError } from '../monitoring/monitoring';
 import { ZodValidationException } from '../pipes/zod-validation.exception';
+
+/** "/api/v1/shared/:token", or just the method when no route matched. */
+function routeOf(request: Request): string | undefined {
+  const pattern = (request.route as { path?: string } | undefined)?.path;
+  return pattern ? `${request.baseUrl}${pattern}` : undefined;
+}
 
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
@@ -42,6 +49,12 @@ export class HttpExceptionFilter implements ExceptionFilter {
         `${request.method} ${request.url}`,
         exception instanceof Error ? exception.stack : undefined,
       );
+      reportError(exception, {
+        method: request.method,
+        // The route pattern, not the URL: paths can carry tokens (/shared/…).
+        route: routeOf(request),
+        status,
+      });
     } else {
       this.logger.warn(`${status} ${request.method} ${request.url}`);
     }

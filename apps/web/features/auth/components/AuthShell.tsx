@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { Suspense } from "react";
 
 import heroIsland from "@/assets/hero-island.jpg";
 import { Logo } from "@/components/brand/Logo";
@@ -43,7 +44,10 @@ export function AuthShell({ mode }: { mode: AuthMode }) {
           <p className="lead mt-3">{lead}</p>
 
           <div className="mt-6">
-            <AuthForm mode={mode} />
+            {/* The form reads ?next= on the client. */}
+            <Suspense>
+              <AuthForm mode={mode} />
+            </Suspense>
           </div>
         </div>
 

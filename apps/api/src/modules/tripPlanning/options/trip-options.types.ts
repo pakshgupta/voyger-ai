@@ -122,6 +122,17 @@ export interface TravelLeg {
   hubCode?: string;
   hours: number;
   note?: string;
+  /** Train legs: the class the fare is for. */
+  railClass?: 'SL' | 'CC' | '3A' | '2A' | '1A';
+  /** This leg, whole group, both directions, trip currency. */
+  fareLow?: number;
+  fareHigh?: number;
+  /**
+   * `railways`: calculated from the official Indian Railways fare table.
+   * `live`: what airlines are selling now (Duffel), at search time.
+   * `estimate`: Voyager's estimate (buses, cabs, flights without live fares).
+   */
+  fareBasis?: 'railways' | 'live' | 'estimate';
 }
 
 /**

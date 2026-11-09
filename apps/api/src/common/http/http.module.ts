@@ -4,7 +4,6 @@ import { HttpClientService } from './services/http-client.service';
 
 @Module({
   imports: [
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
     HttpModule.register({
       timeout: 10000,
       maxRedirects: 5,

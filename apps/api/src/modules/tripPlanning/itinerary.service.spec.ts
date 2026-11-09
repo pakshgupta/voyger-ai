@@ -22,6 +22,8 @@ function setup(data: {
   activities?: unknown[];
   context?: unknown;
   stay?: unknown;
+  /** Whether the viewer joined the trip (when they don't own it). */
+  member?: boolean;
 }) {
   const models = {
     trip: { findOne: jest.fn().mockReturnValue(query(data.trip)) },
@@ -34,6 +36,11 @@ function setup(data: {
     context: {
       findOne: jest.fn().mockReturnValue(query(data.context ?? null)),
     },
+    traveler: {
+      exists: jest
+        .fn()
+        .mockResolvedValue(data.member === false ? null : { _id: oid() }),
+    },
   };
   const service = new ItineraryService(
     models.trip as never,
@@ -41,6 +48,7 @@ function setup(data: {
     models.day as never,
     models.activity as never,
     models.context as never,
+    models.traveler as never,
   );
 
   return { service, models };
@@ -48,6 +56,44 @@ function setup(data: {
 
 describe('ItineraryService', () => {
   const userId = oid().toString();
+
+  describe('who can see a trip', () => {
+    it('tells the owner they own it', async () => {
+      const { service } = setup({
+        trip: {
+          _id: oid(),
+          ownerUserId: new Types.ObjectId(userId),
+          title: 'Rome',
+        },
+      });
+
+      expect((await service.get(userId, oid().toString())).access).toBe(
+        'owner',
+      );
+    });
+
+    it('lets a member who joined see it, marked as a member', async () => {
+      const { service } = setup({
+        trip: { _id: oid(), ownerUserId: oid(), title: 'Rome' },
+        member: true,
+      });
+
+      expect((await service.get(userId, oid().toString())).access).toBe(
+        'member',
+      );
+    });
+
+    it('hides it from everyone else', async () => {
+      const { service } = setup({
+        trip: { _id: oid(), ownerUserId: oid(), title: 'Rome' },
+        member: false,
+      });
+
+      await expect(service.get(userId, oid().toString())).rejects.toThrow(
+        'Trip not found',
+      );
+    });
+  });
 
   it('nests days under stays and activities under days, preserving order', async () => {
     const tripId = oid();
@@ -84,7 +130,7 @@ describe('ItineraryService', () => {
     expect(models.activity.find).toHaveBeenCalledTimes(1);
   });
 
-  it("only looks up the caller's own, non-deleted trip", async () => {
+  it('only looks up a non-deleted trip, then checks who is asking', async () => {
     const tripId = oid();
     const { service, models } = setup({ trip: { _id: tripId } });
 
@@ -92,9 +138,12 @@ describe('ItineraryService', () => {
 
     expect(models.trip.findOne).toHaveBeenCalledWith({
       _id: tripId.toString(),
-      ownerUserId: userId,
       isDeleted: false,
     });
+    // Not the owner: membership is checked before anything else is read.
+    expect(models.traveler.exists).toHaveBeenCalledWith(
+      expect.objectContaining({ tripId, status: 'confirmed' }),
+    );
   });
 
   it('returns not-found for someone elses trip without touching children', async () => {

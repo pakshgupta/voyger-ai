@@ -52,6 +52,8 @@ export interface TripSafety {
   guides: Guide[];
   contacts: EmergencyContact[];
   share: { active: boolean; expiresAt: string | null };
+  /** False for friends who joined: only the owner makes a family link. */
+  canShare?: boolean;
 }
 
 export interface ShareLink {

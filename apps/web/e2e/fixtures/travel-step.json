@@ -1,0 +1,692 @@
+{
+ "runId": "133a3d5e-81b8-479d-9103-0e51e330d138",
+ "status": "awaiting_travel",
+ "stage": "drafting",
+ "plan": null,
+ "options": {
+  "hotels": {
+   "status": "ok",
+   "items": [
+    {
+     "id": "735214",
+     "name": "Hotel Vishnu Palace",
+     "rating": 4.5,
+     "reviewCount": 3472,
+     "priceDisplay": "$56 USD",
+     "nightlyPrice": 5269,
+     "priceConverted": true,
+     "photoUrl": "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/0f/8a/c2/7d/reception-with-all-embracing.jpg?w=720&h=480&s=1",
+     "mapsUrl": "https://www.openstreetmap.org/search?query=Hotel%20Vishnu%20Palace%2C%20Mussoorie",
+     "source": "tripadvisor"
+    },
+    {
+     "id": "1149675",
+     "name": "Sterling Mussoorie",
+     "rating": 4.7,
+     "reviewCount": 4114,
+     "priceDisplay": "$87 USD",
+     "nightlyPrice": 8186,
+     "priceConverted": true,
+     "photoUrl": "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/30/7c/47/15/discover-sterling-mussoorie.jpg?w=720&h=480&s=1",
+     "mapsUrl": "https://www.openstreetmap.org/search?query=Sterling%20Mussoorie%2C%20Mussoorie",
+     "source": "tripadvisor"
+    },
+    {
+     "id": "455497",
+     "name": "Jaypee Residency Manor",
+     "rating": 4.7,
+     "reviewCount": 3358,
+     "priceDisplay": "$161 USD",
+     "nightlyPrice": 15148,
+     "priceConverted": true,
+     "photoUrl": "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/22/d5/cd/98/hotel-pic.jpg?w=720&h=480&s=1",
+     "mapsUrl": "https://www.openstreetmap.org/search?query=Jaypee%20Residency%20Manor%2C%20Mussoorie",
+     "source": "tripadvisor"
+    },
+    {
+     "id": "23246530",
+     "name": "Tree of Life Highlands, Landour-Mussoorie",
+     "rating": 4.7,
+     "reviewCount": 231,
+     "priceDisplay": "$76 USD",
+     "nightlyPrice": 7151,
+     "priceConverted": true,
+     "photoUrl": "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/25/20/da/11/tree-of-life-highlands.jpg?w=720&h=480&s=1",
+     "mapsUrl": "https://www.openstreetmap.org/search?query=Tree%20of%20Life%20Highlands%2C%20Landour-Mussoorie%2C%20Mussoorie",
+     "source": "tripadvisor"
+    },
+    {
+     "id": "1194830",
+     "name": "Fort Resorts Mussoorie",
+     "rating": 4.8,
+     "reviewCount": 3430,
+     "priceDisplay": "$153 USD",
+     "nightlyPrice": 14396,
+     "priceConverted": true,
+     "photoUrl": "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/33/b6/d6/6f/bird-eye-view-of-the.jpg?w=720&h=480&s=1",
+     "mapsUrl": "https://www.openstreetmap.org/search?query=Fort%20Resorts%20Mussoorie%2C%20Mussoorie",
+     "source": "tripadvisor"
+    },
+    {
+     "id": "1220111",
+     "name": "Hotel Deep",
+     "rating": 3.6,
+     "reviewCount": 80,
+     "priceDisplay": "$30 USD",
+     "nightlyPrice": 2823,
+     "priceConverted": true,
+     "photoUrl": "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/2f/db/c2/92/the-reception-area-welcomes.jpg?w=720&h=480&s=1",
+     "mapsUrl": "https://www.openstreetmap.org/search?query=Hotel%20Deep%2C%20Mussoorie",
+     "source": "tripadvisor"
+    }
+   ]
+  },
+  "restaurants": {
+   "status": "ok",
+   "items": [
+    {
+     "id": "geoapify-519fce705ef783534059d6308d70a4773e40f00103f901311102010300000092031e416e616e7461205072616e61206361666520696e204d7573736f6f726965",
+     "name": "Ananta Prana cafe in Mussoorie",
+     "cuisines": [
+      "Coffee shop",
+      "Indian",
+      "Breakfast",
+      "Tea",
+      "Diner",
+      "Fish",
+      "Sandwich",
+      "Chicken",
+      "Chinese",
+      "Asian"
+     ],
+     "address": "Ananta Prana Glamping Resort Hotel, State Highway, Happy Valley, Mussoorie - 248179, Uttarakhand, India",
+     "latitude": 30.4673529,
+     "longitude": 78.0619732,
+     "mapsUrl": "https://www.openstreetmap.org/search?query=Ananta%20Prana%20cafe%20in%20Mussoorie%2C%20Mussoorie",
+     "source": "geoapify"
+    },
+    {
+     "id": "geoapify-51e8f692c66885534059119b7e3feb6c3e40f00103f901406af9b40200000092030f313974682043656e7475727920554b",
+     "name": "19th Century UK",
+     "cuisines": [
+      "Indian",
+      "Chinese",
+      "Italian",
+      "Fusion"
+     ],
+     "address": "9/1, Dehradun-Mussoorie Road, Mussoorie - 248179, Uttarakhand, India",
+     "latitude": 30.4254646,
+     "longitude": 78.08452,
+     "mapsUrl": "https://www.openstreetmap.org/search?query=19th%20Century%20UK%2C%20Mussoorie",
+     "source": "geoapify"
+    },
+    {
+     "id": "geoapify-512332ace20d855340591d064e113b663e40f00103f90175fff67f0200000092030642616261477a",
+     "name": "BabaGz",
+     "address": "Dehradun-Mussoorie Road, bhatta - 248179, Uttarakhand, India",
+     "latitude": 30.3993388,
+     "longitude": 78.0789725,
+     "mapsUrl": "https://www.openstreetmap.org/search?query=BabaGz%2C%20Mussoorie",
+     "source": "geoapify"
+    },
+    {
+     "id": "geoapify-5198480e7d9c84534059c520b07268753e40f00103f901a25c202a0100000092030f4361666520436f6666656520446179",
+     "name": "Cafe Coffee Day",
+     "cuisines": [
+      "Sandwich",
+      "Cake",
+      "Coffee shop"
+     ],
+     "address": "Mall Road, Picture Palace, Library Bazaar - 248179, Uttarakhand, India",
+     "latitude": 30.458625,
+     "longitude": 78.0720513,
+     "mapsUrl": "https://www.openstreetmap.org/search?query=Cafe%20Coffee%20Day%2C%20Mussoorie",
+     "source": "geoapify"
+    },
+    {
+     "id": "geoapify-518d4bb093d584534059e29b5c42f4743e40f00103f901685d202a0100000092031046756e6a6162692074616e646f6f727a",
+     "name": "Funjabi tandoorz",
+     "cuisines": [
+      "Chicken",
+      "Indian"
+     ],
+     "address": "Mall Road, Picture Palace, Library Bazaar - 248179, Uttarakhand, India",
+     "latitude": 30.4568521,
+     "longitude": 78.0755357,
+     "mapsUrl": "https://www.openstreetmap.org/search?query=Funjabi%20tandoorz%2C%20Mussoorie",
+     "source": "geoapify"
+    },
+    {
+     "id": "geoapify-519c89e942ac84534059490f43ab93753e40f00103f90176850efb0000000092030b4d69647761792043616665",
+     "name": "Midway Cafe",
+     "address": "Mall Road, Picture Palace, Library Bazaar - 248179, Uttarakhand, India",
+     "latitude": 30.4592845,
+     "longitude": 78.073014,
+     "mapsUrl": "https://www.openstreetmap.org/search?query=Midway%20Cafe%2C%20Mussoorie",
+     "source": "geoapify"
+    }
+   ]
+  },
+  "places": {
+   "status": "ok",
+   "items": [
+    {
+     "id": "geoapify-51f4b2dc885d8453405996cff23cb8753e40f00103f901f9d0b85b0000000092032f5472656520706c616e746564206279204d6172792c205072696e63657373206f662057616c657320696e2031393036",
+     "name": "Tree planted by Mary, Princess of Wales in 1906",
+     "types": [
+      "tourism",
+      "sights",
+      "memorial"
+     ],
+     "address": "Mall Road, Picture Palace, Library Bazaar - 248179, Uttarakhand, India",
+     "latitude": 30.4598425,
+     "longitude": 78.0682089,
+     "mapsUrl": "https://www.openstreetmap.org/search?query=Tree%20planted%20by%20Mary%2C%20Princess%20of%20Wales%20in%201906%2C%20Mussoorie",
+     "source": "geoapify"
+    },
+    {
+     "id": "geoapify-51ecc3d55cc984534059dfddca129d753e40f00103f901e9472b1e0000000092031047756e2048696c6c20526f7065776179",
+     "name": "Gun Hill Ropeway",
+     "types": [
+      "tourism",
+      "attraction"
+     ],
+     "address": "Camels Back Road, Picture Palace, Mussoorie - 248179, Uttarakhand, India",
+     "latitude": 30.459428,
+     "longitude": 78.0747902,
+     "mapsUrl": "https://www.openstreetmap.org/search?query=Gun%20Hill%20Ropeway%2C%20Mussoorie",
+     "source": "geoapify"
+    },
+    {
+     "id": "geoapify-511992ee42ce84534059ecb6555a90753e40f00103f90109e70efb0000000092030f5065726973636f706520506f696e74",
+     "name": "Periscope Point",
+     "types": [
+      "tourism",
+      "attraction",
+      "viewpoint"
+     ],
+     "address": "Camels Back Road, Picture Palace, Mussoorie - 248179, Uttarakhand, India",
+     "latitude": 30.4592339,
+     "longitude": 78.0750892,
+     "mapsUrl": "https://www.openstreetmap.org/search?query=Periscope%20Point%2C%20Mussoorie",
+     "source": "geoapify"
+    },
+    {
+     "id": "geoapify-516b64575a46845340593cd22a44d1753e40f00103f90134dec540030000009203234261626120536168656220446f63746f72204268696d2052616f20416d6265646b6172",
+     "name": "Baba Saheb Doctor Bhim Rao Ambedkar",
+     "types": [
+      "tourism",
+      "attraction",
+      "artwork"
+     ],
+     "address": "Camels Back Road, Picture Palace, Mussoorie - 248179, Uttarakhand, India",
+     "latitude": 30.4602244,
+     "longitude": 78.066794,
+     "mapsUrl": "https://www.openstreetmap.org/search?query=Baba%20Saheb%20Doctor%20Bhim%20Rao%20Ambedkar%2C%20Mussoorie",
+     "source": "geoapify"
+    },
+    {
+     "id": "geoapify-5186ac6ef51c8453405937e911fea0753e40f00103f901665d202a01000000920308566965776465636b",
+     "name": "Viewdeck",
+     "types": [
+      "tourism",
+      "attraction",
+      "viewpoint"
+     ],
+     "address": "Spring Road, Library Bazaar - 248179, Uttarakhand, India",
+     "latitude": 30.4594878,
+     "longitude": 78.0642675,
+     "mapsUrl": "https://www.openstreetmap.org/search?query=Viewdeck%2C%20Mussoorie",
+     "source": "geoapify"
+    },
+    {
+     "id": "geoapify-517201c34d2184534059e98596d0b8753e40f00103f901a35c202a010000009203084368696c6472656e",
+     "name": "Children",
+     "types": [
+      "tourism",
+      "sights",
+      "memorial"
+     ],
+     "address": "State Highway, Happy Valley, Library Bazaar - 248179, Uttarakhand, India",
+     "latitude": 30.4598513,
+     "longitude": 78.0645327,
+     "mapsUrl": "https://www.openstreetmap.org/search?query=Children%2C%20Mussoorie",
+     "source": "geoapify"
+    }
+   ]
+  },
+  "flights": {
+   "status": "ok",
+   "items": [
+    {
+     "id": "AI2741-2026-12-12",
+     "airline": "Air India",
+     "flightNumber": "AI2741",
+     "origin": "BOM",
+     "destination": "DED",
+     "departureAt": "2026-12-12T07:40",
+     "arrivalAt": "2026-12-12T09:55",
+     "stops": 0,
+     "source": "aviationstack"
+    },
+    {
+     "id": "AI431-2026-12-12",
+     "airline": "Air India",
+     "flightNumber": "AI431",
+     "origin": "BOM",
+     "destination": "DED",
+     "departureAt": "2026-12-12T12:20",
+     "arrivalAt": "2026-12-12T14:25",
+     "stops": 0,
+     "source": "aviationstack"
+    },
+    {
+     "id": "6E5156-2026-12-12",
+     "airline": "IndiGo",
+     "flightNumber": "6E5156",
+     "origin": "BOM",
+     "destination": "DED",
+     "departureAt": "2026-12-12T15:40",
+     "arrivalAt": "2026-12-12T17:55",
+     "stops": 0,
+     "source": "aviationstack"
+    }
+   ],
+   "note": "Non-stop flights that fly this route. Fares are not included, so compare prices before you book.",
+   "links": [
+    {
+     "label": "Compare live fares on Skyscanner",
+     "url": "https://www.skyscanner.co.in/transport/flights/bom/ded/261212/"
+    }
+   ]
+  },
+  "travel": {
+   "status": "ok",
+   "items": [
+    {
+     "id": "travel-2",
+     "mode": "train",
+     "title": "Overnight train to Dehradun",
+     "legs": [
+      {
+       "mode": "train",
+       "from": "Mumbai",
+       "to": "Dehradun (DDN)",
+       "hubCode": "DDN",
+       "hours": 24,
+       "note": "Book 3AC; direct overnight trains run daily."
+      },
+      {
+       "mode": "cab",
+       "from": "Dehradun",
+       "to": "Mussoorie",
+       "hours": 1.5,
+       "note": "Hill road; approximately ₹2000 one way."
+      }
+     ],
+     "hoursOneWay": 25.5,
+     "fareLow": 12000,
+     "fareHigh": 18000,
+     "why": "Best for those who prefer overnight train travel at a lower cost.",
+     "caveats": [
+      "Overnight journey",
+      "Limited seat availability"
+     ],
+     "recommended": false
+    },
+    {
+     "id": "travel-1",
+     "mode": "flight",
+     "title": "Fly to Dehradun, then cab",
+     "legs": [
+      {
+       "mode": "flight",
+       "from": "Mumbai (BOM)",
+       "to": "Dehradun (DED)",
+       "hubCode": "DED",
+       "hours": 2.5,
+       "note": "Non-stop flights available; book early for best fare."
+      },
+      {
+       "mode": "cab",
+       "from": "Dehradun",
+       "to": "Mussoorie",
+       "hours": 1.5,
+       "note": "Hill road; approximately ₹2000 one way."
+      }
+     ],
+     "hoursOneWay": 4,
+     "fareLow": 22000,
+     "fareHigh": 32000,
+     "why": "Best for comfort and speed, matching the preferred flight option.",
+     "caveats": [],
+     "recommended": true,
+     "flights": [
+      {
+       "id": "AI2741-2026-12-12",
+       "airline": "Air India",
+       "flightNumber": "AI2741",
+       "origin": "BOM",
+       "destination": "DED",
+       "departureAt": "2026-12-12T07:40",
+       "arrivalAt": "2026-12-12T09:55",
+       "stops": 0,
+       "source": "aviationstack"
+      },
+      {
+       "id": "AI431-2026-12-12",
+       "airline": "Air India",
+       "flightNumber": "AI431",
+       "origin": "BOM",
+       "destination": "DED",
+       "departureAt": "2026-12-12T12:20",
+       "arrivalAt": "2026-12-12T14:25",
+       "stops": 0,
+       "source": "aviationstack"
+      },
+      {
+       "id": "6E5156-2026-12-12",
+       "airline": "IndiGo",
+       "flightNumber": "6E5156",
+       "origin": "BOM",
+       "destination": "DED",
+       "departureAt": "2026-12-12T15:40",
+       "arrivalAt": "2026-12-12T17:55",
+       "stops": 0,
+       "source": "aviationstack"
+      }
+     ]
+    }
+   ],
+   "headline": "Mussoorie has no airport or railway station; the gateway is Dehradun, about 35 km by hill road.",
+   "chosenId": "travel-1",
+   "hubs": {
+    "airports": [
+     {
+      "code": "DED",
+      "name": "Dehradun Jolly Grant Airport",
+      "city": "Dehradun (Jauligrant)",
+      "country": "IN",
+      "size": "medium",
+      "km": 30
+     },
+     {
+      "code": "IXC",
+      "name": "Shaheed Bhagat Singh International Airport",
+      "city": "Chandigarh",
+      "country": "IN",
+      "size": "large",
+      "km": 125
+     },
+     {
+      "code": "KUU",
+      "name": "Kullu Manali Airport",
+      "city": "Bhuntar",
+      "country": "IN",
+      "size": "medium",
+      "km": 180
+     }
+    ],
+    "stations": [
+     {
+      "name": "Dehradun",
+      "code": "DDN",
+      "km": 16
+     },
+     {
+      "name": "Harrawala",
+      "code": "HRW",
+      "km": 20
+     },
+     {
+      "name": "Doiwala",
+      "code": "DWO",
+      "km": 30
+     },
+     {
+      "name": "Kansrao Railway Station",
+      "code": "QSR",
+      "km": 40
+     },
+     {
+      "name": "Yog Nagari Rishikesh",
+      "code": "YNRK",
+      "km": 45
+     },
+     {
+      "name": "Rishikesh",
+      "code": "RKSH",
+      "km": 45
+     },
+     {
+      "name": "Virbhadra",
+      "code": "VRH",
+      "km": 45
+     },
+     {
+      "name": "Raiwala Junction",
+      "code": "RWL",
+      "km": 50
+     },
+     {
+      "name": "Motichur",
+      "code": "MOTC",
+      "km": 55
+     },
+     {
+      "name": "Haridwar",
+      "code": "HW",
+      "km": 55
+     },
+     {
+      "name": "Jwalapur",
+      "code": "JWP",
+      "km": 60
+     },
+     {
+      "name": "Ikkar",
+      "code": "IKK",
+      "km": 60
+     },
+     {
+      "name": "Saharanpur Junction",
+      "code": "SRE",
+      "km": 75
+     },
+     {
+      "name": "Tapri Junction",
+      "code": "TPZ",
+      "km": 75
+     },
+     {
+      "name": "Laksar Junction",
+      "code": "LRJ",
+      "km": 80
+     },
+     {
+      "name": "Muzzampur Narayan Junction",
+      "code": "MZM",
+      "km": 100
+     },
+     {
+      "name": "Najibabad Junction",
+      "code": "NBD",
+      "km": 100
+     },
+     {
+      "name": "Ambala Cantonment Junction",
+      "code": "UMB",
+      "km": 120
+     },
+     {
+      "name": "Kurukshetra Junction",
+      "code": "KKDE",
+      "km": 130
+     }
+    ]
+   },
+   "note": "Fares are Voyager estimates for your group, there and back. Check live prices before you book."
+  },
+  "weather": {
+   "status": "ok",
+   "items": [
+    {
+     "date": "2026-12-12",
+     "tempMax": 16,
+     "tempMin": 7,
+     "precipitation": 0,
+     "code": 2
+    },
+    {
+     "date": "2026-12-13",
+     "tempMax": 15,
+     "tempMin": 7,
+     "precipitation": 0,
+     "code": 3
+    },
+    {
+     "date": "2026-12-14",
+     "tempMax": 16,
+     "tempMin": 7,
+     "precipitation": 0,
+     "code": 3
+    },
+    {
+     "date": "2026-12-15",
+     "tempMax": 21,
+     "tempMin": 9,
+     "precipitation": 0,
+     "code": 3
+    }
+   ],
+   "basis": "last_year",
+   "note": "Your trip is beyond the forecast range, so this is what the same dates were like last year."
+  },
+  "journey": {
+   "from": "Mumbai",
+   "to": "Mussoorie",
+   "mode": "flight",
+   "straightKm": 1370
+  },
+  "costFloor": {
+   "dailyPerPerson": 700
+  }
+ },
+ "picks": null,
+ "travelId": null,
+ "stayId": null,
+ "issues": [],
+ "generations": 0,
+ "result": null,
+ "travelStep": {
+  "type": "travel_choice",
+  "headline": "Mussoorie has no airport or railway station; the gateway is Dehradun, about 35 km by hill road.",
+  "budget": 30000,
+  "choices": [
+   {
+    "option": {
+     "id": "travel-2",
+     "mode": "train",
+     "title": "Overnight train to Dehradun",
+     "legs": [
+      {
+       "mode": "train",
+       "from": "Mumbai",
+       "to": "Dehradun (DDN)",
+       "hubCode": "DDN",
+       "hours": 24,
+       "note": "Book 3AC; direct overnight trains run daily."
+      },
+      {
+       "mode": "cab",
+       "from": "Dehradun",
+       "to": "Mussoorie",
+       "hours": 1.5,
+       "note": "Hill road; approximately ₹2000 one way."
+      }
+     ],
+     "hoursOneWay": 25.5,
+     "fareLow": 12000,
+     "fareHigh": 18000,
+     "why": "Best for those who prefer overnight train travel at a lower cost.",
+     "caveats": [
+      "Overnight journey",
+      "Limited seat availability"
+     ],
+     "recommended": false
+    },
+    "minimum": 29810,
+    "fits": true
+   },
+   {
+    "option": {
+     "id": "travel-1",
+     "mode": "flight",
+     "title": "Fly to Dehradun, then cab",
+     "legs": [
+      {
+       "mode": "flight",
+       "from": "Mumbai (BOM)",
+       "to": "Dehradun (DED)",
+       "hubCode": "DED",
+       "hours": 2.5,
+       "note": "Non-stop flights available; book early for best fare."
+      },
+      {
+       "mode": "cab",
+       "from": "Dehradun",
+       "to": "Mussoorie",
+       "hours": 1.5,
+       "note": "Hill road; approximately ₹2000 one way."
+      }
+     ],
+     "hoursOneWay": 4,
+     "fareLow": 22000,
+     "fareHigh": 32000,
+     "why": "Best for comfort and speed, matching the preferred flight option.",
+     "caveats": [],
+     "recommended": true,
+     "flights": [
+      {
+       "id": "AI2741-2026-12-12",
+       "airline": "Air India",
+       "flightNumber": "AI2741",
+       "origin": "BOM",
+       "destination": "DED",
+       "departureAt": "2026-12-12T07:40",
+       "arrivalAt": "2026-12-12T09:55",
+       "stops": 0,
+       "source": "aviationstack"
+      },
+      {
+       "id": "AI431-2026-12-12",
+       "airline": "Air India",
+       "flightNumber": "AI431",
+       "origin": "BOM",
+       "destination": "DED",
+       "departureAt": "2026-12-12T12:20",
+       "arrivalAt": "2026-12-12T14:25",
+       "stops": 0,
+       "source": "aviationstack"
+      },
+      {
+       "id": "6E5156-2026-12-12",
+       "airline": "IndiGo",
+       "flightNumber": "6E5156",
+       "origin": "BOM",
+       "destination": "DED",
+       "departureAt": "2026-12-12T15:40",
+       "arrivalAt": "2026-12-12T17:55",
+       "stops": 0,
+       "source": "aviationstack"
+      }
+     ]
+    },
+    "minimum": 43810,
+    "fits": false
+   }
+  ],
+  "suggestedId": "travel-2",
+  "impossible": false
+ }
+}

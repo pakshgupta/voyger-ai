@@ -22,6 +22,8 @@ export interface TripSummary {
   totalTravelers: number;
   totalStays: number;
   totalActivities: number;
+  /** "member": a friend's trip you joined by invite. */
+  access?: "owner" | "member";
 }
 
 export type MemoryType = "semantic" | "episodic" | "procedural" | "emotional";

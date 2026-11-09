@@ -8,6 +8,7 @@ import {
   MapPinOff,
   MessageCircle,
   Plane,
+  Users,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -30,7 +31,16 @@ import { PlannerNotes, TripSummaryCard } from "./components/TripSidebar";
 import { TripSkeleton } from "./components/TripSkeleton";
 import { flattenDays } from "./lib/itinerary";
 
-function BackLink({ tripId, title }: { tripId?: string; title?: string }) {
+function BackLink({
+  tripId,
+  title,
+  member,
+}: {
+  tripId?: string;
+  title?: string;
+  /** A friend's trip you joined: no deleting it or chatting about it. */
+  member?: boolean;
+}) {
   return (
     <div className="mb-4 flex items-center justify-between gap-3">
       <Link
@@ -43,6 +53,12 @@ function BackLink({ tripId, title }: { tripId?: string; title?: string }) {
       {tripId && (
         // Labels show from tablet up; on a phone the icons keep it one row.
         <div className="flex gap-1.5">
+          <Button asChild variant="outline" size="sm" aria-label="Travelling together">
+            <Link href={`${ROUTES.GROUP}?id=${tripId}`}>
+              <Users className="text-ocean-700" />
+              <span className="hidden sm:inline">Group</span>
+            </Link>
+          </Button>
           <Button asChild variant="outline" size="sm" aria-label="Help and safety">
             <Link href={`/safety?id=${tripId}`}>
               <LifeBuoy className="text-brick-700" />
@@ -55,13 +71,17 @@ function BackLink({ tripId, title }: { tripId?: string; title?: string }) {
               <span className="hidden sm:inline">Photos &amp; journey</span>
             </Link>
           </Button>
-          <Button asChild variant="outline" size="sm" aria-label="Ask Voyager about this trip">
-            <Link href={`${ROUTES.COMPANION}?trip=${tripId}`}>
-              <MessageCircle />
-              <span className="hidden sm:inline">Ask Voyager</span>
-            </Link>
-          </Button>
-          <DeleteTripButton tripId={tripId} title={title ?? "this trip"} />
+          {!member && (
+            <>
+              <Button asChild variant="outline" size="sm" aria-label="Ask Voyager about this trip">
+                <Link href={`${ROUTES.COMPANION}?trip=${tripId}`}>
+                  <MessageCircle />
+                  <span className="hidden sm:inline">Ask Voyager</span>
+                </Link>
+              </Button>
+              <DeleteTripButton tripId={tripId} title={title ?? "this trip"} />
+            </>
+          )}
         </div>
       )}
     </div>
@@ -156,7 +176,11 @@ export default function TripPage() {
     if (options) {
       return (
         <div className="space-y-10">
-          <SavedTripView itinerary={itinerary.data} options={options} />
+          <SavedTripView
+            itinerary={itinerary.data}
+            options={options}
+            readOnly={itinerary.data.access === "member"}
+          />
           <div className="grid gap-4 lg:grid-cols-2">
             <TripSummaryCard itinerary={itinerary.data} days={days} />
             <PlannerNotes notes={stayNotes?.planningNotes ?? null} />
@@ -187,6 +211,7 @@ export default function TripPage() {
         <BackLink
           tripId={itinerary.data?.trip._id}
           title={itinerary.data?.trip.title}
+          member={itinerary.data?.access === "member"}
         />
         {body}
       </div>

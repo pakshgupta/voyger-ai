@@ -13,6 +13,7 @@ import { PlannerAgent } from 'src/modules/ai/agents/planner/planner.agent';
 import type { TripOptions } from '../options/trip-options.types';
 import { TripOptionsService } from '../options/trip-options.service';
 import { TripPlanningService } from '../tripPlanning.service';
+import { reportError } from 'src/common/monitoring/monitoring';
 import { validatePlan } from './plan-validation';
 import {
   createPlannerGraph,
@@ -118,10 +119,10 @@ function toFailure(error: unknown): PlanRunError {
  * runs inline.
  *
  * The thread id is built server-side from the authenticated user id, so a run
- * can only be addressed by its owner. Runs are only resumable while their
- * checkpoint exists: with the default in-memory checkpointer that means a
- * single process and no restarts; bind PLANNER_CHECKPOINTER to a durable saver
- * before running multiple instances.
+ * can only be addressed by its owner. Runs are checkpointed in MongoDB, so
+ * they survive restarts: a run that was mid-way when the server stopped picks
+ * up again on the next poll. Which process is working on a run is still
+ * tracked in memory, so the API runs as one instance.
  */
 @Injectable()
 export class PlannerGraphService {
@@ -354,6 +355,10 @@ export class PlannerGraphService {
     void work()
       .catch(async (error: unknown) => {
         meta.error = toFailure(error);
+        // Background work has no request to fail: report server faults here.
+        if (meta.error.statusCode >= 500) {
+          reportError(error, { where: 'planner-run', runId });
+        }
         this.logger.error(
           `Plan run ${runId} failed: ${error instanceof Error ? error.message : String(error)}`,
         );
@@ -406,6 +411,23 @@ export class PlannerGraphService {
     // Just kicked off: the first checkpoint isn't written yet.
     if (!started) {
       return this.snapshotView(runId, {}, 'drafting', meta?.error);
+    }
+
+    // Started before a restart and stopped mid-way (not paused for the
+    // traveler): carry on from the last checkpoint.
+    const pausedForTraveler = snapshot.tasks.some(
+      (task) => task.interrupts.length > 0,
+    );
+    if (!meta && snapshot.next.length > 0 && !pausedForTraveler) {
+      this.logger.log(`Resuming plan run ${runId} after a restart.`);
+      this.runInBackground(userId, runId, () =>
+        this.graph.invoke(null, this.config(userId, runId)),
+      );
+      return this.snapshotView(
+        runId,
+        snapshot.values as PlannerGraphState,
+        'drafting',
+      );
     }
 
     const state = values as PlannerGraphState;

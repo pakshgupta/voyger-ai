@@ -162,6 +162,15 @@ export interface TravelLeg {
   hubCode?: string;
   hours: number;
   note?: string;
+  railClass?: "SL" | "CC" | "3A" | "2A" | "1A";
+  /** This leg, whole group, both directions. */
+  fareLow?: number;
+  fareHigh?: number;
+  /**
+   * "railways": the Indian Railways fare table; "live": airlines' current
+   * fares; "estimate": Voyager's estimate.
+   */
+  fareBasis?: "railways" | "live" | "estimate";
 }
 
 export type TravelMode = "flight" | "train" | "bus" | "own_vehicle" | "cab";

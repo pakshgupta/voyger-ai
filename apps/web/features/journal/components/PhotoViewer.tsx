@@ -35,25 +35,30 @@ export function PlaceOptions({ days }: { days: JournalDay[] }) {
 export function PhotoViewer({
   photo,
   days,
+  canDelete,
   onClose,
   onChange,
   onDelete,
 }: {
   photo: TripPhoto | null;
   days: JournalDay[];
+  /** Your own photo, or any photo on a trip you planned. */
+  canDelete: (photo: TripPhoto) => boolean;
   onClose: () => void;
   onChange: (photo: TripPhoto, patch: PhotoPatch) => void;
   onDelete: (photo: TripPhoto) => void;
 }) {
+  const by =
+    photo?.mine === false && photo.addedBy ? `Added by ${photo.addedBy}` : null;
+  const taken = photo?.takenAt
+    ? `Taken ${format(parseISO(photo.takenAt), "EEEE d MMMM, HH:mm")}`
+    : null;
+
   return (
     <Dialog open={photo !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         title={photo?.caption || "Photo"}
-        description={
-          photo?.takenAt
-            ? `Taken ${format(parseISO(photo.takenAt), "EEEE d MMMM, HH:mm")}`
-            : undefined
-        }
+        description={[taken, by].filter(Boolean).join(" · ") || undefined}
         className="max-w-3xl"
       >
         {photo && (
@@ -61,6 +66,7 @@ export function PhotoViewer({
             key={photo._id}
             photo={photo}
             days={days}
+            canDelete={canDelete(photo)}
             onChange={onChange}
             onDelete={(p) => {
               onDelete(p);
@@ -76,11 +82,13 @@ export function PhotoViewer({
 function Details({
   photo,
   days,
+  canDelete,
   onChange,
   onDelete,
 }: {
   photo: TripPhoto;
   days: JournalDay[];
+  canDelete: boolean;
   onChange: (photo: TripPhoto, patch: PhotoPatch) => void;
   onDelete: (photo: TripPhoto) => void;
 }) {
@@ -102,10 +110,14 @@ function Details({
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Caption">
+        <Field
+          label="Caption"
+          hint={photo.mine === false ? "Only whoever added it can change this." : undefined}
+        >
           {(props) => (
             <Input
               {...props}
+              readOnly={photo.mine === false}
               maxLength={300}
               placeholder="Say something about it"
               value={caption}
@@ -133,11 +145,13 @@ function Details({
         </Field>
       </div>
 
-      <div className="flex justify-between gap-2">
-        <Button variant="ghost" className="text-brick-700" onClick={() => onDelete(photo)}>
-          <Trash2 /> Delete photo
-        </Button>
-      </div>
+      {canDelete && (
+        <div className="flex justify-between gap-2">
+          <Button variant="ghost" className="text-brick-700" onClick={() => onDelete(photo)}>
+            <Trash2 /> Delete photo
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

@@ -34,6 +34,7 @@ import { useTripWeather } from "@/queries/trip";
 import { itineraryToPlan } from "../lib/plan";
 import type { Itinerary } from "../types";
 import { EditableItinerary } from "./editor/EditableItinerary";
+import { ItineraryView } from "./ItineraryView";
 
 const TAB =
   "-mb-px inline-flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-3 py-2.5 text-sm font-semibold text-ink-soft outline-none transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-[state=active]:border-ocean-700 data-[state=active]:text-ocean-800";
@@ -55,9 +56,12 @@ const isoDay = (iso: string) => iso.slice(0, 10);
 export function SavedTripView({
   itinerary,
   options,
+  readOnly = false,
 }: {
   itinerary: Itinerary;
   options: TripOptions;
+  /** A friend's trip you joined: see the days, don't reshape them. */
+  readOnly?: boolean;
 }) {
   const context = itinerary.context!;
   const { trip } = itinerary;
@@ -124,7 +128,11 @@ export function SavedTripView({
         weather={weather}
         generations={0}
         maxGenerations={MAX_GENERATIONS}
-        eyebrow="Your trip · planned with Voyager"
+        eyebrow={
+          readOnly
+            ? "A trip you joined · planned with Voyager"
+            : "Your trip · planned with Voyager"
+        }
       />
 
       <Tabs.Root defaultValue="itinerary" className="min-w-0">
@@ -195,12 +203,16 @@ export function SavedTripView({
             </section>
           )}
 
-          <EditableItinerary
-            itinerary={itinerary}
-            venues={venues}
-            weather={weather}
-            base={stayHotel && { ...stayHotel, kind: "hotel" }}
-          />
+          {readOnly ? (
+            <ItineraryView itinerary={itinerary} />
+          ) : (
+            <EditableItinerary
+              itinerary={itinerary}
+              venues={venues}
+              weather={weather}
+              base={stayHotel && { ...stayHotel, kind: "hotel" }}
+            />
+          )}
         </Tabs.Content>
 
         <Tabs.Content value="map" className="outline-none">

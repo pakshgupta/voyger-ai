@@ -1,4 +1,3 @@
-/* eslint-disable */
 /**
  * Airports with scheduled passenger service, from OurAirports (public domain,
  * https://ourairports.com/data/). Regenerate from airports.csv when needed.

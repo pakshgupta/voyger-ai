@@ -65,6 +65,8 @@ export interface TodayReminder {
 
 export interface TodayTrip {
   state: "traveling" | "upcoming";
+  /** "member": a friend's trip you joined; you can see it, not change it. */
+  access?: "owner" | "member";
   /** IANA zone of the destination; null when unknown (times are then UTC). */
   timeZone: string | null;
   trip: {

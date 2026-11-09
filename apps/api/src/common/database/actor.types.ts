@@ -1,12 +1,12 @@
-import { Types } from "mongoose";
+import { Types } from 'mongoose';
 
 export enum ActorType {
-  USER = "user",
-  AI = "ai",
-  SYSTEM = "system",
-  WORKER = "worker",
-  ADMIN = "admin",
-  INTEGRATION = "integration",
+  USER = 'user',
+  AI = 'ai',
+  SYSTEM = 'system',
+  WORKER = 'worker',
+  ADMIN = 'admin',
+  INTEGRATION = 'integration',
 }
 
 export interface Actor {

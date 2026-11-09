@@ -81,6 +81,8 @@ export interface PlanContext {
 
 export interface Itinerary {
   trip: TripSummary & { visibility: string; status: TripStatus };
+  /** "member": joined by invite; can see the plan but not change it. */
+  access?: "owner" | "member";
   stays: ItineraryStay[];
   /** Null for trips saved before planning context was kept. */
   context?: PlanContext | null;

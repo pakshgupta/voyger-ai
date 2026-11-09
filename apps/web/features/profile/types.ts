@@ -18,6 +18,8 @@ export interface Profile {
   currency: string | null;
   /** People to tell if something happens on a trip. */
   emergencyContacts: EmergencyContact[];
+  /** So friends on a shared trip can pay you back in one tap. */
+  upiId: string | null;
   memberSince: string;
   stats: {
     trips: number;
@@ -38,5 +40,6 @@ export interface ProfileUpdate {
   bio?: string | null;
   homeCity?: string | null;
   currency?: string | null;
+  upiId?: string | null;
   emergencyContacts?: { name: string; phone: string; relation?: string | null }[];
 }

@@ -53,6 +53,13 @@ const UserProfileSchema = new Schema(
       maxlength: 3,
     },
 
+    /** For friends to pay back shared trip expenses (UPI), e.g. "asha@okicici". */
+    upiId: {
+      type: String,
+      default: null,
+      trim: true,
+      maxlength: 100,
+    },
     /** People to tell if something happens on a trip (at most 5). */
     emergencyContacts: {
       type: [

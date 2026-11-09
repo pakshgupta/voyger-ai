@@ -12,6 +12,11 @@ import {
 import type { Activity } from '../../models/activity/activity.model';
 import type { TripDay } from '../../models/day/tripDay.model';
 import type { TripStay } from '../../models/stay/tripStay.model';
+import {
+  TravelerRole,
+  TravelerStatus,
+} from '../../models/traveler/traveler.enums';
+import type { Traveler } from '../../models/traveler/traveler.model';
 import { TripStatus } from '../../models/trip/trip.enums';
 import type { Trip } from '../../models/trip/trip.model';
 import type { TripPlanContext } from '../../models/trip/tripPlanContext.model';
@@ -50,6 +55,9 @@ const isoDate = (date: Date) => date.toISOString().slice(0, 10);
  * the next one), today's plans, tomorrow's, the weather, and the reminders
  * Voyager will send. Also makes sure the trip's reminders are scheduled, so
  * trips saved before reminders existed get them too.
+ *
+ * Trips friends invited you to count as well; those are read-only here, and
+ * their reminders are the owner's.
  */
 @Injectable()
 export class TodayService {
@@ -62,6 +70,7 @@ export class TodayService {
     @InjectModel('Activity') private readonly activityModel: Model<Activity>,
     @InjectModel('TripPlanContext')
     private readonly contextModel: Model<TripPlanContext>,
+    @InjectModel('Traveler') private readonly travelerModel: Model<Traveler>,
     private readonly reminderService: ReminderService,
     private readonly tripReminders: TripRemindersService,
   ) {}
@@ -69,14 +78,15 @@ export class TodayService {
   async get(userId: string, now = new Date()): Promise<TodayView> {
     // A day either side of UTC covers every zone; exact dates are checked
     // on the destination's clock below.
+    const joined = await this.joinedTripIds(userId);
     const trips = await this.tripModel
       .find({
-        ownerUserId: userId,
+        $or: [{ ownerUserId: userId }, { _id: { $in: joined } }],
         isDeleted: false,
         status: { $in: LIVE_STATUSES },
         endDate: { $gte: new Date(`${addDays(isoDate(now), -1)}T00:00:00Z`) },
       })
-      .select('title startDate endDate totalDays status')
+      .select('ownerUserId title startDate endDate totalDays status')
       .sort({ startDate: 1 })
       .limit(5)
       .lean<Plain<Trip>[]>();
@@ -87,6 +97,22 @@ export class TodayService {
     }
 
     return { state: 'none', local: this.clock(null, now) };
+  }
+
+  /** Trips the user joined through an invite (not their own). */
+  private async joinedTripIds(userId: string): Promise<Types.ObjectId[]> {
+    if (!Types.ObjectId.isValid(userId)) return [];
+
+    const joined = await this.travelerModel
+      .find({
+        userId: new Types.ObjectId(userId),
+        status: TravelerStatus.CONFIRMED,
+        role: { $ne: TravelerRole.OWNER },
+        isDeleted: false,
+      })
+      .select('tripId')
+      .lean<{ tripId: Types.ObjectId }[]>();
+    return joined.map((j) => j.tripId);
   }
 
   /** The view for this trip, or null if it has already ended there. */
@@ -120,9 +146,13 @@ export class TodayService {
       ? (days.find((d) => d.date === addDays(local.date, 1)) ?? null)
       : null;
 
+    const access = String(trip.ownerUserId) === userId ? 'owner' : 'member';
+
     const [weather, reminders, context] = await Promise.all([
       this.weatherFor(destination, traveling ? local.date : start, now),
-      this.remindersFor(userId, trip._id.toString(), now),
+      access === 'owner'
+        ? this.remindersFor(userId, trip._id.toString(), now)
+        : Promise.resolve([]),
       this.contextModel
         .findOne({ tripId: trip._id, isDeleted: false })
         .select('stay')
@@ -131,6 +161,7 @@ export class TodayService {
 
     return {
       state: traveling ? 'traveling' : 'upcoming',
+      access,
       local,
       timeZone,
       trip: {

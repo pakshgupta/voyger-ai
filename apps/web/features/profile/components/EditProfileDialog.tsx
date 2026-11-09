@@ -16,6 +16,9 @@ import { useUpdateProfile } from "@/queries/profile";
 
 import type { Profile } from "../types";
 
+/** Same rule as the API: handle@bank. */
+const UPI_ID = /^[a-zA-Z0-9._-]{2,256}@[a-zA-Z][a-zA-Z0-9.-]{1,63}$/;
+
 export function EditProfileDialog({
   profile,
   open,
@@ -33,7 +36,10 @@ export function EditProfileDialog({
     homeCity: profile.homeCity ?? "",
     currency: profile.currency ?? "INR",
     bio: profile.bio ?? "",
+    upiId: profile.upiId ?? "",
   });
+  const upiInvalid =
+    values.upiId.trim() !== "" && !UPI_ID.test(values.upiId.trim());
 
   const set =
     (key: keyof typeof values) => (e: { target: { value: string } }) =>
@@ -55,7 +61,11 @@ export function EditProfileDialog({
           className="space-y-4"
           onSubmit={(event) => {
             event.preventDefault();
-            update.mutate(values, { onSuccess: () => onOpenChange(false) });
+            if (upiInvalid) return;
+            update.mutate(
+              { ...values, upiId: values.upiId.trim() || null },
+              { onSuccess: () => onOpenChange(false) },
+            );
           }}
         >
           {update.isError && (
@@ -108,6 +118,28 @@ export function EditProfileDialog({
               )}
             </Field>
           </div>
+
+          <Field
+            label="UPI ID (optional)"
+            hint="Friends on a shared trip can pay you back in one tap."
+            error={
+              upiInvalid
+                ? "That doesn't look like a UPI ID, e.g. name@okhdfcbank."
+                : undefined
+            }
+          >
+            {(control) => (
+              <Input
+                {...control}
+                value={values.upiId}
+                onChange={set("upiId")}
+                maxLength={100}
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder="e.g. asha@okicici"
+              />
+            )}
+          </Field>
 
           <Field label="About you (optional)" hint="A line for your profile.">
             {(control) => (

@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { BaseRepository } from 'src/common/database/base.repository';
 import { Trip } from 'src/models/trip/trip.model';
 
@@ -13,10 +13,11 @@ export class TripRepository extends BaseRepository<Trip> {
     super(tripModel);
   }
 
-  findAllByUser(userId: string) {
+  /** The user's own trips, and those in `memberOf` (trips they joined). */
+  findAllByUser(userId: string, memberOf: Types.ObjectId[] = []) {
     return this.tripModel
       .find({
-        ownerUserId: userId,
+        $or: [{ ownerUserId: userId }, { _id: { $in: memberOf } }],
         isDeleted: false,
       })
       .sort({

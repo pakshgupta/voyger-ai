@@ -298,6 +298,9 @@ export default function JournalPage() {
         <PhotoViewer
           photo={viewing}
           days={journal.days}
+          canDelete={(photo) =>
+            photo.mine !== false || itinerary.data?.access !== "member"
+          }
           onClose={() => setViewing(null)}
           onChange={(photo, patch) => {
             setViewing({ ...photo, ...patch });

@@ -26,22 +26,10 @@ export class MediaRepository extends BaseRepository<Media> {
       .exec();
   }
 
+  /** Everyone's photos from a trip, oldest first: the order things happened. */
   findByTrip(tripId: string) {
     return this.mediaModel
-      .find({
-        tripId,
-        isDeleted: false,
-      })
-      .sort({
-        createdAt: -1,
-      })
-      .exec();
-  }
-
-  /** Oldest first: the order things happened. */
-  findByTripForUser(tripId: string, userId: string) {
-    return this.mediaModel
-      .find({ tripId, userId, isDeleted: false })
+      .find({ tripId, isDeleted: false })
       .sort({ takenAt: 1, createdAt: 1 })
       .limit(500)
       .exec();

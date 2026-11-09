@@ -12,6 +12,10 @@ export interface TripPhoto {
   type: "image" | "video";
   secureUrl: string;
   createdAt: string;
+  /** On a shared trip: false for a friend's photo. */
+  mine?: boolean;
+  /** Who added it, on a shared trip. */
+  addedBy?: string | null;
 }
 
 export interface PhotoPatch {

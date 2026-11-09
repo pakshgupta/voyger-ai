@@ -5,6 +5,11 @@ import { Activity } from 'src/models/activity/activity.model';
 import { TripDay } from 'src/models/day/tripDay.model';
 import { TripStay } from 'src/models/stay/tripStay.model';
 import { TripStatus } from 'src/models/trip/trip.enums';
+import {
+  TravelerRole,
+  TravelerStatus,
+} from 'src/models/traveler/traveler.enums';
+import type { Traveler } from 'src/models/traveler/traveler.model';
 import { CreateTripInput } from './schema/create-trip.schema';
 import { UpdateTripInput } from './schema/update-trip.schema';
 import { TripRemindersService } from '../reminder/trip-reminders.service';
@@ -28,6 +33,8 @@ export class TripService {
     private readonly tripDayModel: Model<TripDay>,
     @InjectModel('Activity')
     private readonly activityModel: Model<Activity>,
+    @InjectModel('Traveler')
+    private readonly travelerModel: Model<Traveler>,
   ) {}
 
   async create(userId: string, payload: CreateTripInput) {
@@ -50,12 +57,31 @@ export class TripService {
     });
   }
 
+  /** The user's own trips and the ones they joined, each with `access`. */
   async findAll(userId: string) {
-    const trips = await this.tripRepository.findAllByUser(userId);
+    const joined = Types.ObjectId.isValid(userId)
+      ? await this.travelerModel
+          .find({
+            userId: new Types.ObjectId(userId),
+            status: TravelerStatus.CONFIRMED,
+            role: { $ne: TravelerRole.OWNER },
+            isDeleted: false,
+          })
+          .select('tripId')
+          .lean<{ tripId: Types.ObjectId }[]>()
+      : [];
+    const trips = await this.tripRepository.findAllByUser(
+      userId,
+      joined.map((j) => j.tripId),
+    );
+    const access = (trip: { ownerUserId: unknown }) =>
+      String(trip.ownerUserId) === userId ? 'owner' : 'member';
 
     // Trips saved before `destination` existed borrow their stay's name.
     const unnamed = trips.filter((t) => !t.destination).map((t) => t._id);
-    if (unnamed.length === 0) return trips;
+    if (unnamed.length === 0) {
+      return trips.map((trip) => ({ ...trip.toJSON(), access: access(trip) }));
+    }
 
     const stays = await this.tripStayModel
       .find({ tripId: { $in: unnamed }, isDeleted: false })
@@ -69,7 +95,7 @@ export class TripService {
     }
 
     return trips.map((trip) => {
-      const json = trip.toJSON();
+      const json = { ...trip.toJSON(), access: access(trip) };
       return trip.destination
         ? json
         : { ...json, destination: placeOf.get(String(trip._id)) ?? null };

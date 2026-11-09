@@ -6,13 +6,15 @@ import type { TripDay } from 'src/models/day/tripDay.model';
 import type { TripStay } from 'src/models/stay/tripStay.model';
 import type { Trip } from 'src/models/trip/trip.model';
 import type { TripPlanContext } from 'src/models/trip/tripPlanContext.model';
+import { TravelerStatus } from 'src/models/traveler/traveler.enums';
+import type { Traveler } from 'src/models/traveler/traveler.model';
 import type { WeatherOutlook } from './options/trip-options.types';
 import { tripWeather } from './options/trip-weather';
 import type { StoredPlanContext } from './tripPlan.types';
 
 /** Only what a client needs to render a trip; no audit or internal fields. */
 const TRIP_FIELDS =
-  'title description startDate endDate status visibility totalTravelers totalStays totalDays totalActivities';
+  'ownerUserId title description startDate endDate status visibility totalTravelers totalStays totalDays totalActivities';
 const STAY_FIELDS =
   'tripId title description arrivalDate departureDate status totalDays totalActivities sortOrder planningNotes';
 const DAY_FIELDS =
@@ -35,16 +37,20 @@ export class ItineraryService {
     @InjectModel('Activity') private readonly activityModel: Model<Activity>,
     @InjectModel('TripPlanContext')
     private readonly contextModel: Model<TripPlanContext>,
+    @InjectModel('Traveler') private readonly travelerModel: Model<Traveler>,
   ) {}
 
-  /** The owner's trip or a 404 (also for malformed ids and others' trips). */
+  /**
+   * The trip for its owner or a member who joined it, with which one they
+   * are; a 404 for malformed ids and everyone else.
+   */
   private async ownTrip(userId: string, tripId: string) {
     if (!Types.ObjectId.isValid(tripId)) {
       throw new NotFoundException('Trip not found');
     }
 
     const trip = await this.tripModel
-      .findOne({ _id: tripId, ownerUserId: userId, isDeleted: false })
+      .findOne({ _id: tripId, isDeleted: false })
       .select(TRIP_FIELDS)
       .lean<Plain<Trip>>();
 
@@ -52,7 +58,23 @@ export class ItineraryService {
       throw new NotFoundException('Trip not found');
     }
 
-    return trip;
+    if (String(trip.ownerUserId) === userId) {
+      return { ...trip, access: 'owner' as const };
+    }
+
+    const member =
+      Types.ObjectId.isValid(userId) &&
+      (await this.travelerModel.exists({
+        tripId: trip._id,
+        userId: new Types.ObjectId(userId),
+        status: TravelerStatus.CONFIRMED,
+        isDeleted: false,
+      }));
+    if (!member) {
+      throw new NotFoundException('Trip not found');
+    }
+
+    return { ...trip, access: 'member' as const };
   }
 
   /**
@@ -101,7 +123,7 @@ export class ItineraryService {
   async get(userId: string, tripId: string) {
     // Not-found for malformed ids and other people's trips alike, so ids
     // cannot be probed.
-    const trip = await this.ownTrip(userId, tripId);
+    const { access, ...trip } = await this.ownTrip(userId, tripId);
 
     const stays = await this.stayModel
       .find({ tripId: trip._id, isDeleted: false })
@@ -135,6 +157,8 @@ export class ItineraryService {
 
     return {
       trip,
+      /** "member": joined by invite; can see the plan but not change it. */
+      access,
       // What the plan was built from; null for trips saved before this existed.
       context: context
         ? {
