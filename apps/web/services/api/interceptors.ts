@@ -3,6 +3,23 @@ import { AxiosError, InternalAxiosRequestConfig } from "axios";
 import { authEndpoints } from "../auth/endpoints";
 
 import { apiClient } from "./client";
+import { onRequest, onSettled } from "./server-wake";
+
+// Cold-start tracking (see server-wake.ts). Registered first so it sees
+// every response, including ones the refresh handler below retries.
+apiClient.interceptors.request.use(onRequest);
+apiClient.interceptors.response.use(
+  (response) => {
+    onSettled(response.config, true);
+    return response;
+  },
+  (error: AxiosError) => {
+    // A 502-504 is the proxy giving up on a server that is still booting.
+    const status = error.response?.status ?? 0;
+    onSettled(error.config, status > 0 && (status < 502 || status > 504));
+    return Promise.reject(error);
+  },
+);
 
 type RetryableConfig = InternalAxiosRequestConfig & { _retried?: boolean };
 

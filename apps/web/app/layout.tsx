@@ -1,3 +1,4 @@
+import { ServerWakeNotice } from "@/components/server-wake-notice";
 import { cn } from "@/lib/utils";
 import { QueryProvider } from "@/providers/QueryProvider";
 import { ThemeProvider } from "@/providers/ThemeProvider";
@@ -42,6 +43,7 @@ export default function RootLayout({
       <body>
         <ThemeProvider>
           <QueryProvider>{children}</QueryProvider>
+          <ServerWakeNotice />
           <Toaster
             position="bottom-center"
             offset={96}
