@@ -1,4 +1,5 @@
 import { AIMessage, AIToolDefinition } from './ai-message.type';
+import type { AIReasoningEffort } from '../constants/ai-models.config';
 import { AITask } from './ai-task.types';
 
 export interface AIRequest {
@@ -16,6 +17,7 @@ export interface AIRequest {
   userPrompt?: string;
 
   temperature?: number;
+  reasoningEffort?: AIReasoningEffort;
   maxTokens?: number;
   model?: string;
   task?: AITask;

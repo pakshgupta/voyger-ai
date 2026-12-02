@@ -30,7 +30,9 @@ interface UsageSnapshot {
   provider: string;
   model: string;
   inputTokens?: number;
+  cachedInputTokens?: number;
   outputTokens?: number;
+  reasoningTokens?: number;
 }
 
 @Injectable()
@@ -69,7 +71,9 @@ export class AIProviderRouter implements AIProvider {
         provider: response.provider,
         model: response.model,
         inputTokens: response.usage?.inputTokens,
+        cachedInputTokens: response.usage?.cachedInputTokens,
         outputTokens: response.usage?.outputTokens,
+        reasoningTokens: response.usage?.reasoningTokens,
       }),
     );
   }

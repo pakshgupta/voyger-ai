@@ -124,6 +124,7 @@ test("plans a trip step by step, within the budget, and saves it", async ({ page
   // The form.
   await page.getByLabel("Where would you like to go?").fill("Mussoorie");
   await page.getByLabel("Starting from").fill("Mumbai");
+  await page.getByRole("button", { name: /Fine-tune/ }).click();
   await page.getByRole("radio", { name: "Flight" }).check({ force: true });
   await page.getByLabel("From", { exact: true }).fill(format(start, "yyyy-MM-dd"));
   await page.getByLabel("To", { exact: true }).fill(format(addDays(start, 3), "yyyy-MM-dd"));

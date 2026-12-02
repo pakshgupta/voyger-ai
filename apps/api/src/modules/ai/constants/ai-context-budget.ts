@@ -21,6 +21,11 @@ export const AI_CONTEXT_BUDGET: Record<AITask, AIContextBudget> = {
     maxOutputTokens: 3_000,
   },
 
+  [AITask.ANALYSIS]: {
+    maxInputCharacters: 40_000,
+    maxOutputTokens: 3_000,
+  },
+
   [AITask.FINAL_RESPONSE]: {
     maxInputCharacters: 30_000,
     maxOutputTokens: 1_500,

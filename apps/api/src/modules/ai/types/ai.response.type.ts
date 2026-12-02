@@ -2,7 +2,9 @@ import type { AIToolCall } from './ai-message.type';
 
 export interface AIUsage {
   inputTokens?: number;
+  cachedInputTokens?: number;
   outputTokens?: number;
+  reasoningTokens?: number;
   totalTokens?: number;
 }
 

@@ -14,7 +14,10 @@ export class AIRequestBuilder {
 
   build(
     task: AITask,
-    request: Omit<AIRequest, 'model' | 'temperature' | 'maxTokens' | 'task'>,
+    request: Omit<
+      AIRequest,
+      'model' | 'temperature' | 'reasoningEffort' | 'maxTokens' | 'task'
+    >,
   ): AIRequest {
     const config = this.modelRouter.getConfig(task);
     const truncate = (text?: string) =>
@@ -33,6 +36,7 @@ export class AIRequestBuilder {
       })),
       model: config.model,
       temperature: config.temperature,
+      reasoningEffort: config.reasoningEffort,
       maxTokens: config.maxTokens,
       task,
     };

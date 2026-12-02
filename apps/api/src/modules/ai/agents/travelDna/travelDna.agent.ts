@@ -37,7 +37,7 @@ export class TravelDNAAgent implements AIAgent<
     });
 
     const output = await this.chatModelFactory
-      .create({ task: AITask.PLANNING, userId })
+      .create({ task: AITask.ANALYSIS, userId })
       .structured(TravelDNAOutputSchema)
       .invoke([
         new SystemMessage(prompt.systemPrompt),

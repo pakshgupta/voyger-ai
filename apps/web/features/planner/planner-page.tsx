@@ -19,14 +19,16 @@ import {
 import { useProfile } from "@/queries/profile";
 
 import { usePlannerFlow } from "./hooks/usePlannerFlow";
+import { presetFromQuery } from "./lib/preset";
 import { defaultFormValues } from "./schema";
 
 export default function PlannerPage() {
   const flow = usePlannerFlow();
   const { phase, form, run } = flow;
 
-  // Links like /plan?destination=Kyoto pre-fill the form.
-  const preset = useSearchParams().get("destination")?.trim().slice(0, 120);
+  // Links like /plan?destination=Kyoto (and the landing page's trip starter)
+  // pre-fill the form.
+  const preset = presetFromQuery(useSearchParams());
   // New plans start from the traveler's home city and currency.
   const profile = useProfile().data;
   const defaults = {
@@ -36,9 +38,7 @@ export default function PlannerPage() {
   };
   const initial =
     form ??
-    (preset || profile
-      ? { ...defaults, ...(preset && { destination: preset }) }
-      : null);
+    (preset || profile ? { ...defaults, ...preset } : null);
 
   const body = (() => {
     switch (phase) {
@@ -183,9 +183,8 @@ export default function PlannerPage() {
           <header className="mx-auto mb-6 max-w-4xl space-y-2 md:mb-8">
             <h1 className="heading-display">Where to next?</h1>
             <p className="lead">
-              Tell Voyager the basics. Then choose how to get there and where to
-              stay, with your budget in view at every step, before Voyager plans
-              the days.
+              Five answers. Then pick how to get there and where to stay, with
+              your budget in view, before Voyager plans the days.
             </p>
           </header>
         )}

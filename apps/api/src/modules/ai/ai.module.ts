@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { MongooseModule } from '@nestjs/mongoose';
 
 import { GeoapifyRoutesProvider } from 'src/config/providers/routes/geoapify-routes.provider';
 import { ActivityModule } from '../activity/activity.module';
@@ -97,6 +98,7 @@ import { ToolExecutionService } from './tools/tool-execution.service';
 import { ToolValidationRegistry } from './tools/tool-validation.registry';
 import { TripTool } from './tools/trip.tool';
 import { WeatherTool } from './tools/weather.tool';
+import { AiUsageSchema } from '../../models/aiUsage/aiUsage.model';
 
 @Module({
   imports: [
@@ -107,6 +109,7 @@ import { WeatherTool } from './tools/weather.tool';
     ActivityModule,
     BudgetModule,
     WeatherModule,
+    MongooseModule.forFeature([{ name: 'AiUsage', schema: AiUsageSchema }]),
   ],
   controllers: [AIController, DiscoverController],
   providers: [

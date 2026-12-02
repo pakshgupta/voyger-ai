@@ -81,7 +81,7 @@ export class RethinkDayAgent {
     });
 
     return this.chatModelFactory
-      .create({ task: AITask.PLANNING, userId })
+      .create({ task: AITask.ANALYSIS, userId })
       .structured(RethinkOutputSchema)
       .invoke([
         new SystemMessage(prompt.systemPrompt),

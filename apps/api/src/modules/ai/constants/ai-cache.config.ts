@@ -22,6 +22,11 @@ export const AI_CACHE_CONFIG: Record<AITask, AICacheConfig> = {
     ttlSeconds: 3600,
   },
 
+  [AITask.ANALYSIS]: {
+    enabled: false,
+    ttlSeconds: 600,
+  },
+
   [AITask.FINAL_RESPONSE]: {
     enabled: false,
     ttlSeconds: 600,

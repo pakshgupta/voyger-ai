@@ -142,7 +142,7 @@ export class DiscoverAgent {
     });
 
     const output = await this.chatModelFactory
-      .create({ task: AITask.PLANNING, userId })
+      .create({ task: AITask.ANALYSIS, userId })
       .structured(DiscoverOutputSchema)
       .invoke([
         new SystemMessage(prompt.systemPrompt),

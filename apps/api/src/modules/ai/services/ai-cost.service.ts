@@ -1,32 +1,34 @@
 import { Injectable } from '@nestjs/common';
 
-import { AI_MODEL_PRICING } from '../constants/ai-pricing.config';
+import { pricingFor } from '../constants/ai-pricing.config';
+
+export interface AITokenCounts {
+  inputTokens: number;
+  /** Part of `inputTokens` served from the prompt cache. */
+  cachedInputTokens?: number;
+  /** Includes reasoning tokens. */
+  outputTokens: number;
+}
 
 @Injectable()
 export class AICostService {
-  calculateCost(
-    model: string,
-    inputTokens: number,
-    outputTokens: number,
-  ): number {
-    const pricing = AI_MODEL_PRICING[model];
+  /** USD, or null when the model has no price configured (don't guess). */
+  calculateCost(model: string, tokens: AITokenCounts): number | null {
+    const pricing = pricingFor(model);
 
-    /**
-     * If pricing is not configured,
-     * don't guess.
-     *
-     * Return 0 and let observability show
-     * that pricing is unavailable.
-     */
     if (!pricing) {
-      return 0;
+      return null;
     }
 
-    const inputCost = (inputTokens / 1_000_000) * pricing.inputPerMillionTokens;
+    const cached = Math.min(tokens.cachedInputTokens ?? 0, tokens.inputTokens);
+    const uncached = tokens.inputTokens - cached;
 
-    const outputCost =
-      (outputTokens / 1_000_000) * pricing.outputPerMillionTokens;
+    const usd =
+      (uncached * pricing.inputPerMillionTokens +
+        cached * pricing.cachedInputPerMillionTokens +
+        tokens.outputTokens * pricing.outputPerMillionTokens) /
+      1_000_000;
 
-    return Number((inputCost + outputCost).toFixed(8));
+    return Number(usd.toFixed(8));
   }
 }

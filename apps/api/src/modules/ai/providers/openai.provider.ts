@@ -42,7 +42,7 @@ export class OpenAIProvider implements AIProvider, AIUsageAwareProvider {
     const model = request.model ?? this.model;
     const response = await this.client.responses.create({
       model,
-      temperature: request.temperature ?? DEFAULT_TEMPERATURE,
+      ...samplingParams(model, request),
       max_output_tokens: request.maxTokens ?? DEFAULT_MAX_TOKENS,
       input: this.toInput(resolveConversation(request)),
       ...(request.tools?.length && { tools: this.toTools(request) }),
@@ -62,9 +62,10 @@ export class OpenAIProvider implements AIProvider, AIUsageAwareProvider {
 
       usage: {
         inputTokens: response.usage?.input_tokens,
-
+        cachedInputTokens: response.usage?.input_tokens_details?.cached_tokens,
         outputTokens: response.usage?.output_tokens,
-
+        reasoningTokens:
+          response.usage?.output_tokens_details?.reasoning_tokens,
         totalTokens: response.usage?.total_tokens,
       },
     };
@@ -90,6 +91,7 @@ export class OpenAIProvider implements AIProvider, AIUsageAwareProvider {
 
     const response = await this.client.responses.parse({
       model,
+      ...samplingParams(model, request),
       input: this.toInput(resolveConversation(request)),
       text: {
         format: zodTextFormat(schema, 'ai_response'),
@@ -102,7 +104,11 @@ export class OpenAIProvider implements AIProvider, AIUsageAwareProvider {
         provider: AI_PROVIDER,
         model,
         inputTokens: response.usage?.input_tokens ?? 0,
+        cachedInputTokens:
+          response.usage?.input_tokens_details?.cached_tokens ?? 0,
         outputTokens: response.usage?.output_tokens ?? 0,
+        reasoningTokens:
+          response.usage?.output_tokens_details?.reasoning_tokens ?? 0,
         totalTokens: response.usage?.total_tokens ?? 0,
       },
     };
@@ -179,4 +185,47 @@ export class OpenAIProvider implements AIProvider, AIUsageAwareProvider {
         }
       });
   }
+}
+
+/** GPT-5 and later, and the o-series, think before answering. */
+export function isReasoningModel(model: string): boolean {
+  return /^(gpt-([5-9]|\d{2,})|o\d)/i.test(model);
+}
+
+/**
+ * Reasoning effort, temperature and the prompt-cache key for one call.
+ * GPT-6 models reject `temperature` unless reasoning is `none` (checked
+ * live, December 2026), and older models reject `reasoning`, so each model
+ * gets only what it accepts. The cache key groups calls of one task, which
+ * share their long fixed prefix, onto the same cache.
+ */
+export function samplingParams(
+  model: string,
+  request: Pick<AIRequest, 'temperature' | 'reasoningEffort' | 'task'>,
+): {
+  temperature?: number;
+  reasoning?: { effort: NonNullable<AIRequest['reasoningEffort']> };
+  prompt_cache_key?: string;
+} {
+  const cacheKey = request.task && {
+    prompt_cache_key: `voyager-${request.task}`,
+  };
+
+  if (!isReasoningModel(model)) {
+    return {
+      temperature: request.temperature ?? DEFAULT_TEMPERATURE,
+      ...cacheKey,
+    };
+  }
+
+  const effort = request.reasoningEffort ?? 'low';
+
+  return {
+    reasoning: { effort },
+    ...(effort === 'none' &&
+      request.temperature !== undefined && {
+        temperature: request.temperature,
+      }),
+    ...cacheKey,
+  };
 }

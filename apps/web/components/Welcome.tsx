@@ -23,6 +23,7 @@ import Link from "next/link";
 
 import { Logo } from "@/components/brand/Logo";
 import { HeroShowcase } from "@/components/landing/HeroShowcase";
+import { TripStarter } from "@/components/landing/TripStarter";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -310,7 +311,7 @@ export default function Welcome() {
       <main>
         {/* ---- Hero ---- */}
         <Section className="pb-16 pt-10 sm:pt-14 lg:pb-20 lg:pt-14">
-          <div className="grid items-center gap-12 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
+          <div className="grid items-start gap-12 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
             <div>
               <p className="inline-flex items-center gap-2 rounded-full border border-line bg-card px-3 py-1 text-xs font-semibold text-ink-soft shadow-soft">
                 <span className="size-1.5 rounded-full bg-moss-600" aria-hidden />
@@ -320,22 +321,12 @@ export default function Welcome() {
                 Plan the trip you can{" "}
                 <span className="text-ocean-700">actually take.</span>
               </h1>
-              <p className="lead mt-5 max-w-lg">
-                Voyager drafts a day-by-day plan from real hotels, restaurants
-                and weather, checks it against what you want to spend, and waits
-                for your approval before anything is saved.
+              <p className="lead mt-4 max-w-lg">
+                Tell Voyager your budget. It finds the nearest station or
+                airport, real stays that fit, and a day-by-day plan you approve.
               </p>
-              <div className="mt-8 flex flex-wrap items-center gap-3">
-                <Button asChild size="lg">
-                  <Link href="/signup">
-                    Plan your first trip <ArrowRight />
-                  </Link>
-                </Button>
-                <Button asChild variant="outline" size="lg">
-                  <Link href="/login">Sign in</Link>
-                </Button>
-              </div>
-              <ul className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-soft">
+              <TripStarter className="mt-6 max-w-[34rem]" />
+              <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-soft">
                 {["Free to use", "No card needed", "Never books for you"].map((t) => (
                   <li key={t} className="flex items-center gap-1.5">
                     <Check className="size-4 text-moss-600" aria-hidden /> {t}
