@@ -11,6 +11,7 @@ import type { PlannerResponse } from 'src/modules/ai/agents/planner/planner.sche
 import type { TripOptionsService } from '../options/trip-options.service';
 import type { TripOptions } from '../options/trip-options.types';
 import type { TripPlanningService } from '../tripPlanning.service';
+import { InMemoryPlannerRunStore } from './planner-run.store';
 import { PlannerGraphService, type PlanRunView } from './plannerGraph.service';
 import {
   StartPlanRunSchema,
@@ -29,6 +30,7 @@ const day = (n: number) => ({
     title: `Place ${n}.${i}`,
     description: 'd',
     estimatedCost: null,
+    venueId: null as string | null,
   })),
 });
 
@@ -66,7 +68,15 @@ const EMPTY: TripOptions = {
 
 type Script = Array<PlannerResponse | Error>;
 
-function setup(script: Script, checkpointer = new MemorySaver()) {
+/**
+ * One service is one API instance. Two services over the same checkpointer
+ * and run store are two instances (or one before and after a restart).
+ */
+function setup(
+  script: Script,
+  checkpointer = new MemorySaver(),
+  runs = new InMemoryPlannerRunStore(),
+) {
   const queue = [...script];
   const execute = jest.fn(() => {
     const next = queue.shift();
@@ -89,9 +99,10 @@ function setup(script: Script, checkpointer = new MemorySaver()) {
     { review } as unknown as TripPlanningService,
     options as unknown as TripOptionsService,
     checkpointer,
+    runs,
   );
 
-  return { service, execute, review, options };
+  return { service, execute, review, options, runs };
 }
 
 const runId = (view: PlanRunView) => view.runId;
@@ -114,7 +125,7 @@ async function settle(
 }
 
 async function begin(service: PlannerGraphService, userId = 'u1') {
-  const { runId } = service.start(userId, makeInput());
+  const { runId } = await service.start(userId, makeInput());
 
   return settle(service, userId, runId);
 }
@@ -127,7 +138,7 @@ describe('planner graph', () => {
       () => new Promise<PlannerResponse>((resolve) => (finish = resolve)),
     );
 
-    const started = service.start('u1', makeInput());
+    const started = await service.start('u1', makeInput());
 
     expect(started).toMatchObject({
       status: 'drafting',
@@ -172,15 +183,16 @@ describe('planner graph', () => {
     const input = makeInput();
     input.request.tripName = 'Spring in Rome';
 
-    const { runId } = service.start('u1', input);
+    const { runId } = await service.start('u1', input);
     const view = await settle(service, 'u1', runId);
 
     expect(view.plan).toMatchObject({ tripTitle: 'Spring in Rome' });
   });
 
-  describe('after a restart', () => {
+  describe('after a restart, or on another instance', () => {
     // Two services over one checkpoint store: the second is the API after
-    // a restart, with no memory of which runs it was working on.
+    // a restart, or a second instance. This one has no run record either,
+    // like a run started before the run store existed.
     it('keeps a run that waits for the traveler, and takes the answer', async () => {
       const store = new MemorySaver();
       const before = setup([makePlan()], store);
@@ -207,21 +219,182 @@ describe('planner graph', () => {
       });
     });
 
-    it('picks up a run that stopped mid-draft', async () => {
-      const store = new MemorySaver();
-      // The first process dies while drafting.
-      const before = setup([new Error('process stopped')], store);
-      const { runId } = before.service.start('u1', makeInput());
-      await sleep(50);
+    /** Instance A starts a run and is stuck drafting it (the model hangs). */
+    async function stuckOnA() {
+      const checkpoints = new MemorySaver();
+      const a = setup([], checkpoints);
+      a.execute.mockImplementationOnce(() => new Promise(() => undefined));
+      const { runId } = await a.service.start('u1', makeInput());
+      await sleep(30);
 
-      const after = setup([makePlan()], store);
-      const first = await after.service.get('u1', runId);
+      const b = setup([makePlan()], checkpoints, a.runs);
+      return { a, b, runId, checkpoints };
+    }
 
-      expect(first.status).toBe('drafting');
-      expect(await settle(after.service, 'u1', runId)).toMatchObject({
+    it('does not start a run again while another instance works on it', async () => {
+      const { a, b, runId } = await stuckOnA();
+
+      expect((await b.service.get('u1', runId)).status).toBe('drafting');
+      await sleep(30);
+      expect((await b.service.get('u1', runId)).status).toBe('drafting');
+
+      expect(a.execute).toHaveBeenCalledTimes(1);
+      expect(b.execute).not.toHaveBeenCalled();
+      a.service.onModuleDestroy();
+    });
+
+    it('refuses an answer on another instance while the run is working', async () => {
+      const { a, b, runId } = await stuckOnA();
+
+      await expect(
+        b.service.decide('u1', runId, { approved: false }),
+      ).rejects.toBeInstanceOf(ConflictException);
+      a.service.onModuleDestroy();
+    });
+
+    it('picks up a run whose instance died mid-draft, on one instance only', async () => {
+      const { a, b, runId, checkpoints } = await stuckOnA();
+      const c = setup([makePlan()], checkpoints, a.runs);
+
+      // A dies: it stops renewing, and its lease runs out.
+      a.service.onModuleDestroy();
+      a.runs.expireLeases();
+
+      // B and C both poll at once; only one may resume the run.
+      const [fromB, fromC] = await Promise.all([
+        b.service.get('u1', runId),
+        c.service.get('u1', runId),
+      ]);
+      expect(fromB.status).toBe('drafting');
+      expect(fromC.status).toBe('drafting');
+
+      expect(await settle(b.service, 'u1', runId)).toMatchObject({
         status: 'awaiting_approval',
       });
-      expect(after.execute).toHaveBeenCalledTimes(1);
+      expect(b.execute.mock.calls.length + c.execute.mock.calls.length).toBe(1);
+    });
+  });
+
+  describe('venues checked against the live lists', () => {
+    const listed: TripOptions = {
+      ...EMPTY,
+      restaurants: {
+        status: 'ok',
+        items: ['Da Enzo', 'Roscioli', 'Ai Marmi', 'Armando', 'Pierluigi'].map(
+          (name, i) => ({ id: `fsq-${i}`, name, mapsUrl: '', source: 'f' }),
+        ),
+      },
+    };
+
+    /** Day 1 dinner at `where`; every other meal-free activity is fine. */
+    const withDinner = (where: string, venueId: string | null) => {
+      const plan = makePlan();
+      plan.itinerary[0].activities[2] = {
+        time: '19:00',
+        title: `Dinner at ${where}`,
+        description: 'd',
+        estimatedCost: null,
+        venueId,
+      };
+      return plan;
+    };
+
+    it('redrafts a meal at an unlisted restaurant, then saves the listed one', async () => {
+      const { service, execute, options } = setup([
+        withDinner('Osteria Inventata', 'r9'),
+        withDinner('Roscioli', 'r2'),
+      ]);
+      options.gather.mockResolvedValue(listed);
+
+      const view = await begin(service);
+
+      expect(execute).toHaveBeenCalledTimes(2);
+      const revision = (execute.mock.calls[1] as unknown[])[2] as {
+        feedback: string[];
+      };
+      expect(revision.feedback.join(' ')).toContain('Osteria Inventata');
+      expect(view.status).toBe('awaiting_approval');
+      const plan = view.plan as PlannerResponse;
+      // Stored as the listed venue's own id, not the model's short id.
+      expect(plan.itinerary[0].activities[2].venueId).toBe('fsq-1');
+      expect(view.grounding).toMatchObject({ verified: 1, unlistedMeals: 0 });
+    });
+
+    it('keeps it, unverified, on the last draft instead of failing', async () => {
+      const { service, execute, options } = setup([
+        withDinner('Osteria Inventata', null),
+        withDinner('Osteria Inventata', null),
+        withDinner('Osteria Inventata', 'r42'),
+      ]);
+      options.gather.mockResolvedValue(listed);
+
+      const view = await begin(service);
+
+      expect(execute).toHaveBeenCalledTimes(3);
+      expect(view.status).toBe('awaiting_approval');
+      const plan = view.plan as PlannerResponse;
+      // The made-up id is dropped: shown as not verified.
+      expect(plan.itinerary[0].activities[2].venueId).toBeNull();
+      expect(view.grounding).toMatchObject({ invalidIds: 1, unlistedMeals: 1 });
+    });
+
+    it('re-checks the venue ids of a plan the traveler edited', async () => {
+      const { service, review, options } = setup([
+        withDinner('Roscioli', 'r2'),
+      ]);
+      options.gather.mockResolvedValue(listed);
+      const { runId } = await begin(service);
+
+      const edited = withDinner('My Aunt', 'fsq-1');
+      await service.decide('u1', runId, { approved: true, plan: edited });
+
+      const saved = (review.mock.calls[0] as unknown[])[1] as {
+        plan: PlannerResponse;
+      };
+      expect(saved.plan.itinerary[0].activities[2].venueId).toBeNull();
+    });
+  });
+
+  describe('continue planning', () => {
+    it("lists the traveler's unfinished runs, and only theirs", async () => {
+      const { service } = setup([makePlan()]);
+      const { runId } = await begin(service);
+
+      expect(await service.listActive('u1')).toEqual([
+        expect.objectContaining({
+          runId,
+          destination: 'Rome',
+          startDate: '2027-03-10',
+          currency: 'INR',
+          request: expect.objectContaining({ destination: 'Rome' }) as unknown,
+          running: false,
+        }),
+      ]);
+      expect(await service.listActive('u2')).toEqual([]);
+    });
+
+    it('forgets a run once it is saved', async () => {
+      const { service } = setup([makePlan()]);
+      const { runId } = await begin(service);
+
+      await service.decide('u1', runId, { approved: true });
+
+      expect(await service.listActive('u1')).toEqual([]);
+    });
+
+    it('discards a run the traveler no longer wants', async () => {
+      const { service } = setup([makePlan()]);
+      const { runId } = await begin(service);
+
+      await service.cancel('u1', runId);
+
+      expect(await service.listActive('u1')).toEqual([]);
+      await expect(service.get('u1', runId)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      await expect(service.cancel('u2', runId)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
     });
   });
 
@@ -281,10 +454,13 @@ describe('planner graph', () => {
       },
     });
 
-    const beginWithBudget = (service: PlannerGraphService, budget: number) => {
+    const beginWithBudget = async (
+      service: PlannerGraphService,
+      budget: number,
+    ) => {
       const input = makeInput();
       input.request.budget = budget;
-      const { runId } = service.start('u1', input);
+      const { runId } = await service.start('u1', input);
       return settle(service, 'u1', runId);
     };
 
@@ -482,6 +658,7 @@ describe('planner graph', () => {
           activities: day(n).activities.map((a) => ({
             ...a,
             estimatedCost: 1000,
+            venueId: null,
           })),
         })),
       });
@@ -623,7 +800,7 @@ describe('planner graph', () => {
         items: [{ id: 'h1', name: 'Hotel Artemide', mapsUrl: '', source: 't' }],
       },
     });
-    const { runId } = service.start('u1', makeInput());
+    const { runId } = await service.start('u1', makeInput());
     // Step 2: let Voyager choose; the traveler picks a hotel at review instead.
     expect((await settle(service, 'u1', runId)).status).toBe('awaiting_stay');
     await service.answerStay('u1', runId, { proceed: true, hotelId: null });

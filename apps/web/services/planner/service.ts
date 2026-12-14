@@ -2,6 +2,7 @@ import type {
   BudgetAnswer,
   PlanDecision,
   PlanRun,
+  PlanRunSummary,
   StartPlanBody,
   StayAnswer,
 } from "@/features/planner/types";
@@ -25,6 +26,16 @@ export const plannerService = {
 
   get(runId: string) {
     return request.get<PlanRun>(plannerEndpoints.run(runId));
+  },
+
+  /** Unfinished runs, newest first, to continue from any tab or device. */
+  active() {
+    return request.get<PlanRunSummary[]>(plannerEndpoints.active);
+  },
+
+  /** Discards an unfinished run. */
+  cancel(runId: string) {
+    return request.delete<void>(plannerEndpoints.run(runId));
   },
 
   /** Approve to save the trip, or reject (with feedback to get a revision). */

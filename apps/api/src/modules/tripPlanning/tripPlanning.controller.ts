@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   Param,
@@ -82,6 +83,26 @@ export class TripPlanningController {
     @Body(new ZodValidationPipe(StartPlanRunSchema)) body: StartPlanRunInput,
   ) {
     return this.plannerGraphService.start(user.id, body);
+  }
+
+  // Declared before `runs/:runId`, which would otherwise match "active".
+  @Get('runs/active')
+  @ApiOperation({
+    summary:
+      "The traveler's unfinished planner runs, to continue one from any tab or device",
+  })
+  listActiveRuns(@CurrentUser() user: AuthUser) {
+    return this.plannerGraphService.listActive(user.id);
+  }
+
+  @Delete('runs/:runId')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Discard an unfinished planner run' })
+  cancelRun(
+    @CurrentUser() user: AuthUser,
+    @Param('runId', new ZodValidationPipe(PlanRunIdSchema)) runId: string,
+  ) {
+    return this.plannerGraphService.cancel(user.id, runId);
   }
 
   @Get('runs/:runId')

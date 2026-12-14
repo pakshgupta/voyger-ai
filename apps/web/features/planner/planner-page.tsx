@@ -6,7 +6,11 @@ import { AppShell } from "@/components/app-shell";
 import { Skeleton } from "@/components/core/Skeleton";
 
 import { BudgetGate } from "./components/BudgetGate";
-import { PlanProblem, SavedCard } from "./components/Outcomes";
+import {
+  ContinueRunBanner,
+  PlanProblem,
+  SavedCard,
+} from "./components/Outcomes";
 import { PlanReview } from "./components/PlanReview";
 import { PlannerForm } from "./components/PlannerForm";
 import { StayStep } from "./components/StayStep";
@@ -163,6 +167,13 @@ export default function PlannerPage() {
       case "form":
         return (
           <div className="mx-auto max-w-4xl">
+            {flow.resumable && (
+              <ContinueRunBanner
+                run={flow.resumable}
+                onContinue={flow.continueRun}
+                onDismiss={flow.dismissResumable}
+              />
+            )}
             {/* Remounts once the profile arrives, so its defaults apply. */}
             <PlannerForm
               key={profile ? "profile" : "default"}

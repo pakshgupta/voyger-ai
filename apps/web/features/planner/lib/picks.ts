@@ -80,14 +80,41 @@ function bestMatch(text: string, venues: Venue[]): Venue | undefined {
   return best?.venue;
 }
 
-/** The venue an activity is at, if it is one of the live options. */
+/**
+ * The venue an activity is at, if it is one of the live options. The id the
+ * server verified wins; plans from before venue checks (and stays, which
+ * have no id) are matched by name.
+ */
 export function venueFor(
-  activity: { title: string; description: string },
+  activity: { title: string; description: string; venueId?: string | null },
   venues: Venue[],
 ): Venue | undefined {
+  if (activity.venueId) {
+    const verified = venues.find((v) => v.id === activity.venueId);
+    if (verified) return verified;
+  }
+
   // The title is the strongest signal; fall back to the description.
   return (
     bestMatch(activity.title, venues) ?? bestMatch(activity.description, venues)
+  );
+}
+
+const MEAL = /\b(breakfast|brunch|lunch|dinner|supper)\b/i;
+
+/**
+ * A meal the server checked and found at no listed restaurant: real as far as
+ * the model knows, but not confirmed open by live data. (Same rule as the
+ * API's plan-grounding.ts.)
+ */
+export function isUnverifiedMeal(activity: {
+  title: string;
+  description: string;
+  venueId?: string | null;
+}): boolean {
+  return (
+    activity.venueId === null &&
+    (MEAL.test(activity.title) || MEAL.test(activity.description))
   );
 }
 

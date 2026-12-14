@@ -12,10 +12,19 @@ Two pieces, plus the services they use:
 
 ## Constraints worth knowing
 
-- **Run exactly one API instance.** Plans being generated and "Rethink my day"
-  proposals are held in memory. A deploy or restart interrupts any plan being
-  generated at that moment (the traveler retries). Reminders are safe: they
-  live in MongoDB and are delivered at most once.
+- **Planner runs and reminders survive deploys and restarts.** A run's state
+  is checkpointed in MongoDB after every step, and which instance is working
+  on it is a lease in `planner_runs`. If that instance stops, the lease runs
+  out within a minute and the next poll resumes the run from its last step
+  (that step's model call is paid again). "Rethink my day" proposals are in
+  MongoDB too. Reminders are claimed with a lease and their notification is
+  unique per reminder, so a crash mid-delivery is retried, never duplicated.
+- **Prefer one API instance for now.** Planner runs, proposals, reminders and
+  AI quotas are safe on several instances, but a few things are still per
+  process: the rate limits (requests and AI calls per user), some caches
+  (Discover, place lookups), and the guard that stops a trip's reminders
+  being scheduled twice at once. A second instance would loosen the limits
+  and could, rarely, schedule a trip's reminders twice.
 - **Don't use an instance that sleeps** (free tiers on most hosts). While
   asleep, reminders wait; any found more than 6 hours late are dropped.
 - **Uploads go through the web proxy.** Photos are shrunk in the browser, but

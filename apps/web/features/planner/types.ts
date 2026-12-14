@@ -7,6 +7,22 @@ export interface PlanActivity {
   description: string;
   /** Null when Voyager has no estimate. */
   estimatedCost?: number | null;
+  /**
+   * The listed venue (restaurant or place in the run's options) the server
+   * verified this activity is at. Null: checked, and not a listed venue.
+   * Missing: a plan from before venues were checked.
+   */
+  venueId?: string | null;
+}
+
+/** How many of a plan's activities the server matched to live listings. */
+export interface PlanGrounding {
+  verified: number;
+  repaired: number;
+  invalidIds: number;
+  /** Meals not at a listed restaurant (shown as not verified). */
+  unlistedMeals: number;
+  total: number;
 }
 
 export interface PlanDay {
@@ -294,6 +310,8 @@ export interface PlanRun {
   error?: PlanRunError;
   /** Why the plan could not be produced (only when status is "failed"). */
   issues: string[];
+  /** Venue checks on the current draft; null before one exists. */
+  grounding?: PlanGrounding | null;
   /** How many drafts the planner has produced so far. */
   generations: number;
   result: SavedTrip | null;
@@ -414,6 +432,23 @@ export interface StartPlanBody {
     stayType?: "hotel" | "budget" | "none";
   };
   currency: string;
+}
+
+/**
+ * An unfinished run, from `GET /planner/runs/active`: one started in a tab
+ * that was closed, or on another device, that can be picked up again.
+ */
+export interface PlanRunSummary {
+  runId: string;
+  destination: string;
+  startDate: string | null;
+  endDate: string | null;
+  /** The request it was started with; null for runs from before this was kept. */
+  request: StartPlanBody["request"] | null;
+  currency: string | null;
+  /** Voyager is working on it right now. */
+  running: boolean;
+  updatedAt: string;
 }
 
 /** Server limit on drafts per run (MAX_PLAN_GENERATIONS in the API). */

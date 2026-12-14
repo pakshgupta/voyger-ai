@@ -47,6 +47,7 @@ function plan(stay: string, costs: number[]): PlannerPlanInput {
           title: `Place ${i}`,
           description: '',
           estimatedCost: c,
+          venueId: null,
         })),
       },
     ],

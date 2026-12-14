@@ -1,13 +1,18 @@
 "use client";
 
 import { format } from "date-fns";
-import { MapPin } from "lucide-react";
+import { BadgeCheck, MapPin } from "lucide-react";
 import { Tabs } from "radix-ui";
 
 import { cn } from "@/lib/utils";
 import { formatMoney } from "@/features/trip/lib/itinerary";
 
-import { dayRoute, venueFor, type Venue } from "../lib/picks";
+import {
+  dayRoute,
+  isUnverifiedMeal,
+  venueFor,
+  type Venue,
+} from "../lib/picks";
 import { dayDate } from "../lib/plan";
 import type { Plan, WeatherOutlook } from "../types";
 import { Rating } from "./OptionsPanel";
@@ -196,6 +201,17 @@ export function PlanPreview({
                         {venue && (
                           <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-mute">
                             {KIND_LABEL[venue.kind]}
+                            {activity.venueId === venue.id && (
+                              <span className="ml-2 inline-flex items-center gap-1 normal-case tracking-normal text-lagoon-700">
+                                <BadgeCheck className="size-3.5" aria-hidden />
+                                From live listings
+                              </span>
+                            )}
+                          </p>
+                        )}
+                        {!venue && isUnverifiedMeal(activity) && (
+                          <p className="mb-1 text-xs font-semibold text-sunset-700">
+                            Not in live listings: check it&apos;s open
                           </p>
                         )}
                         <h4 className="heading-3">{activity.title}</h4>

@@ -8,6 +8,7 @@ import {
   Optional,
   Logger,
   NotFoundException,
+  type OnModuleDestroy,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { PlannerAgent } from 'src/modules/ai/agents/planner/planner.agent';
@@ -24,6 +25,7 @@ import {
   type PlanStage,
 } from './planner.graph';
 import { hasPicks } from './plan-picks';
+import type { GroundingReport } from './plan-grounding';
 import type {
   BudgetAnswer,
   StayAnswer,
@@ -38,6 +40,14 @@ import {
   type StayStep,
   type TravelStep,
 } from '../options/steps';
+import {
+  isAbandoned,
+  isRunning,
+  PLANNER_RUNS,
+  type PlannerRuns,
+  type PlanRunError,
+  type PlanRunSummary,
+} from './planner-run.store';
 
 export const PLANNER_CHECKPOINTER = Symbol('PLANNER_CHECKPOINTER');
 
@@ -54,12 +64,15 @@ const WAITING: Record<string, PlanRunStatus> = {
   [APPROVAL_NODE]: 'awaiting_approval',
 };
 
-/** A failure to show the traveler (never raw provider output). */
-export interface PlanRunError {
-  /** HTTP-style status, e.g. 503 when the AI service is unavailable. */
-  statusCode: number;
-  message: string;
-}
+/**
+ * How long an instance holds a run it is working on. A heartbeat renews it
+ * while the work lasts; if the instance dies, another can take the run over
+ * once this runs out.
+ */
+export const RUN_LEASE_MS = 60_000;
+const RUN_HEARTBEAT_MS = 15_000;
+
+export type { PlanRunError, PlanRunSummary };
 
 export interface PlanRunView {
   runId: string;
@@ -80,6 +93,11 @@ export interface PlanRunView {
   stayId: string | null;
   /** Unresolved validation problems (only set when the run failed). */
   issues: string[];
+  /**
+   * How many activities are at venues from the live lists, checked in code;
+   * each verified activity carries its `venueId`. Null before a draft.
+   */
+  grounding: GroundingReport | null;
   generations: number;
   /** Set once the plan was saved. */
   result: unknown;
@@ -96,11 +114,6 @@ export interface PlanRunView {
    * The last background step failed. With a draft already on screen this is a
    * failed *revision*: the previous draft is still there to approve.
    */
-  error?: PlanRunError;
-}
-
-interface RunMeta {
-  running: boolean;
   error?: PlanRunError;
 }
 
@@ -121,18 +134,26 @@ function toFailure(error: unknown): PlanRunError {
  * runs inline.
  *
  * The thread id is built server-side from the authenticated user id, so a run
- * can only be addressed by its owner. Runs are checkpointed in MongoDB, so
- * they survive restarts: a run that was mid-way when the server stopped picks
- * up again on the next poll. Which process is working on a run is still
- * tracked in memory, so the API runs as one instance.
+ * can only be addressed by its owner.
+ *
+ * Nothing about a run lives only in this process, so any number of API
+ * instances can serve it:
+ * - its graph state is checkpointed in MongoDB after every step;
+ * - who is working on it is a lease in `planner_runs`, taken with one
+ *   conditional update, so two instances never work on the same run;
+ * - a background failure and the refund flag are kept there too.
+ * If the instance working on a run dies, its lease runs out and the next
+ * poll, on any instance, takes the run over and resumes from the last
+ * checkpoint.
  */
 @Injectable()
-export class PlannerGraphService {
+export class PlannerGraphService implements OnModuleDestroy {
   private readonly logger = new Logger(PlannerGraphService.name);
   private readonly graph: ReturnType<typeof createPlannerGraph>;
-  private readonly runs = new Map<string, RunMeta>();
-  /** Runs whose AI use was given back, so a run refunds at most once. */
-  private readonly refunded = new Set<string>();
+  /** This process, as a lease holder. */
+  private readonly instanceId = randomUUID();
+  /** Heartbeats of the runs this process is working on. */
+  private readonly heartbeats = new Set<NodeJS.Timeout>();
 
   constructor(
     plannerAgent: PlannerAgent,
@@ -140,6 +161,7 @@ export class PlannerGraphService {
     tripOptionsService: TripOptionsService,
     @Inject(PLANNER_CHECKPOINTER)
     private readonly checkpointer: BaseCheckpointSaver,
+    @Inject(PLANNER_RUNS) private readonly runs: PlannerRuns,
     @Optional() private readonly quota?: AiQuotaService,
   ) {
     this.graph = createPlannerGraph({
@@ -151,9 +173,33 @@ export class PlannerGraphService {
     });
   }
 
+  /**
+   * Shutting down: stop renewing leases. The work dies with the process, its
+   * leases run out, and another instance resumes those runs.
+   */
+  onModuleDestroy() {
+    for (const timer of this.heartbeats) clearInterval(timer);
+    this.heartbeats.clear();
+  }
+
   /** Begins drafting in the background; poll `get` for progress. */
-  start(userId: string, input: StartPlanRunInput): PlanRunView {
+  async start(userId: string, input: StartPlanRunInput): Promise<PlanRunView> {
     const runId = randomUUID();
+
+    // Recorded before answering, so a poll on any instance finds it.
+    await this.runs.create(
+      {
+        runId,
+        userId,
+        destination: input.request.destination,
+        startDate: input.request.startDate,
+        endDate: input.request.endDate,
+        request: input.request,
+        currency: input.currency,
+      },
+      this.instanceId,
+      this.leaseEnd(),
+    );
 
     this.runInBackground(userId, runId, () =>
       this.graph.invoke({ userId, input }, this.config(userId, runId)),
@@ -169,6 +215,7 @@ export class PlannerGraphService {
       travelId: null,
       stayId: null,
       issues: [],
+      grounding: null,
       generations: 0,
       result: null,
     };
@@ -178,34 +225,60 @@ export class PlannerGraphService {
     return this.view(userId, runId);
   }
 
+  /**
+   * The traveler's unfinished runs, so a run started in a closed tab (or on
+   * another device) can be picked up instead of being paid for twice.
+   */
+  listActive(userId: string): Promise<PlanRunSummary[]> {
+    return this.runs.listActive(userId);
+  }
+
+  /** Ends a run the traveler no longer wants. Refused while it is working. */
+  async cancel(userId: string, runId: string): Promise<void> {
+    const known = await this.runs.get(runId, userId);
+    const snapshot = await this.graph.getState(this.config(userId, runId));
+
+    if (!known && !(snapshot.values as Partial<PlannerGraphState>)?.input) {
+      throw new NotFoundException('Plan run not found.');
+    }
+
+    await this.claim(userId, runId);
+    await this.discard(userId, runId);
+    await this.runs.remove(runId);
+  }
+
   /** Applies the human decision to a run that is awaiting approval. */
   async decide(
     userId: string,
     runId: string,
     decision: PlanDecision,
   ): Promise<PlanRunView> {
-    const key = this.threadId(userId, runId);
+    // 404 before anything is written for a run that doesn't exist.
+    await this.snapshot(userId, runId);
+    await this.claim(userId, runId);
 
-    if (this.runs.get(key)?.running) {
-      throw new ConflictException('This plan run is already being processed.');
-    }
+    try {
+      // Read again under the lease: another instance may have answered first.
+      const snapshot = await this.snapshot(userId, runId);
 
-    const snapshot = await this.snapshot(userId, runId);
-
-    if (!snapshot.next.includes(APPROVAL_NODE)) {
-      throw new ConflictException('This plan run is not awaiting approval.');
-    }
-
-    if (decision.approved && decision.plan) {
-      const input = snapshot.values.input as StartPlanRunInput;
-      const issues = validatePlan(decision.plan, input.request);
-
-      if (issues.length > 0) {
-        throw new BadRequestException({
-          message: 'The edited plan is not valid.',
-          issues,
-        });
+      if (!snapshot.next.includes(APPROVAL_NODE)) {
+        throw new ConflictException('This plan run is not awaiting approval.');
       }
+
+      if (decision.approved && decision.plan) {
+        const input = snapshot.values.input as StartPlanRunInput;
+        const issues = validatePlan(decision.plan, input.request);
+
+        if (issues.length > 0) {
+          throw new BadRequestException({
+            message: 'The edited plan is not valid.',
+            issues,
+          });
+        }
+      }
+    } catch (error) {
+      await this.runs.release(runId, this.instanceId);
+      throw error;
     }
 
     const resume = () =>
@@ -223,15 +296,14 @@ export class PlannerGraphService {
     }
 
     // Saving or discarding is quick; do it now so the answer is final.
-    this.runs.set(key, { running: true });
     try {
       await resume();
     } catch (error) {
       await this.discard(userId, runId);
-      this.runs.delete(key);
+      await this.runs.remove(runId);
       throw error;
     }
-    this.runs.set(key, { running: false });
+    await this.runs.release(runId, this.instanceId);
 
     return this.view(userId, runId);
   }
@@ -318,19 +390,24 @@ export class PlannerGraphService {
     answer: { proceed: boolean },
     check: (values: PlannerGraphState) => void,
   ): Promise<PlanRunView> {
-    const key = this.threadId(userId, runId);
+    await this.snapshot(userId, runId);
+    await this.claim(userId, runId);
 
-    if (this.runs.get(key)?.running) {
-      throw new ConflictException('This plan run is already being processed.');
+    try {
+      // Read again under the lease: another instance may have answered first.
+      const snapshot = await this.snapshot(userId, runId);
+
+      if (!snapshot.next.includes(node)) {
+        throw new ConflictException(
+          'This plan run is not waiting on that step.',
+        );
+      }
+
+      if (answer.proceed) check(snapshot.values);
+    } catch (error) {
+      await this.runs.release(runId, this.instanceId);
+      throw error;
     }
-
-    const snapshot = await this.snapshot(userId, runId);
-
-    if (!snapshot.next.includes(node)) {
-      throw new ConflictException('This plan run is not waiting on that step.');
-    }
-
-    if (answer.proceed) check(snapshot.values);
 
     const resume = () =>
       this.graph.invoke(
@@ -343,25 +420,63 @@ export class PlannerGraphService {
       return this.view(userId, runId);
     }
 
-    await resume();
+    try {
+      await resume();
+    } finally {
+      await this.runs.release(runId, this.instanceId);
+    }
     return this.view(userId, runId);
   }
 
+  private leaseEnd(now = Date.now()) {
+    return new Date(now + RUN_LEASE_MS);
+  }
+
+  /** Takes the run's lease for this instance, or 409 if someone holds it. */
+  private async claim(userId: string, runId: string) {
+    const won = await this.runs.acquire(
+      runId,
+      userId,
+      this.instanceId,
+      new Date(),
+      this.leaseEnd(),
+    );
+
+    if (!won) {
+      throw new ConflictException('This plan run is already being processed.');
+    }
+  }
+
+  /**
+   * Runs `work` on a run this instance holds the lease for, renewing the
+   * lease until it ends, then gives the run back with any failure recorded.
+   */
   private runInBackground(
     userId: string,
     runId: string,
     work: () => Promise<unknown>,
     options: { restoreOnError?: boolean } = {},
   ) {
-    const meta: RunMeta = { running: true };
+    const heartbeat = setInterval(() => {
+      void this.runs
+        .renew(runId, this.instanceId, this.leaseEnd())
+        .then((held) => {
+          if (!held) {
+            this.logger.warn(`Lost the lease on plan run ${runId}.`);
+          }
+        })
+        .catch(() => undefined);
+    }, RUN_HEARTBEAT_MS);
+    heartbeat.unref();
+    this.heartbeats.add(heartbeat);
 
-    this.runs.set(this.threadId(userId, runId), meta);
+    let failure: PlanRunError | undefined;
 
     void work()
       .catch(async (error: unknown) => {
-        meta.error = toFailure(error);
+        failure = toFailure(error);
         // Background work has no request to fail: report server faults here.
-        if (meta.error.statusCode >= 500) {
+        if (failure.statusCode >= 500) {
           reportError(error, { where: 'planner-run', runId });
           await this.refundRun(userId, runId);
         }
@@ -371,20 +486,30 @@ export class PlannerGraphService {
 
         if (options.restoreOnError) await this.restoreDraft(userId, runId);
       })
-      .finally(() => {
-        meta.running = false;
+      .finally(async () => {
+        clearInterval(heartbeat);
+        this.heartbeats.delete(heartbeat);
+        try {
+          await this.runs.release(runId, this.instanceId, failure);
+        } catch (error) {
+          // The lease runs out on its own; the run is then resumed.
+          this.logger.warn(
+            `Could not release plan run ${runId}: ${String(error)}`,
+          );
+        }
       });
   }
 
   /**
    * The run's AI use (taken when it started) comes back when our side fails
-   * it: the traveler shouldn't pay for an outage. Once per run.
+   * it: the traveler shouldn't pay for an outage. Once per run, across
+   * instances.
    */
   private async refundRun(userId: string, runId: string) {
-    const key = this.threadId(userId, runId);
-    if (!this.quota || this.refunded.has(key)) return;
-    this.refunded.add(key);
-    await this.quota.refundUse(userId);
+    if (!this.quota) return;
+    if (await this.runs.markRefunded(runId)) {
+      await this.quota.refundUse(userId);
+    }
   }
 
   /**
@@ -411,35 +536,57 @@ export class PlannerGraphService {
   }
 
   private async view(userId: string, runId: string): Promise<PlanRunView> {
-    const key = this.threadId(userId, runId);
-    const meta = this.runs.get(key);
+    const now = new Date();
     // Read before the snapshot: a quick step can finish while it loads, and a
     // mid-run snapshot taken as "not running" looked like a finished run (and
     // was discarded). If it was running when we looked, report it as such.
-    const running = meta?.running ?? false;
+    const run = await this.runs.get(runId, userId);
+    const running = isRunning(run, now);
     const snapshot = await this.graph.getState(this.config(userId, runId));
     const values = snapshot.values as Partial<PlannerGraphState> | undefined;
     const started = Boolean(values?.input);
 
-    if (!meta && !started) {
+    if (!run && !started) {
       throw new NotFoundException('Plan run not found.');
     }
 
-    // Just kicked off: the first checkpoint isn't written yet.
     if (!started) {
-      return this.snapshotView(runId, {}, 'drafting', meta?.error);
+      // Just kicked off: the first checkpoint isn't written yet.
+      if (running) return this.snapshotView(runId, {}, 'drafting');
+
+      // It ended before its first checkpoint (failed, or its instance died):
+      // there is nothing to resume.
+      const error = (await this.runs.takeError(runId)) ?? {
+        statusCode: 500,
+        message: 'The plan could not be completed.',
+      };
+      await this.runs.remove(runId);
+      return this.snapshotView(runId, {}, 'error', error);
     }
 
-    // Started before a restart and stopped mid-way (not paused for the
-    // traveler): carry on from the last checkpoint.
+    // Stopped mid-way (not paused for the traveler) because the instance
+    // working on it died: its lease ran out. Carry on from the last
+    // checkpoint; the lease makes sure only one instance does. A run that
+    // failed normally gave its lease back, and is not retried.
     const pausedForTraveler = snapshot.tasks.some(
       (task) => task.interrupts.length > 0,
     );
-    if (!meta && snapshot.next.length > 0 && !pausedForTraveler) {
-      this.logger.log(`Resuming plan run ${runId} after a restart.`);
-      this.runInBackground(userId, runId, () =>
-        this.graph.invoke(null, this.config(userId, runId)),
+    const abandoned = !run || isAbandoned(run, now);
+
+    if (abandoned && snapshot.next.length > 0 && !pausedForTraveler) {
+      const won = await this.runs.acquire(
+        runId,
+        userId,
+        this.instanceId,
+        now,
+        this.leaseEnd(now.getTime()),
       );
+      if (won) {
+        this.logger.log(`Resuming plan run ${runId} after its worker stopped.`);
+        this.runInBackground(userId, runId, () =>
+          this.graph.invoke(null, this.config(userId, runId)),
+        );
+      }
       return this.snapshotView(
         runId,
         snapshot.values as PlannerGraphState,
@@ -456,17 +603,16 @@ export class PlannerGraphService {
 
     // A failure is reported once. Without any draft the run is over; with a
     // draft (a failed revision) the draft stays available to approve.
-    const error = meta?.error;
+    const error =
+      !running && run?.error
+        ? ((await this.runs.takeError(runId)) ?? undefined)
+        : undefined;
 
-    if (error && !running) {
-      meta.error = undefined;
+    if (error && !hasDraft) {
+      await this.discard(userId, runId);
+      await this.runs.remove(runId);
 
-      if (!hasDraft) {
-        await this.discard(userId, runId);
-        this.runs.delete(key);
-
-        return this.snapshotView(runId, state, 'error', error);
-      }
+      return this.snapshotView(runId, state, 'error', error);
     }
 
     const status: PlanRunStatus | 'error' = waitingAt
@@ -496,7 +642,7 @@ export class PlannerGraphService {
 
     if (!awaiting && !running) {
       await this.discard(userId, runId);
-      this.runs.delete(key);
+      await this.runs.remove(runId);
     }
 
     return view;
@@ -518,6 +664,7 @@ export class PlannerGraphService {
       travelId: state.travelId ?? null,
       stayId: state.stayId ?? null,
       issues: status === 'failed' ? (state.issues ?? []) : [],
+      grounding: state.grounding ?? null,
       generations: state.generations ?? 0,
       result: state.result ?? null,
       ...(error && { error }),

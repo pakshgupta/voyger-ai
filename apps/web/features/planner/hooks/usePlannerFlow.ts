@@ -7,13 +7,20 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useDecidePlan, useStartPlan } from "@/queries/planner";
 import { plannerService } from "@/services/planner";
 
-import { failureMessage, planErrorMessage, toStartBody } from "../lib/plan";
+import {
+  failureMessage,
+  fromRunSummary,
+  planErrorMessage,
+  toStartBody,
+} from "../lib/plan";
 import { defaultFormValues, type PlannerFormValues } from "../schema";
-import type { PlanPicks, PlanRun } from "../types";
+import type { PlanPicks, PlanRun, PlanRunSummary } from "../types";
 
 /**
  * A pending draft is worth keeping across a refresh (each one is a paid model
- * run). It lives in sessionStorage, so it never outlives the tab.
+ * run). This tab's run id lives in sessionStorage. A run from a closed tab or
+ * another device is found through `GET /planner/runs/active` and offered as
+ * "continue planning".
  */
 const STORAGE_KEY = "voyager:planner-run";
 
@@ -103,6 +110,8 @@ export function usePlannerFlow() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [restoring, setRestoring] = useState(true);
   const [answering, setAnswering] = useState(false);
+  /** An unfinished run this tab doesn't know about, offered to continue. */
+  const [resumable, setResumable] = useState<PlanRunSummary | null>(null);
 
   // Remember the form behind the current run, for storage and "edit details".
   const formRef = useRef<PlannerFormValues | null>(null);
@@ -132,16 +141,26 @@ export function usePlannerFlow() {
     setRun(next.status === "rejected" ? null : next);
   }, []);
 
-  // Pick up a run that was in progress before a refresh.
+  // Pick up a run that was in progress before a refresh. With none in this
+  // tab, look for one started elsewhere and offer it.
   useEffect(() => {
     const stored = readStored();
+    let cancelled = false;
 
     if (!stored) {
       setRestoring(false);
-      return;
-    }
+      plannerService
+        .active()
+        .then((runs) => {
+          if (!cancelled) setResumable(runs[0] ?? null);
+        })
+        // Only a convenience: the form works without it.
+        .catch(() => undefined);
 
-    let cancelled = false;
+      return () => {
+        cancelled = true;
+      };
+    }
 
     plannerService
       .get(stored.runId)
@@ -211,11 +230,37 @@ export function usePlannerFlow() {
     };
   }, [polling, accept]);
 
+  /** Continues the run offered in `resumable`, in this tab. */
+  const continueRun = useCallback(() => {
+    if (!resumable) return;
+
+    const values = fromRunSummary(resumable);
+    setResumable(null);
+    setForm(values);
+    formRef.current = values;
+
+    plannerService
+      .get(resumable.runId)
+      .then(accept)
+      .catch((error) => setErrorMessage(planErrorMessage(error)));
+  }, [resumable, accept]);
+
+  /** Drops the offered run, on the server too, and stays on the form. */
+  const dismissResumable = useCallback(() => {
+    if (!resumable) return;
+
+    // A run that is working right now can't be cancelled (409); it is only
+    // hidden here and expires on its own.
+    plannerService.cancel(resumable.runId).catch(() => undefined);
+    setResumable(null);
+  }, [resumable]);
+
   const submit = useCallback(
     (values: PlannerFormValues) => {
       setForm(values);
       formRef.current = values;
       setRun(null);
+      setResumable(null);
       setErrorMessage(null);
       start.reset();
 
@@ -388,6 +433,10 @@ export function usePlannerFlow() {
     leaveStep,
     /** A step answer is on its way. */
     answering,
+    /** An unfinished run from another tab or device, offered on the form. */
+    resumable,
+    continueRun,
+    dismissResumable,
     reset,
     editDetails,
     /** Re-run the last submitted form (after an error or a failed plan). */

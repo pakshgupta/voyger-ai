@@ -1,5 +1,6 @@
 import {
   Body,
+  ConflictException,
   Controller,
   Get,
   HttpCode,
@@ -125,7 +126,9 @@ export class AuthController {
       setAuthCookies(res, tokens);
       return { refreshed: true };
     } catch (error) {
-      clearAuthCookies(res);
+      // A 409 means another tab just refreshed: the browser already holds
+      // that tab's new cookies, and clearing them would sign everyone out.
+      if (!(error instanceof ConflictException)) clearAuthCookies(res);
       throw error;
     }
   }

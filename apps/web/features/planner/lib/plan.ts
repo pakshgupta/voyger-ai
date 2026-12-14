@@ -3,8 +3,8 @@ import { isAxiosError } from "axios";
 
 import { aiLimitMessage } from "@/lib/ai-limit";
 
-import type { PlannerFormValues } from "../schema";
-import type { Plan, StartPlanBody } from "../types";
+import { defaultFormValues, type PlannerFormValues } from "../schema";
+import type { Plan, PlanRunSummary, StartPlanBody } from "../types";
 
 export function toStartBody(values: PlannerFormValues): StartPlanBody {
   const budget = values.budget === "" ? undefined : Number(values.budget);
@@ -26,6 +26,29 @@ export function toStartBody(values: PlannerFormValues): StartPlanBody {
       stayType: values.stayType ?? "hotel",
     },
     currency: values.currency,
+  };
+}
+
+/**
+ * The form behind a run started elsewhere (another tab, another device), so
+ * "edit details" still works after continuing it. The inverse of toStartBody.
+ */
+export function fromRunSummary(run: PlanRunSummary): PlannerFormValues {
+  const req = run.request;
+
+  return {
+    ...defaultFormValues,
+    destination: req?.destination ?? run.destination,
+    tripName: req?.tripName ?? "",
+    startDate: req?.startDate ?? run.startDate ?? "",
+    endDate: req?.endDate ?? run.endDate ?? "",
+    travelers: req?.travelers ?? defaultFormValues.travelers,
+    interests: req?.interests ?? [],
+    budget: req?.budget !== undefined ? String(req.budget) : "",
+    origin: req?.origin ?? "",
+    travelMode: req?.travelMode ?? defaultFormValues.travelMode,
+    stayType: req?.stayType ?? defaultFormValues.stayType,
+    currency: run.currency ?? defaultFormValues.currency,
   };
 }
 

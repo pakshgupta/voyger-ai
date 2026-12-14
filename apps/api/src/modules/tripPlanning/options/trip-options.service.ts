@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import type { PlannerGrounding } from 'src/modules/ai/agents/planner/planner.prompt';
+import { placeRef, restaurantRef } from '../graph/plan-grounding';
 import { GettingThereAgent } from 'src/modules/ai/agents/gettingThere/gettingThere.agent';
 import type { FlightProvider } from 'src/modules/ai/providers/flights/flight-provider.interface';
 import type { HotelProvider } from 'src/modules/ai/providers/hotels/hotel-provider.interface';
@@ -350,13 +351,17 @@ export class TripOptionsService {
     const nights = trip ? nightsBetween(trip.startDate, trip.endDate) : null;
 
     return {
-      restaurants: options.restaurants.items.map((r) => ({
+      // Short ids ("r3", "p2") cost fewer tokens than provider ids; code maps
+      // them back (plan-grounding.ts).
+      restaurants: options.restaurants.items.map((r, i) => ({
+        ref: restaurantRef(i),
         name: r.name,
         cuisines: r.cuisines,
         rating: r.rating,
         priceLevel: r.priceLevel,
       })),
-      places: options.places.items.map((p) => ({
+      places: options.places.items.map((p, i) => ({
+        ref: placeRef(i),
         name: p.name,
         types: p.types,
         rating: p.rating,

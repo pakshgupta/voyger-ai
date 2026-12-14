@@ -6,6 +6,7 @@ const act = (time: string, title: string, estimatedCost: number | null) => ({
   title,
   description: '',
   estimatedCost,
+  venueId: null,
 });
 
 // The live Mumbai to Mussoorie draft that counted the fare and the stay twice.

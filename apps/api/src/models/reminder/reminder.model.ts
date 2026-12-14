@@ -80,6 +80,12 @@ const ReminderSchema = new Schema(
       type: Date,
       default: null,
     },
+
+    /** While `sending`: when the claim expires and another sender may retry. */
+    leaseUntil: {
+      type: Date,
+      default: null,
+    },
   },
   {
     collection: 'reminders',

@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 
 import { BaseRepository } from '../../common/database/base.repository';
 
@@ -14,6 +14,34 @@ export class NotificationRepository extends BaseRepository<Notification> {
     private readonly notificationModel: Model<Notification>,
   ) {
     super(notificationModel);
+  }
+
+  /**
+   * Inserts a reminder's notification unless it already exists, and returns
+   * it either way. Two racing inserts collide on the unique index; the loser
+   * reads the winner's document.
+   */
+  async createOnceForReminder(
+    doc: Partial<Notification> & {
+      reminderId: Types.ObjectId;
+      userId: Types.ObjectId;
+    },
+  ) {
+    const { reminderId, userId, ...rest } = doc;
+    const filter = { reminderId, userId };
+
+    try {
+      return await this.notificationModel
+        .findOneAndUpdate(
+          filter,
+          { $setOnInsert: rest },
+          { upsert: true, new: true, setDefaultsOnInsert: true },
+        )
+        .exec();
+    } catch (error) {
+      if ((error as { code?: number }).code !== 11000) throw error;
+      return this.notificationModel.findOne(filter).exec();
+    }
   }
 
   findAllByUser(userId: string) {

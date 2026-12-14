@@ -14,12 +14,33 @@ export class NotificationService {
     private readonly notificationRepository: NotificationRepository,
   ) {}
 
+  /**
+   * Creates a notification. One with a reminderId is created at most once per
+   * reminder, so delivery can be retried safely.
+   */
   async create(payload: CreateNotificationInput) {
     const { userId, reminderId, tripId, action, ...rest } = payload;
 
+    if (reminderId) {
+      return this.notificationRepository.createOnceForReminder({
+        userId: new Types.ObjectId(userId),
+        reminderId: new Types.ObjectId(reminderId),
+        tripId: tripId ? new Types.ObjectId(tripId) : null,
+        action: action
+          ? {
+              ...action,
+              targetId: action.targetId
+                ? new Types.ObjectId(action.targetId)
+                : null,
+            }
+          : null,
+        ...rest,
+      });
+    }
+
     return this.notificationRepository.create({
       userId: new Types.ObjectId(userId),
-      reminderId: reminderId ? new Types.ObjectId(reminderId) : null,
+      reminderId: null,
       tripId: tripId ? new Types.ObjectId(tripId) : null,
       action: action
         ? {

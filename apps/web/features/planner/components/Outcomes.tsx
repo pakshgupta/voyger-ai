@@ -1,3 +1,4 @@
+import { format, parseISO } from "date-fns";
 import { CheckCircle2 } from "lucide-react";
 import Link from "next/link";
 
@@ -6,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { ROUTES } from "@/constants/routes";
 import { plural } from "@/features/home/lib/trips";
 
-import type { SavedTrip } from "../types";
+import type { PlanRunSummary, SavedTrip } from "../types";
 
 export function SavedCard({
   trip,
@@ -39,6 +40,45 @@ export function SavedCard({
         </Button>
       </div>
     </div>
+  );
+}
+
+/**
+ * A plan started in another tab or on another device and not finished. Each
+ * one has used an AI plan, so it is offered before starting a new one.
+ */
+export function ContinueRunBanner({
+  run,
+  onContinue,
+  onDismiss,
+}: {
+  run: PlanRunSummary;
+  onContinue: () => void;
+  onDismiss: () => void;
+}) {
+  const dates =
+    run.startDate && run.endDate
+      ? `${format(parseISO(run.startDate), "d MMM")} to ${format(parseISO(run.endDate), "d MMM")}`
+      : null;
+
+  return (
+    <Alert title="You have a plan in progress" className="mb-6">
+      <p>
+        {run.destination}
+        {dates && `, ${dates}`}.{" "}
+        {run.running
+          ? "Voyager is still working on it."
+          : "Pick up where you left off, without using another plan."}
+      </p>
+      <div className="mt-3 flex flex-wrap gap-3">
+        <Button size="sm" onClick={onContinue}>
+          Continue planning
+        </Button>
+        <Button size="sm" variant="outline" onClick={onDismiss}>
+          Discard it
+        </Button>
+      </div>
+    </Alert>
   );
 }
 

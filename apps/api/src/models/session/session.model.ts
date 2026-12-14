@@ -16,6 +16,21 @@ const SessionSchema = new Schema(
       required: true,
     },
 
+    /**
+     * The hash the last rotation replaced, and when. A refresh with it shortly
+     * after is another tab that lost the race (told to retry); later it is a
+     * replayed token (the session is revoked).
+     */
+    previousRefreshTokenHash: {
+      type: String,
+      default: null,
+    },
+
+    rotatedAt: {
+      type: Date,
+      default: null,
+    },
+
     deviceType: {
       type: String,
       enum: Object.values(DeviceType),

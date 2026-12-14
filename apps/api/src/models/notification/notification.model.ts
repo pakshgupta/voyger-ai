@@ -102,6 +102,26 @@ NotificationSchema.index({
   reminderId: 1,
 });
 
+/**
+ * One notification per reminder, so a delivery retried after a crash can't
+ * send it twice. A reminder belongs to one user, so (reminderId, userId) is
+ * unique exactly when reminderId is; the compound key keeps this index from
+ * clashing with the plain `reminderId_1` index on existing databases.
+ */
+NotificationSchema.index(
+  {
+    reminderId: 1,
+    userId: 1,
+  },
+  {
+    name: 'reminderId_userId_unique',
+    unique: true,
+    partialFilterExpression: {
+      reminderId: { $type: 'objectId' },
+    },
+  },
+);
+
 export type Notification = InferSchemaType<typeof NotificationSchema>;
 export type NotificationDocument = HydratedDocument<Notification>;
 export { NotificationSchema };

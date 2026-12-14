@@ -22,6 +22,33 @@ function query<T>(result: T) {
 
 const at = (hhmm: string) => new Date(`2026-11-02T${hhmm}:00Z`);
 
+/** Stands in for the rethink_proposals collection. */
+function proposalStore() {
+  const docs = new Map<string, Record<string, unknown>>();
+
+  return {
+    docs,
+    create: jest.fn((doc: Record<string, unknown>) => {
+      docs.set(doc._id as string, doc);
+      return Promise.resolve(doc);
+    }),
+    // Matches every filter field; `expiresAt: { $gt }` included.
+    findOneAndDelete: jest.fn((filter: Record<string, unknown>) => {
+      const doc = docs.get(filter._id as string);
+      const matches =
+        doc &&
+        Object.entries(filter).every(([key, value]) =>
+          key === 'expiresAt'
+            ? (doc.expiresAt as Date) > (value as { $gt: Date }).$gt
+            : doc[key] === value,
+        );
+      if (matches) docs.delete(filter._id as string);
+      const result = matches ? doc : null;
+      return { lean: () => ({ exec: () => Promise.resolve(result) }) };
+    }),
+  };
+}
+
 type Op = {
   updateOne: {
     filter: { _id: Types.ObjectId };
@@ -115,6 +142,7 @@ function setup(output: Partial<RethinkOutput> = {}) {
     ),
   };
 
+  const proposals = proposalStore();
   const service = new DayPlanService(
     { findOne: () => query(trip), updateOne: jest.fn() } as never,
     {
@@ -130,10 +158,12 @@ function setup(output: Partial<RethinkOutput> = {}) {
     { rescheduleForTrip: jest.fn(() => Promise.resolve(0)) } as never,
     agent as never,
     { findOne: () => query({ options: null }) } as never,
+    proposals as never,
   );
 
   return {
     service,
+    proposals,
     userId,
     tripId: trip._id.toString(),
     dayId: day._id.toString(),
@@ -224,6 +254,36 @@ describe('DayPlanService.acceptRethink', () => {
     await expect(
       t.service.acceptRethink(t.userId, t.tripId, t.dayId, proposal.id),
     ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('refuses an expired proposal', async () => {
+    const t = setup();
+    const proposal = await t.service.rethink(t.userId, t.tripId, t.dayId, {
+      now: '10:30',
+      reason: 'rain',
+    });
+    t.proposals.docs.get(proposal.id)!.expiresAt = new Date(Date.now() - 1);
+
+    await expect(
+      t.service.acceptRethink(t.userId, t.tripId, t.dayId, proposal.id),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('keeps the proposal where any API instance can accept it', async () => {
+    const t = setup();
+    const proposal = await t.service.rethink(t.userId, t.tripId, t.dayId, {
+      now: '10:30',
+      reason: 'rain',
+    });
+
+    expect(t.proposals.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        _id: proposal.id,
+        userId: t.userId,
+        tripId: t.tripId,
+        dayId: t.dayId,
+      }),
+    );
   });
 
   it("refuses someone else's proposal", async () => {

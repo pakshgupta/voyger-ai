@@ -1,6 +1,8 @@
 export const plannerEndpoints = {
   runs: "/planner/runs",
 
+  active: "/planner/runs/active",
+
   run: (id: string) => `/planner/runs/${id}`,
 
   decision: (id: string) => `/planner/runs/${id}/decision`,

@@ -286,7 +286,9 @@ describe('AIProviderRouter', () => {
 
       const [key] = cache.set.mock.calls[0] as [string];
 
-      expect(key).toContain(`ai:${AITask.SIMPLE_CHAT}:user:u1:`);
+      expect(key).toMatch(
+        new RegExp(`^ai:v\\d+:${AITask.SIMPLE_CHAT}:user:u1:`),
+      );
     });
 
     it('does not share a key between users', async () => {

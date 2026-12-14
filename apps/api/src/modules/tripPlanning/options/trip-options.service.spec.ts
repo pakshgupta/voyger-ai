@@ -400,13 +400,17 @@ describe('TripOptionsService', () => {
     expect(service.toGrounding(options)).toEqual({
       restaurants: [
         {
+          // The short id the planner returns as venueId.
+          ref: 'r1',
           name: 'Sushi Z',
           cuisines: ['Sushi'],
           rating: 4.8,
           priceLevel: undefined,
         },
       ],
-      places: [{ name: 'Kenrokuen', types: ['Gardens'], rating: 4.7 }],
+      places: [
+        { ref: 'p1', name: 'Kenrokuen', types: ['Gardens'], rating: 4.7 },
+      ],
       // In the trip currency, with no budget nothing is marked.
       hotels: [
         {

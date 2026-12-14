@@ -60,7 +60,7 @@ export interface TodayReminder {
   event: string;
   /** ISO instant. */
   triggerAt: string;
-  status: "scheduled" | "sent" | "completed" | "cancelled";
+  status: "scheduled" | "sending" | "sent" | "completed" | "cancelled";
 }
 
 export interface TodayTrip {

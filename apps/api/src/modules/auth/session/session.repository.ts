@@ -25,6 +25,39 @@ export class SessionRepository extends BaseRepository<SessionDocument> {
       .exec();
   }
 
+  /**
+   * Replaces the refresh hash only if it is still `currentHash`: a
+   * compare-and-swap, so of two refreshes with the same token exactly one
+   * wins. Returns whether this call won.
+   */
+  async rotate(
+    id: string,
+    currentHash: string,
+    nextHash: string,
+    expiresAt: Date,
+    now: Date,
+  ) {
+    const result = await this.sessionModel
+      .updateOne(
+        {
+          _id: id,
+          status: SessionStatus.ACTIVE,
+          refreshTokenHash: currentHash,
+          isDeleted: false,
+        },
+        {
+          refreshTokenHash: nextHash,
+          previousRefreshTokenHash: currentHash,
+          rotatedAt: now,
+          expiresAt,
+          lastActiveAt: now,
+        },
+      )
+      .exec();
+
+    return result.modifiedCount === 1;
+  }
+
   revokeById(id: string) {
     return this.sessionModel
       .updateOne({ _id: id }, { status: SessionStatus.REVOKED })

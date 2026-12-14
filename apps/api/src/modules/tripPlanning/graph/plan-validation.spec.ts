@@ -22,6 +22,7 @@ const act = (time: string, cost: number | null = null) => ({
   title: 'A real place',
   description: 'd',
   estimatedCost: cost,
+  venueId: null,
 });
 
 const day = (n: number, acts = [act('09:00'), act('13:00'), act('19:00')]) => ({

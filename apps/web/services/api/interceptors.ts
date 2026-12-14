@@ -34,16 +34,70 @@ const NO_REFRESH = [
   authEndpoints.logout,
 ];
 
-// Single-flight: concurrent 401s share one refresh request.
+/**
+ * Refresh tokens rotate on every use, and all tabs share one cookie jar, so
+ * only one refresh may run at a time across the whole browser:
+ * - within a tab, concurrent 401s share one promise (single-flight);
+ * - across tabs, a Web Lock queues them, and a tab that gets the lock just
+ *   after another tab refreshed skips its own call, since the cookies are
+ *   already new;
+ * - if two refreshes still race (no Web Locks, another browser window), the
+ *   API answers the loser with 409 instead of revoking: wait, then retry the
+ *   original request with the winner's cookies.
+ */
+const REFRESH_LOCK = "voyager-auth-refresh";
+const REFRESHED_AT_KEY = "voyager:auth-refreshed-at";
+const JUST_REFRESHED_MS = 5_000;
+const RACE_RETRY_DELAY_MS = 800;
+
 let refreshing: Promise<void> | null = null;
 
+function refreshedRecently() {
+  try {
+    const at = Number(localStorage.getItem(REFRESHED_AT_KEY));
+    return Number.isFinite(at) && Date.now() - at < JUST_REFRESHED_MS;
+  } catch {
+    return false;
+  }
+}
+
+function markRefreshed() {
+  try {
+    localStorage.setItem(REFRESHED_AT_KEY, String(Date.now()));
+  } catch {
+    // Storage blocked: the 409 path still covers the race.
+  }
+}
+
+async function refreshOnce() {
+  if (refreshedRecently()) return;
+
+  try {
+    await apiClient.post(authEndpoints.refresh);
+    markRefreshed();
+  } catch (error) {
+    if ((error as AxiosError).response?.status === 409) {
+      await new Promise((resolve) => setTimeout(resolve, RACE_RETRY_DELAY_MS));
+      return;
+    }
+    throw error;
+  }
+}
+
+async function withRefreshLock(task: () => Promise<void>): Promise<void> {
+  const locks =
+    typeof navigator !== "undefined" && "locks" in navigator
+      ? navigator.locks
+      : undefined;
+
+  if (!locks) return task();
+  await locks.request(REFRESH_LOCK, task);
+}
+
 function refreshSession() {
-  refreshing ??= apiClient
-    .post(authEndpoints.refresh)
-    .then(() => undefined)
-    .finally(() => {
-      refreshing = null;
-    });
+  refreshing ??= withRefreshLock(refreshOnce).finally(() => {
+    refreshing = null;
+  });
 
   return refreshing;
 }

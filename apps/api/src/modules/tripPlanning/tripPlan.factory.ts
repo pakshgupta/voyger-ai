@@ -152,6 +152,8 @@ export class TripPlanFactory {
           // The planner has no place lookup yet; clients can resolve later.
           googlePlaceId,
           bookingId: null,
+          // Already checked against the run's options (plan-grounding.ts).
+          venueId: planActivity.venueId ?? null,
           title: clip(planActivity.title, TITLE_MAX),
           description: clip(planActivity.description, TEXT_MAX),
           category,

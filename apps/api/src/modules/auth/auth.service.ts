@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -51,6 +52,21 @@ const DUMMY_HASH = bcrypt.hashSync('voyager-dummy-password', 10);
 
 const hashToken = (token: string) =>
   createHash('sha256').update(token).digest('hex');
+
+function sameHash(expected: string, actual: string) {
+  const a = Buffer.from(expected);
+  const b = Buffer.from(actual);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/**
+ * How long the token a rotation replaced still earns "retry" (409) instead of
+ * a revoke: long enough for a parallel tab's request to land.
+ */
+export const REFRESH_GRACE_MS = 30_000;
+
+export const REFRESH_RACE_MESSAGE =
+  'This session was just refreshed by another request. Retry.';
 
 @Injectable()
 export class AuthService {
@@ -122,8 +138,14 @@ export class AuthService {
   }
 
   /**
-   * Rotates the refresh token. A live session presented with a stale secret
-   * is treated as token reuse and revoked.
+   * Rotates the refresh token, once per token:
+   * - the current secret wins a compare-and-swap on its hash, so two
+   *   refreshes with the same token can't both succeed;
+   * - the secret just replaced, within REFRESH_GRACE_MS, is a second tab that
+   *   lost that race: 409, the client retries with the cookies the winner got;
+   * - any other secret on a live session is reuse, and the session is revoked.
+   * If a thief and the owner refresh at the same instant, the loser gets the
+   * 409; when it comes back after the grace window, the session is revoked.
    */
   async refresh(refreshToken: string | undefined): Promise<AuthTokens> {
     const [sessionId, secret] = (refreshToken ?? '').split('.');
@@ -138,7 +160,18 @@ export class AuthService {
       throw new UnauthorizedException('Invalid refresh token');
     }
 
-    if (!this.matches(session.refreshTokenHash, secret)) {
+    const presented = hashToken(secret);
+    const now = new Date(Date.now());
+
+    if (!sameHash(session.refreshTokenHash, presented)) {
+      const justRotated =
+        !!session.previousRefreshTokenHash &&
+        sameHash(session.previousRefreshTokenHash, presented) &&
+        !!session.rotatedAt &&
+        now.getTime() - session.rotatedAt.getTime() <= REFRESH_GRACE_MS;
+
+      if (justRotated) throw new ConflictException(REFRESH_RACE_MESSAGE);
+
       await this.sessionRepository.revokeById(sessionId);
       throw new UnauthorizedException('Invalid refresh token');
     }
@@ -158,11 +191,16 @@ export class AuthService {
 
     const newSecret = randomBytes(48).toString('base64url');
 
-    await this.sessionRepository.updateById(sessionId, {
-      refreshTokenHash: hashToken(newSecret),
-      expiresAt: new Date(Date.now() + this.refreshTtlMs),
-      lastActiveAt: new Date(),
-    });
+    const won = await this.sessionRepository.rotate(
+      sessionId,
+      presented,
+      hashToken(newSecret),
+      new Date(now.getTime() + this.refreshTtlMs),
+      now,
+    );
+
+    // Another request with this same token rotated it first.
+    if (!won) throw new ConflictException(REFRESH_RACE_MESSAGE);
 
     return this.buildTokens(user, `${sessionId}.${newSecret}`);
   }
@@ -209,12 +247,6 @@ export class AuthService {
       refreshToken,
       refreshMaxAgeMs: this.refreshTtlMs,
     };
-  }
-
-  private matches(expectedHash: string, secret: string) {
-    const a = Buffer.from(expectedHash);
-    const b = Buffer.from(hashToken(secret));
-    return a.length === b.length && timingSafeEqual(a, b);
   }
 
   private sanitizeUser(user: { toObject: () => Record<string, unknown> }) {

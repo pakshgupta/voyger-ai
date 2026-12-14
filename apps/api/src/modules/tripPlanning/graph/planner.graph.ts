@@ -27,6 +27,7 @@ import {
 } from '../options/budget';
 import { budgetIssues, validatePlan } from './plan-validation';
 import { clearDoubleCounts } from './plan-costs';
+import { groundPlan, type GroundingReport } from './plan-grounding';
 import { chosenTravel } from '../options/getting-there';
 import { stayStep, travelStep } from '../options/steps';
 import {
@@ -117,6 +118,8 @@ const PlannerState = Annotation.Root({
   /** Hotels, restaurants, places and flights gathered once per run. */
   options: last<TripOptions | null>(() => null),
   plan: last<PlannerResponse | null>(() => null),
+  /** How many of the plan's activities are at venues from the live lists. */
+  grounding: last<GroundingReport | null>(() => null),
   /** Problems found by deterministic validation of the current plan. */
   issues: last<string[]>(() => []),
   /** Instructions for the next generation (validation issues or reviewer). */
@@ -272,12 +275,15 @@ export function createPlannerGraph(deps: PlannerGraphDeps) {
       input.request.destination,
     );
     // A name the traveler chose wins over the one the model made up.
-    const plan = input.request.tripName
+    const named = input.request.tripName
       ? { ...costed, tripTitle: input.request.tripName }
       : costed;
+    // Venue ids checked against this run's lists; made-up ones dropped.
+    const { plan, report } = groundPlan(named, state.options);
 
     return {
       plan,
+      grounding: report,
       feedback: [],
       issues: [],
       generations: state.generations + 1,
@@ -302,6 +308,10 @@ export function createPlannerGraph(deps: PlannerGraphDeps) {
             hotels: state.options.hotels.items,
           })
         : null;
+    // Meals at unlisted restaurants go back for another draft while drafts
+    // remain; on the last one they are kept and shown as not verified, so a
+    // thin venue list can't fail a run that is otherwise fine.
+    const draftsLeft = state.generations < maxGenerations;
     const issues = [
       ...validatePlan(plan, request),
       ...budgetIssues(
@@ -310,6 +320,7 @@ export function createPlannerGraph(deps: PlannerGraphDeps) {
         guide,
         afterTravel?.travel,
       ),
+      ...(draftsLeft ? groundPlan(plan, state.options).issues : []),
     ];
 
     return {
@@ -336,10 +347,17 @@ export function createPlannerGraph(deps: PlannerGraphDeps) {
     const decision = PlanDecisionSchema.parse(interrupt(payload));
 
     if (decision.approved) {
+      // An edited plan comes from the client: its venue ids are re-checked,
+      // so only a venue from this run's lists is saved as verified.
+      const edited = decision.plan
+        ? groundPlan(decision.plan, state.options)
+        : null;
+
       return {
         status: 'approved' as const,
         stage: 'saving' as const,
-        plan: decision.plan ?? state.plan,
+        plan: edited?.plan ?? state.plan,
+        ...(edited && { grounding: edited.report }),
       };
     }
 

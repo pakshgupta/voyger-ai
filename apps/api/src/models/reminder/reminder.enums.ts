@@ -16,6 +16,11 @@ export enum ReminderType {
 
 export enum ReminderStatus {
   SCHEDULED = 'scheduled',
+  /**
+   * Claimed for delivery until `leaseUntil`. If the sender dies before
+   * marking it sent, the lease runs out and the sweep picks it up again.
+   */
+  SENDING = 'sending',
   SENT = 'sent',
   COMPLETED = 'completed',
   CANCELLED = 'cancelled',

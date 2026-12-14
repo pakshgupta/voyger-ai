@@ -33,6 +33,16 @@ const ActivitySchema = new Schema(
       default: null,
     },
 
+    /**
+     * The id of the listed venue (in the trip's saved plan options) this
+     * activity is at, checked in code when it was planned; null when it is
+     * not a verified venue.
+     */
+    venueId: {
+      type: String,
+      default: null,
+    },
+
     title: {
       type: String,
       required: true,

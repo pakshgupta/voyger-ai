@@ -4,7 +4,11 @@ import {
   ReminderStatus,
   ReminderType,
 } from '../../models/reminder/reminder.enums';
-import { REMINDER_STALE_MS, ReminderService } from './reminder.service';
+import {
+  REMINDER_LEASE_MS,
+  REMINDER_STALE_MS,
+  ReminderService,
+} from './reminder.service';
 
 const now = new Date('2026-11-02T00:00:00Z');
 
@@ -23,26 +27,49 @@ function reminderDoc(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function setup(stored: ReturnType<typeof reminderDoc>) {
-  // The repository's claim() succeeds once, like the atomic update it is.
-  let claimed = false;
+type Doc = ReturnType<typeof reminderDoc> & { leaseUntil?: Date | null };
 
+function claimable(doc: Doc, now: Date) {
+  return (
+    doc.status === ReminderStatus.SCHEDULED ||
+    (doc.status === ReminderStatus.SENDING &&
+      (doc.leaseUntil?.getTime() ?? 0) <= now.getTime())
+  );
+}
+
+function setup(stored: Doc) {
+  // claim() and finish() behave like the conditional updates they are.
   const repository = {
-    findById: jest.fn(() => Promise.resolve(stored)),
-    claim: jest.fn((_id: string, status: ReminderStatus) => {
-      if (claimed) return Promise.resolve(null);
-      claimed = true;
-      stored.status = status;
-      return Promise.resolve(stored);
+    findById: jest.fn(() => Promise.resolve({ ...stored })),
+    claim: jest.fn((_id: string, now: Date, leaseUntil: Date) => {
+      if (!claimable(stored, now)) return Promise.resolve(null);
+      stored.status = ReminderStatus.SENDING;
+      stored.leaseUntil = leaseUntil;
+      return Promise.resolve({ ...stored });
     }),
-    findDue: jest.fn(() => Promise.resolve([{ _id: stored._id }])),
+    finish: jest.fn((_id: string, status: ReminderStatus) => {
+      if (stored.status === ReminderStatus.SENDING) {
+        stored.status = status;
+        stored.leaseUntil = null;
+      }
+      return Promise.resolve();
+    }),
+    findDue: jest.fn((now: Date) =>
+      Promise.resolve(claimable(stored, now) ? [{ _id: stored._id }] : []),
+    ),
     create: jest.fn((data: Record<string, unknown>) =>
       Promise.resolve({ ...data, _id: stored._id }),
     ),
     updateById: jest.fn(),
   };
+  // Like the unique index: one notification per reminder.
+  const sent = new Map<string, unknown>();
   const notifications = {
-    create: jest.fn((n: unknown) => Promise.resolve(n)),
+    create: jest.fn((n: { reminderId: string }) => {
+      if (!sent.has(n.reminderId)) sent.set(n.reminderId, n);
+      return Promise.resolve(sent.get(n.reminderId));
+    }),
+    sent,
   };
   const queue = { add: jest.fn(), removeJob: jest.fn() };
 
@@ -127,6 +154,69 @@ describe('ReminderService.deliver', () => {
     await service.sweep(now);
 
     expect(notifications.create).toHaveBeenCalledTimes(1);
+    expect(doc.status).toBe(ReminderStatus.SENT);
+  });
+
+  it('retries a delivery that crashed after the claim, once the lease ends', async () => {
+    const doc: Doc = reminderDoc();
+    const { service, notifications, repository } = setup(doc);
+    notifications.create.mockRejectedValueOnce(new Error('process died'));
+
+    await expect(service.deliver(doc._id.toString(), now)).rejects.toThrow();
+    expect(doc.status).toBe(ReminderStatus.SENDING);
+
+    // Still leased: nobody else may take it yet.
+    await service.sweep(new Date(now.getTime() + 60_000));
+    expect(notifications.sent.size).toBe(0);
+
+    await service.sweep(new Date(now.getTime() + REMINDER_LEASE_MS + 1));
+    expect(notifications.sent.size).toBe(1);
+    expect(doc.status).toBe(ReminderStatus.SENT);
+    expect(repository.finish).toHaveBeenLastCalledWith(
+      doc._id.toString(),
+      ReminderStatus.SENT,
+    );
+  });
+
+  it('does not send twice when the crash came after the notification', async () => {
+    const doc: Doc = reminderDoc();
+    const { service, notifications, repository } = setup(doc);
+    repository.finish.mockRejectedValueOnce(new Error('process died'));
+
+    await expect(service.deliver(doc._id.toString(), now)).rejects.toThrow();
+    await service.sweep(new Date(now.getTime() + REMINDER_LEASE_MS + 1));
+
+    expect(notifications.create).toHaveBeenCalledTimes(2);
+    expect(notifications.sent.size).toBe(1);
+    expect(doc.status).toBe(ReminderStatus.SENT);
+  });
+});
+
+describe('ReminderService.sweep', () => {
+  it('keeps taking batches until the backlog is gone', async () => {
+    const backlog = Array.from({ length: 120 }, () => ({
+      _id: new Types.ObjectId(),
+    }));
+    let cursor = 0;
+    const repository = {
+      findDue: jest.fn((_now: Date, limit: number) => {
+        const batch = backlog.slice(cursor, cursor + limit);
+        cursor += batch.length;
+        return Promise.resolve(batch);
+      }),
+    };
+    const service = new ReminderService(
+      repository as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+    const deliver = jest.spyOn(service, 'deliver').mockResolvedValue(null);
+
+    await service.sweep(now);
+
+    expect(deliver).toHaveBeenCalledTimes(120);
+    expect(repository.findDue).toHaveBeenCalledTimes(3);
   });
 });
 

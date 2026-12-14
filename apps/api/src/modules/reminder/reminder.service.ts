@@ -32,6 +32,18 @@ export const REMINDER_STALE_MS = 6 * 60 * 60 * 1000;
 /** How often the sweep looks for due reminders the queue did not deliver. */
 const SWEEP_INTERVAL_MS = 5 * 60 * 1000;
 const SWEEP_BATCH = 50;
+/**
+ * A sweep keeps taking batches until nothing is due, up to this many, so a
+ * backlog (after a Redis outage) clears in one pass instead of going stale
+ * at 50 per 5 minutes. The cap only bounds one pass; the next continues.
+ */
+const SWEEP_MAX_BATCHES = 40;
+
+/**
+ * How long a sender holds a claimed reminder. Long enough for one insert; if
+ * the sender dies, the sweep retries after this.
+ */
+export const REMINDER_LEASE_MS = 2 * 60 * 1000;
 
 /** What a reminder needs to be scheduled; ids are already trusted. */
 export interface ScheduleReminder {
@@ -160,28 +172,44 @@ export class ReminderService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
-   * Sends a due reminder as a notification, once. Reminders found too late
-   * to be useful are cancelled instead of sent.
+   * Sends a due reminder as a notification, effectively once, in three steps:
+   * 1. claim it with a lease (one sender at a time),
+   * 2. insert the notification, unique per reminder,
+   * 3. mark it sent.
+   * A crash after 1 or 2 leaves it `sending`; when the lease runs out the
+   * sweep repeats the steps, and the unique insert stops a second
+   * notification. Reminders found too late to be useful are cancelled.
    */
   async deliver(reminderId: string, now = new Date()) {
     if (!Types.ObjectId.isValid(reminderId)) return null;
 
     const current = await this.reminderRepository.findById(reminderId);
+    if (!current) return null;
 
-    if (!current || current.status !== ReminderStatus.SCHEDULED) return null;
+    const claimable =
+      current.status === ReminderStatus.SCHEDULED ||
+      (current.status === ReminderStatus.SENDING &&
+        (current.leaseUntil?.getTime() ?? 0) <= now.getTime());
+
+    if (!claimable) return null;
     if (current.triggerAt.getTime() > now.getTime()) return null;
-
-    const stale =
-      now.getTime() - current.triggerAt.getTime() > REMINDER_STALE_MS;
 
     const reminder = await this.reminderRepository.claim(
       reminderId,
-      stale ? ReminderStatus.CANCELLED : ReminderStatus.SENT,
+      now,
+      new Date(now.getTime() + REMINDER_LEASE_MS),
     );
+    if (!reminder) return null;
 
-    if (!reminder || stale) return null;
+    if (now.getTime() - reminder.triggerAt.getTime() > REMINDER_STALE_MS) {
+      await this.reminderRepository.finish(
+        reminderId,
+        ReminderStatus.CANCELLED,
+      );
+      return null;
+    }
 
-    return this.notificationService.create({
+    const notification = await this.notificationService.create({
       userId: reminder.userId.toString(),
       tripId: reminder.tripId?.toString(),
       reminderId,
@@ -191,18 +219,45 @@ export class ReminderService implements OnModuleInit, OnModuleDestroy {
       message: reminder.description ?? reminder.event,
       action: actionFor(reminder) ?? undefined,
     });
+
+    await this.reminderRepository.finish(reminderId, ReminderStatus.SENT);
+
+    return notification;
   }
 
-  /** Delivers due reminders the queue did not. Safe to run anywhere, any time. */
-  async sweep(now = new Date()) {
-    try {
-      const due = await this.reminderRepository.findDue(now, SWEEP_BATCH);
+  private sweeping = false;
 
-      for (const { _id } of due) {
-        await this.deliver(_id.toString(), now);
+  /**
+   * Delivers due reminders the queue did not, batch after batch until none
+   * are left. Safe to run anywhere, any time: every delivery claims first.
+   */
+  async sweep(now = new Date()) {
+    // A slow pass must not overlap the next tick on the same instance.
+    if (this.sweeping) return;
+    this.sweeping = true;
+
+    try {
+      for (let batch = 0; batch < SWEEP_MAX_BATCHES; batch++) {
+        const due = await this.reminderRepository.findDue(now, SWEEP_BATCH);
+
+        for (const { _id } of due) {
+          try {
+            await this.deliver(_id.toString(), now);
+          } catch (error) {
+            // One bad reminder must not hold up the rest; its lease runs
+            // out and a later sweep retries it.
+            this.logger.warn(
+              `Reminder ${_id.toString()} not delivered: ${String(error)}`,
+            );
+          }
+        }
+
+        if (due.length < SWEEP_BATCH) break;
       }
     } catch (error) {
       this.logger.error(`Reminder sweep failed: ${String(error)}`);
+    } finally {
+      this.sweeping = false;
     }
   }
 

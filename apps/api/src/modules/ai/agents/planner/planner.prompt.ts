@@ -13,13 +13,15 @@ export interface PlannerRevision {
  * exist instead of inventing them.
  */
 export interface PlannerGrounding {
+  /** `ref` is the short id the model returns as an activity's venueId. */
   restaurants: {
+    ref?: string;
     name: string;
     cuisines?: string[];
     rating?: number;
     priceLevel?: number;
   }[];
-  places: { name: string; types?: string[]; rating?: number }[];
+  places: { ref?: string; name: string; types?: string[]; rating?: number }[];
   hotels: {
     name: string;
     rating?: number;
@@ -211,16 +213,21 @@ export function buildPlannerPrompt(input: {
       return `${h.name}${kind}${stars(h.rating)}${price}${where}${fit}`;
     };
 
+    const ref = (r?: string) => (r ? `[${r}] ` : '');
+
     sections.push(
       [
         '## Real places to build the plan from',
-        'Prefer these venues (live data). Use them for meals and sightseeing; add other well-known real landmarks only if you need more.',
+        'These venues come from live data, so they exist and are open. Build meals and sightseeing from them.',
+        '- When an activity is at a listed venue, use its name in the title and set venueId to its id in brackets (e.g. "r3"). Never make up an id.',
+        '- Every breakfast, lunch and dinner is at a listed restaurant, unless there are too few to go round; only then name another real, well-known restaurant, with venueId null.',
+        '- Add other well-known real landmarks only if you need more, with venueId null. Travel, check-in and free walks also have venueId null.',
         '',
         'Restaurants:',
         bulletList(
           grounding.restaurants.map(
             (r) =>
-              `${r.name}${r.cuisines?.length ? ` (${r.cuisines.join(', ')})` : ''}${stars(r.rating)}`,
+              `${ref(r.ref)}${r.name}${r.cuisines?.length ? ` (${r.cuisines.join(', ')})` : ''}${stars(r.rating)}`,
           ),
         ),
         '',
@@ -228,7 +235,7 @@ export function buildPlannerPrompt(input: {
         bulletList(
           grounding.places.map(
             (p) =>
-              `${p.name}${p.types?.length ? ` (${p.types.join(', ')})` : ''}${stars(p.rating)}`,
+              `${ref(p.ref)}${p.name}${p.types?.length ? ` (${p.types.join(', ')})` : ''}${stars(p.rating)}`,
           ),
         ),
         '',

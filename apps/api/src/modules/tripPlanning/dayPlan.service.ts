@@ -17,6 +17,7 @@ import type { TripDay } from '../../models/day/tripDay.model';
 import type { TripStay } from '../../models/stay/tripStay.model';
 import type { Trip } from '../../models/trip/trip.model';
 import type { TripPlanContext } from '../../models/trip/tripPlanContext.model';
+import type { RethinkProposalDoc } from '../../models/planner/rethinkProposal.model';
 import { RethinkDayAgent } from '../ai/agents/rethink/rethink.agent';
 import type { RethinkOutput } from '../ai/agents/rethink/rethink.schema';
 import { TripRemindersService } from '../reminder/trip-reminders.service';
@@ -72,7 +73,6 @@ interface StoredProposal {
   tripId: string;
   dayId: string;
   now: number;
-  at: number;
   proposal: RethinkProposal;
 }
 
@@ -119,10 +119,9 @@ export class DayPlanService {
     private readonly rethinkAgent?: RethinkDayAgent,
     @InjectModel('TripPlanContext')
     private readonly contextModel?: Model<TripPlanContext>,
+    @InjectModel('RethinkProposal')
+    private readonly proposalModel?: Model<RethinkProposalDoc>,
   ) {}
-
-  /** Proposals waiting for an answer. In memory: they are short-lived. */
-  private readonly proposals = new Map<string, StoredProposal>();
 
   /** The owner's trip with its days and plans, or a 404. */
   private async tripGraph(userId: string, tripId: string) {
@@ -511,14 +510,15 @@ export class DayPlanService {
       })),
     };
 
-    this.prune();
-    this.proposals.set(proposal.id, {
+    // Kept in MongoDB, so the answer can land on any API instance.
+    await this.proposals().create({
+      _id: proposal.id,
       userId,
       tripId,
       dayId,
       now,
-      at: Date.now(),
       proposal,
+      expiresAt: new Date(Date.now() + PROPOSAL_TTL_MS),
     });
 
     return proposal;
@@ -531,20 +531,25 @@ export class DayPlanService {
     dayId: string,
     proposalId: string,
   ) {
-    this.prune();
-    const stored = this.proposals.get(proposalId);
+    // Taken and deleted in one step: a double tap, or two instances, can't
+    // apply the same proposal twice. The TTL index removes expired ones
+    // lazily, so the expiry is checked here as well.
+    const stored = await this.proposals()
+      .findOneAndDelete({
+        _id: proposalId,
+        userId,
+        tripId,
+        dayId,
+        expiresAt: { $gt: new Date() },
+      })
+      .lean<StoredProposal>()
+      .exec();
 
-    if (
-      !stored ||
-      stored.userId !== userId ||
-      stored.tripId !== tripId ||
-      stored.dayId !== dayId
-    ) {
+    if (!stored) {
       throw new NotFoundException(
         'That suggestion has expired. Ask Voyager again.',
       );
     }
-    this.proposals.delete(proposalId);
 
     const { days, activities } = await this.tripGraph(userId, tripId);
     const day = this.dayOf(days, dayId);
@@ -642,12 +647,11 @@ export class DayPlanService {
     return { skipped: skipOps.length, added: created.length };
   }
 
-  private prune() {
-    const cutoff = Date.now() - PROPOSAL_TTL_MS;
-
-    for (const [id, stored] of this.proposals) {
-      if (stored.at < cutoff) this.proposals.delete(id);
+  private proposals() {
+    if (!this.proposalModel) {
+      throw new Error('Rethink proposals need the RethinkProposal model.');
     }
+    return this.proposalModel;
   }
 
   /** Morning briefs list the day's plans, so they're rebuilt after edits. */

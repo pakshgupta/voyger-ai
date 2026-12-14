@@ -24,6 +24,12 @@ export const ActivitySchema = z.object({
     .describe(
       'Estimated cost for the whole group in the traveler currency, or null if free or unknown.',
     ),
+  venueId: z
+    .string()
+    .nullable()
+    .describe(
+      'The id in brackets of the listed restaurant or place this activity is at, e.g. "r3" or "p2". null when it is not one of the listed venues (travel, check-in, a walk, an unlisted landmark).',
+    ),
 });
 
 export const ItineraryDaySchema = z.object({
@@ -91,7 +97,16 @@ export const PlannerPlanInputSchema = PlannerResponseSchema.extend({
   itinerary: z.array(
     ItineraryDaySchema.extend({
       activities: z.array(
-        ActivitySchema.extend({ estimatedCost: lenientAmount() }),
+        ActivitySchema.extend({
+          estimatedCost: lenientAmount(),
+          // Plans from before venue ids, or edited by hand, may not have one.
+          // The server re-checks every id against the run's own options.
+          venueId: z
+            .string()
+            .max(200)
+            .nullish()
+            .transform((value) => value ?? null),
+        }),
       ),
     }),
   ),

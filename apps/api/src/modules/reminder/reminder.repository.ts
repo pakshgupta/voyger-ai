@@ -58,13 +58,19 @@ export class ReminderRepository extends BaseRepository<Reminder> {
       .exec();
   }
 
-  /** Scheduled reminders that are due, oldest first (for the sweep). */
+  /**
+   * Reminders the sweep should deliver, oldest first: scheduled and due, or
+   * claimed by a sender whose lease ran out (it crashed mid-delivery).
+   */
   findDue(now: Date, limit: number) {
     return this.reminderModel
       .find({
-        status: ReminderStatus.SCHEDULED,
-        triggerAt: { $lte: now },
         isDeleted: false,
+        triggerAt: { $lte: now },
+        $or: [
+          { status: ReminderStatus.SCHEDULED },
+          { status: ReminderStatus.SENDING, leaseUntil: { $lte: now } },
+        ],
       })
       .sort({ triggerAt: 1 })
       .limit(limit)
@@ -74,20 +80,37 @@ export class ReminderRepository extends BaseRepository<Reminder> {
   }
 
   /**
-   * Moves a due reminder from scheduled to `status` in one step and returns
-   * it, or null if it was already taken (by the queue worker, the sweep, or
-   * another instance). This is what makes delivery happen at most once.
+   * Takes a reminder for delivery in one atomic step: scheduled, or sending
+   * with an expired lease, becomes sending until `leaseUntil`. Returns null if
+   * someone else holds it (the queue worker, the sweep, another instance), so
+   * only one sender works on a reminder at a time.
    */
-  claim(id: string, status: ReminderStatus) {
+  claim(id: string, now: Date, leaseUntil: Date) {
     return this.reminderModel
       .findOneAndUpdate(
         {
           _id: id,
-          status: ReminderStatus.SCHEDULED,
           isDeleted: false,
+          $or: [
+            { status: ReminderStatus.SCHEDULED },
+            { status: ReminderStatus.SENDING, leaseUntil: { $lte: now } },
+          ],
         },
-        { status },
+        { status: ReminderStatus.SENDING, leaseUntil },
         { new: true },
+      )
+      .exec();
+  }
+
+  /**
+   * Ends a delivery this sender claimed. Matches only while still sending,
+   * so a cancel that landed meanwhile is not overwritten.
+   */
+  finish(id: string, status: ReminderStatus.SENT | ReminderStatus.CANCELLED) {
+    return this.reminderModel
+      .updateOne(
+        { _id: id, status: ReminderStatus.SENDING },
+        { status, leaseUntil: null },
       )
       .exec();
   }

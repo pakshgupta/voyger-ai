@@ -40,6 +40,18 @@ describe('AICacheKeyService', () => {
     );
   });
 
+  it('never reuses an entry across cache versions or deploys', () => {
+    const v2 = AICacheKeyService.for(2, 'abc');
+
+    expect(v2.generate(AITask.PLANNING, base)).toContain('ai:v2:');
+    expect(v2.generate(AITask.PLANNING, base)).not.toBe(
+      AICacheKeyService.for(3, 'abc').generate(AITask.PLANNING, base),
+    );
+    expect(v2.generate(AITask.PLANNING, base)).not.toBe(
+      AICacheKeyService.for(2, 'def').generate(AITask.PLANNING, base),
+    );
+  });
+
   it('treats legacy prompts and equivalent messages as the same request', () => {
     expect(key(base)).toBe(
       key({

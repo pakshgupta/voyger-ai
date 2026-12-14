@@ -7,6 +7,9 @@ import { TripStaySchema } from 'src/models/stay/tripStay.model';
 import { TripSchema } from 'src/models/trip/trip.model';
 import { TripPlanContextSchema } from 'src/models/trip/tripPlanContext.model';
 import { TravelerSchema } from 'src/models/traveler/traveler.model';
+import { PlannerRunSchema } from 'src/models/planner/plannerRun.model';
+import { RethinkProposalSchema } from 'src/models/planner/rethinkProposal.model';
+import { MongoPlannerRunStore, PLANNER_RUNS } from './graph/planner-run.store';
 import { AIModule } from '../ai/ai.module';
 import { ReminderModule } from '../reminder/reminder.module';
 import {
@@ -38,6 +41,8 @@ import { TripPlanningService } from './tripPlanning.service';
       { name: 'Activity', schema: ActivitySchema },
       { name: 'TripPlanContext', schema: TripPlanContextSchema },
       { name: 'Traveler', schema: TravelerSchema },
+      { name: 'PlannerRun', schema: PlannerRunSchema },
+      { name: 'RethinkProposal', schema: RethinkProposalSchema },
     ]),
   ],
   controllers: [
@@ -54,6 +59,8 @@ import { TripPlanningService } from './tripPlanning.service';
     TripPlanFactory,
     TripPlanPersistence,
     PlannerGraphService,
+    // Run leases, errors and refunds, shared by every API instance.
+    { provide: PLANNER_RUNS, useClass: MongoPlannerRunStore },
     TripOptionsService,
     { provide: VENUE_LOCATOR, useClass: GeoapifyVenueLocator },
     // MongoDB: runs survive restarts and redeploys (see planner-checkpointer).
